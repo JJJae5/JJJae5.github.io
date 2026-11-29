@@ -24,9 +24,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -52,12 +49,9 @@ jobs:
           touch site/.nojekyll
           ls -la site site/data
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
-
-      - id: deploy
-        uses: actions/deploy-pages@v4
 
       # 공개 저장소는 60일 동안 아무 변화가 없으면 GitHub이 예약 실행을 멈춤 → 한 달에 한 번 빈 기록을 남김
       - name: 예약 실행 유지
@@ -70,3 +64,15 @@ jobs:
             git commit --allow-empty -m "예약 실행 유지용 기록"
             git push
           fi
+
+  # 모은 데이터를 페이지에 올리는 단계 (GitHub 기본 방식대로 따로 나눔)
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
