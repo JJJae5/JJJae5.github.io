@@ -1,0 +1,72 @@
+name: 하루 브리핑 갱신
+
+on:
+  schedule:
+    # 한국 시간 06:52, 11:52, 17:52, 21:52 (GitHub은 UTC 기준이라 9시간 빼서 적음)
+    - cron: "52 21 * * *"
+    - cron: "52 2 * * *"
+    - cron: "52 8 * * *"
+    - cron: "52 12 * * *"
+  workflow_dispatch: {}   # Actions 탭에서 "Run workflow"로 바로 실행
+  push:
+    branches: [main]      # 파일을 고치면 바로 다시 만듦
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 지난번 데이터 받아 두기 (이번에 실패한 부분을 채우는 용도)
+        continue-on-error: true
+        run: |
+          mkdir -p prev
+          base="https://${GITHUB_REPOSITORY_OWNER,,}.github.io"
+          if [ "${GITHUB_REPOSITORY#*/}" != "${GITHUB_REPOSITORY_OWNER}.github.io" ]; then base="$base/${GITHUB_REPOSITORY#*/}"; fi
+          for f in latest.json catalog.json media.json; do
+            curl -fsSL --max-time 60 "$base/data/$f" -o "prev/$f" || rm -f "prev/$f"
+          done
+          ls -la prev
+
+      - name: 데이터 모으기
+        env:
+          TZ: Asia/Seoul
+        run: python3 collect.py site/data watchlist.json prev
+
+      - name: 페이지 파일 합치기
+        run: |
+          cp index.html site/
+          touch site/.nojekyll
+          ls -la site site/data
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      # 공개 저장소는 60일 동안 아무 변화가 없으면 GitHub이 예약 실행을 멈춤 → 한 달에 한 번 빈 기록을 남김
+      - name: 예약 실행 유지
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt 2592000 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "예약 실행 유지용 기록"
+            git push
+          fi
