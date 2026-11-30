@@ -9,5 +9,5 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: python3 probe/grep.py probe/chunks.txt 'contentRankingsV2|rankingProviderIds|graphql'
-      - run: bash probe/nf.sh
+      - run: python3 probe/grep.py probe/chunks.txt 'fragment [A-Za-z]+ on'
+      - run: python3 probe/probe.py probe/urls.txt

@@ -1,4 +1,2 @@
-k_cp https://kinolights.com/ranking/coupangplay
-k_dp https://kinolights.com/ranking/disneyplus
-k_wv https://kinolights.com/ranking/wavve
-nfko https://www.netflix.com/tudum/top10/south-korea
+s1 https://kinolights.com/season/137843
+s2 https://kinolights.com/season/152028

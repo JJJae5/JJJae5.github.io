@@ -6,5 +6,5 @@ for u in open(sys.argv[1]).read().split():
         t = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=60).read().decode("utf-8", "replace")
     except Exception as e:
         print("ERR", u, e); continue
-    for m in list(pat.finditer(t))[:6]:
-        print("@@", u.rsplit("/",1)[-1], "|", t[max(0, m.start()-300):m.end()+700].replace("\n"," "))
+    for m in list(pat.finditer(t))[:40]:
+        print("@@", u.rsplit("/",1)[-1], "|", t[max(0, m.start()-300):m.end()+1500].replace("\n"," "))
