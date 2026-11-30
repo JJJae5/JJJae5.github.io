@@ -10,4 +10,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 probe/grep.py probe/chunks.txt 'contentRankingsV2|rankingProviderIds|graphql'
-      - run: curl -sS --compressed -A "Mozilla/5.0" -H "Accept-Language: ko-KR" https://www.netflix.com/tudum/top10/south-korea -o nf.html; ls -la nf.html; grep -o '<title>[^<]*' nf.html; python3 -c "import gzip,base64;s=base64.b64encode(gzip.compress(open('nf.html','rb').read())).decode();print('@@BEGIN nfko 200 0');[print('@@'+s[i:i+8000]) for i in range(0,len(s),8000)];print('@@END nfko')"
+      - run: bash probe/nf.sh
