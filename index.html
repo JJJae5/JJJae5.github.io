@@ -379,7 +379,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
           <div class="chips sm" id="m-ott" role="tablist" aria-label="OTT 서비스" hidden></div>
         </div>
         <div id="mv-grid"></div>
-        <div class="sh" style="margin:0"><span class="src" id="mv-note"></span><span class="src">네이버 영화·드라마 검색 · 줄을 누르면 네이버 정보로 가요</span></div>
+        <div class="sh" style="margin:0"><span class="src" id="mv-note"></span><span class="src" id="mv-src">네이버 영화·드라마 검색 · 줄을 누르면 네이버 정보로 가요</span></div>
       </section>
     </div>
   </div>
@@ -987,9 +987,9 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     });
   });
 
-  // ---------- 미디어 (영화: 개봉중·개봉예정·OTT / 드라마: 순위·신규) ----------
-  const MVIEWS = { movie: ["now", "soon", "ott"], drama: ["drank", "dnew"] };
-  const MLABEL = { now: "개봉중", soon: "개봉예정", ott: "OTT", drank: "순위", dnew: "신규" };
+  // ---------- 미디어 (영화: 개봉중·개봉예정·OTT / 드라마: 순위·신규·OTT) ----------
+  const MVIEWS = { movie: ["now", "soon", "ott"], drama: ["drank", "dnew", "dott"] };
+  const MLABEL = { now: "개봉중", soon: "개봉예정", ott: "OTT", drank: "순위", dnew: "신규", dott: "OTT" };
   let mCat = "movie", mView = { movie: "now", drama: "drank" }, mOtt = "netflix", lastMd = null;
   try { const v = JSON.parse(localStorage.getItem("briefing-media") || "null"); if (v) { if (MVIEWS[v.cat]) mCat = v.cat; if (MVIEWS.movie.includes(v.movie)) mView.movie = v.movie; if (MVIEWS.drama.includes(v.drama)) mView.drama = v.drama; if (typeof v.ott === "string") mOtt = v.ott; } } catch (e) {}
   const saveM = () => { try { localStorage.setItem("briefing-media", JSON.stringify({ cat: mCat, movie: mView.movie, drama: mView.drama, ott: mOtt })); } catch (e) {} };
@@ -1037,8 +1037,14 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       ["now", "soon"].forEach(v => sub.appendChild(chip("mv-" + v, MLABEL[v], view === v, pick(v))));
       sub.appendChild(el("span", "gsep"));
       sub.appendChild(chip("mv-ott", "OTT", view === "ott", pick("ott")));
-    } else MVIEWS.drama.forEach(v => sub.appendChild(chip("mv-" + v, MLABEL[v], view === v, pick(v))));
-    const ottBar = $("m-ott"); ottBar.textContent = ""; ottBar.hidden = !(mCat === "movie" && view === "ott");
+    } else {
+      ["drank", "dnew"].forEach(v => sub.appendChild(chip("mv-" + v, MLABEL[v], view === v, pick(v))));
+      sub.appendChild(el("span", "gsep"));
+      sub.appendChild(chip("mv-dott", "OTT", view === "dott", pick("dott")));
+    }
+    const isOtt = view === "ott" || view === "dott";
+    const ottBar = $("m-ott"); ottBar.textContent = ""; ottBar.hidden = !isOtt;
+    $("mv-src").textContent = isOtt ? "쿠팡플레이 공식 TOP 20 · 키노라이츠 · 줄을 누르면 네이버 정보로 가요" : "네이버 영화·드라마 검색 · 줄을 누르면 네이버 정보로 가요";
     const grid = $("mv-grid"); grid.textContent = "";
     const note = $("mv-note"); note.textContent = "";
     if (!md) { grid.appendChild(el("div", "empty", "다음 갱신 때부터 보여요.")); return; }
@@ -1061,17 +1067,23 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         meta: [sp(m.genre), sp(m.runtime), sp((m.cast || "").split(",").slice(0, 2).join(", "))],
         right: [bn(openLabel(m.open) || "미정", "txt")] }))));
       note.textContent = "곧 개봉하는 영화예요. 개봉일이 가까운 순이에요.";
-    } else if (mCat === "movie") {
-      const names = mv.ottNames || {}; const keys = Object.keys(mv.ott || {});
+    } else if (isOtt) {
+      // OTT별 순위 (영화·드라마 같은 모양). 쿠팡플레이 = 공식 '이번 주 TOP 20', 나머지 = 키노라이츠 인기 순위
+      const g = mCat === "movie" ? mv : dr, kind = mCat === "movie" ? "영화" : "드라마";
+      const names = g.ottNames || mv.ottNames || {}; const keys = Object.keys(names);
+      if (!keys.length) return empty("다음 갱신 때부터 보여요.");
       if (!keys.includes(mOtt)) mOtt = keys[0];
-      keys.forEach(k => ottBar.appendChild(chip("ott-" + k, names[k] || k, k === mOtt, () => { mOtt = k; saveM(); renderMovies(lastMd); })));
-      const list = (mv.ott || {})[mOtt] || [];
-      if (!list.length) return empty("이 서비스의 순위를 가져오지 못했어요.");
-      grid.appendChild(mList(["순위", "", "영화", "평점"], list.map(m => ({
+      keys.forEach(k => ottBar.appendChild(chip("ott-" + k, (names[k] || k).replace("디즈니플러스", "디즈니+"), k === mOtt, () => { mOtt = k; saveM(); renderMovies(lastMd); })));
+      const list = (g.ott || {})[mOtt] || [];
+      const name = (names[mOtt] || "").replace("디즈니플러스", "디즈니+"), src = (g.ottSrc || {})[mOtt];
+      note.textContent = src === "coupang"
+        ? `쿠팡플레이가 직접 공개하는 '이번 주 TOP 20'에서 ${kind}만 순서대로 골랐어요.`
+        : `키노라이츠에서 요즘 많이 찾는 작품 중 ${name}에서 볼 수 있는 ${kind} 순이에요. ${name} 자체 순위와는 다를 수 있어요.`;
+      if (!list.length) return empty(g.ott && mOtt in g.ott ? `지금 ${name} 순위에 든 ${kind}가 없어요.` : "이 서비스의 순위를 가져오지 못했어요.");
+      grid.appendChild(mList(["순위", "", kind, "보는 방법"], list.map(m => ({
         lead: String(m.rank), leadCls: m.rank <= 3 ? "top" : "", p: m.p, title: m.title, url: m.url,
-        meta: [sp(m.country), sp(m.year), sp((m.tags || [])[0])],
-        right: [m.rating != null ? bn("★ " + Number(m.rating).toFixed(2)) : bn("–")] }))));
-      note.textContent = `${names[mOtt] || ""}에서 볼 수 있는 영화 중 네이버에서 어제 많이 찾은 순이에요. 서비스 자체 순위와는 다를 수 있어요.`;
+        meta: [sp(m.year), sp((m.genres || []).slice(0, 2).join(" · ")), m.isNew ? sp("NEW") : null],
+        right: [bn(m.sub === false ? "대여·구매" : "구독", "txt")] }))));
     } else if (view === "drank") {
       const list = dr.rank || [];
       if (!list.length) return empty("드라마 순위를 가져오지 못했어요.");
