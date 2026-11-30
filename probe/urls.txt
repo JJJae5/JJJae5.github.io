@@ -1,9 +1,5 @@
-https://kinolights.com/ranking/kino
-https://m.kinolights.com/ranking/kino
-https://flixpatrol.com/top10/streaming/south-korea/
-https://flixpatrol.com/top10/disney/south-korea/
-https://flixpatrol.com/top10/netflix/south-korea/
-https://www.netflix.com/tudum/top10/data/all-weeks-countries.tsv
-https://www.tving.com/
-https://www.coupangplay.com/
-https://www.wavve.com/
+kino https://kinolights.com/ranking/kino
+cp https://www.coupangplay.com/
+tving https://www.tving.com/
+wavve https://www.wavve.com/
+nfko https://www.netflix.com/tudum/top10/south-korea
