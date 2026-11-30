@@ -7,7 +7,7 @@ for line in open(sys.argv[1]):
     hd = {"User-Agent": UA, "Accept-Language": "ko-KR,ko;q=0.9", "Accept": "*/*"}
     try:
         req = urllib.request.Request(u, headers=hd)
-        with urllib.request.urlopen(req, timeout=40) as r:
+        with urllib.request.urlopen(req, timeout=90) as r:
             b = r.read(); st = r.status
     except urllib.error.HTTPError as e:
         b = e.read(); st = e.code

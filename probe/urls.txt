@@ -1,5 +1,6 @@
-kino https://kinolights.com/ranking/kino
-cp https://www.coupangplay.com/
-tving https://www.tving.com/
-wavve https://www.wavve.com/
+k_nf https://kinolights.com/ranking/netflix
+k_tv https://kinolights.com/ranking/tving
+k_cp https://kinolights.com/ranking/coupangplay
+k_dp https://kinolights.com/ranking/disneyplus
+k_wv https://kinolights.com/ranking/wavve
 nfko https://www.netflix.com/tudum/top10/south-korea
