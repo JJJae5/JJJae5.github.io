@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """JJ 대시보드 데이터 수집기.
-네이버 날씨·증권·뉴스·영화·드라마에서 데이터를 모아 JSON 한 개로 저장합니다.
+네이버 날씨·증권·뉴스·영화·드라마(+ OTT 순위: 쿠팡플레이·키노라이츠)에서 데이터를 모아 JSON 한 개로 저장합니다.
 사용법: python3 collect.py 출력폴더 [watchlist.json] [이전데이터폴더]
   (GitHub Actions 에서 실행. 이전데이터폴더가 있으면, 이번에 실패한 부분은 지난번 데이터로 채움)
   출력폴더/latest.json  -> db 문서 dash/latest 에 그대로 set ({payload, updatedAt})
   출력폴더/catalog.json -> db 문서 dash/catalog 에 그대로 set (종목 검색용 목록)
-  출력폴더/media.json   -> db 문서 dash/media 에 그대로 set (영화·OTT·드라마, 포스터 포함)
+  출력폴더/media.json   -> 영화·드라마(박스오피스, OTT별 순위, 드라마 순위·신규), 포스터 포함
+  OTT별 순위: 쿠팡플레이는 홈페이지 공식 '이번 주 TOP 20', 나머지는 키노라이츠 OTT별 인기 순위
 watchlist.json 은 db 문서 dash/watchlist 의 내용 {"kr": [...], "us": [...]} (없으면 CONFIG 기본값).
 지역은 아래 CONFIG["region"] 에서 바꿉니다.
 """
@@ -445,20 +446,158 @@ def catalog():
     return out
 
 
-# ---------------- 미디어: 영화(박스오피스·개봉예정·OTT) + 드라마(순위·신규), 네이버 검색 ----------------
+# ---------------- 미디어: 영화(박스오피스·개봉예정·OTT) + 드라마(순위·신규·OTT) ----------------
+# OTT 키, 화면 이름, 네이버 신작 드라마 검색용 이름들, 키노라이츠 서비스 번호·주소
 OTT = [("netflix", "넷플릭스", ["넷플릭스"]), ("tving", "티빙", ["TVING", "티빙"]), ("coupang", "쿠팡플레이", ["쿠팡플레이"]),
        ("disney", "디즈니플러스", ["디즈니+", "디즈니플러스"]), ("wavve", "웨이브", ["웨이브", "wavve", "Wavve"])]
+KINO = {"netflix": (4, "netflix"), "tving": (10, "tving"), "coupang": (14, "coupangplay"), "disney": (17, "disneyplus"), "wavve": (8, "wavve")}
+KINDS = {}   # 키노라이츠 작품 번호 -> [종류들, 연도, 장르들]. 지난 media.json 에서 이어받아 새 작품만 찾아봄
+DRAMA_SKIP = {"예능", "다큐멘터리", "다큐", "키즈", "스포츠", "애니메이션", "교양", "시사"}
+
+
+def get_gz(url, tries=2):
+    """키노라이츠처럼 큰 페이지는 압축해서 받음"""
+    import gzip, time
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "ko-KR,ko", "Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                b = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    b = gzip.decompress(b)
+            return b.decode("utf-8", "replace")
+        except Exception as e:
+            last = e
+            time.sleep(2 * (i + 1))
+    raise last
+
+
+def rsc(h):
+    """Next.js 페이지 안에 실린 데이터(self.__next_f.push) 를 한 문자열로"""
+    out = []
+    for c in re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)</script>', h, re.S):
+        try:
+            out.append(json.loads('"' + c + '"'))
+        except Exception:
+            pass
+    return "".join(out)
+
+
+def kino_rank(key):
+    """키노라이츠 OTT별 인기 순위 (그 서비스에서 볼 수 있는 작품, 키노라이츠 이용자가 많이 찾는 순)"""
+    pid, slug = KINO[key]
+    s = rsc(get_gz("https://kinolights.com/ranking/" + slug))
+    i = s.find('"initialRankings":')
+    if i < 0:
+        raise ValueError("키노라이츠 순위 데이터 없음: " + slug)
+    obj, _ = json.JSONDecoder().raw_decode(s, i + len('"initialRankings":'))
+    out = []
+    for x in obj["data"]["contentRankingsV2"]:
+        c = x.get("content") or {}
+        offers = [v.get("monetizationType") for v in c.get("vodOfferItems") or [] if v.get("providerId") == pid]
+        if not c.get("id") or not c.get("titleKr"):
+            continue
+        out.append({"id": str(c["id"]), "title": c["titleKr"], "sub": "streaming" in offers or not offers,
+                    "img": ((c.get("posterImage") or {}).get("pathUrl") or ""), "isNew": bool(x.get("isNew"))})
+    return out
+
+
+def kino_kind(cid):
+    """작품 페이지에서 종류(영화/드라마/예능…)·연도·장르 읽기"""
+    h = get_gz("https://kinolights.com/season/" + cid)
+    s = h.replace('\\"', '"')
+    ty = re.search(r'"contentTypes":\[(.*?)\]', s)
+    ge = re.search(r'"genres":\[(.*?)\]', s)
+    yr = re.search(r'"openYear":(\d{4})', s) or re.search(r'"(?:dateCreated|datePublished|startDate)":"((?:19|20)\d\d)', s)
+    types = re.findall(r'"([^"]+)"', ty.group(1)) if ty else []
+    if not types:
+        ld = re.search(r'"@type":"(Movie|TVSeries)"', s)
+        types = (["영화"] if ld.group(1) == "Movie" else ["시리즈"]) if ld else []
+    if not types:
+        raise ValueError("종류 모름")
+    return [types, yr.group(1) if yr else "", re.findall(r'"([^"]+)"', ge.group(1))[:3] if ge else []]
+
+
+def coupang_top():
+    """쿠팡플레이 공식 '이번 주 TOP 20' (홈페이지에 공개된 목록)"""
+    h = get("https://www.coupangplay.com/")
+    m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', h, re.S)
+    rail = json.loads(m.group(1))["props"]["pageProps"]["top20Rail"]
+    movies, dramas = [], []
+    for x in rail.get("data") or []:
+        tags = [t.get("label") or t.get("tag") for t in x.get("tags") or [] if isinstance(t, dict)]
+        it = {"id": "cp-" + str(x.get("id", ""))[:8], "title": x.get("title") or "", "year": str(x.get("releaseYear") or ""),
+              "genres": [t for t in tags if t][:3], "img": (x.get("images") or {}).get("poster_url") or "", "sub": True}
+        if not it["title"]:
+            continue
+        if x.get("sub_type") == "MOVIE":
+            movies.append(it)
+        elif x.get("sub_type") == "TVSHOW" and not DRAMA_SKIP.intersection(tags):
+            dramas.append(it)
+    if not movies and not dramas:
+        raise ValueError("쿠팡플레이 TOP 20 비어 있음")
+    return {"movie": movies, "drama": dramas, "name": rail.get("row_name") or "이번 주 TOP 20"}
+
+
+def ott_charts():
+    """OTT별 영화·드라마 순위. 반환: ({key: [영화]}, {key: [드라마]}, {key: 출처})"""
+    with ThreadPoolExecutor(5) as ex:
+        kino = dict(zip(KINO, ex.map(lambda k: safe(lambda: kino_rank(k)), KINO)))
+    try:
+        cp = coupang_top()
+    except Exception as e:
+        print("쿠팡플레이 공식 TOP 20 실패 → 키노라이츠 사용:", e)
+        cp = None
+    # 처음 보는 작품만 종류를 찾아봄 (한 번에 최대 120개, 나머지는 다음 갱신 때)
+    need = []
+    for k, lst in kino.items():
+        if isinstance(lst, list) and not (k == "coupang" and cp):
+            need += [x["id"] for x in lst if x["id"] not in KINDS and x["id"] not in need]
+    with ThreadPoolExecutor(6) as ex:
+        for cid, kd in zip(need[:120], ex.map(lambda c: safe(lambda: kino_kind(c)), need[:120])):
+            if isinstance(kd, list):
+                KINDS[cid] = kd
+    movies, dramas, src = {}, {}, {}
+    for key, name, _ in OTT:
+        if key == "coupang" and cp:
+            mv, dr, src[key] = cp["movie"], cp["drama"], "coupang"
+        else:
+            lst = kino.get(key)
+            if not isinstance(lst, list):
+                print(name, "순위 실패:", lst)
+                continue
+            mv, dr, src[key] = [], [], "kino"
+            for x in lst:
+                kd = KINDS.get(x["id"])
+                if not kd:
+                    continue
+                x = dict(x, year=kd[1], genres=kd[2])
+                if "영화" in kd[0]:
+                    mv.append(x)
+                elif "드라마" in kd[0] or ("시리즈" in kd[0] and not DRAMA_SKIP.intersection(kd[2])):
+                    dr.append(x)
+        for lst, out, kw in ((mv, movies, "영화 "), (dr, dramas, "드라마 ")):
+            out[key] = []
+            for i, x in enumerate(lst[:10]):
+                out[key].append({"rank": i + 1, "id": x["id"], "title": x["title"], "year": x.get("year", ""),
+                                 "genres": x.get("genres", []), "sub": x.get("sub", True), "isNew": x.get("isNew", False),
+                                 "img": x.get("img", ""), "url": "https://search.naver.com/search.naver?where=nexearch&query=" + urllib.parse.quote(kw + x["title"])})
+    return movies, dramas, src
 
 def media():
     import base64
-    def poster(src):
+    def orig_of(img):  # 네이버 썸네일 주소면 원본 주소를 꺼내고, 아니면(키노라이츠·쿠팡플레이) 그대로
+        img = html.unescape(img or "")
+        if "pstatic.net/common" in img:
+            return urllib.parse.parse_qs(urllib.parse.urlparse(img).query).get("src", [""])[0]
+        return img if img.startswith("https://") else ""
+    def poster(orig):
         try:
-            q = urllib.parse.parse_qs(urllib.parse.urlparse(html.unescape(src or "")).query)
-            orig = q.get("src", [""])[0]
             if not orig:
                 return ""
             u = "https://search.pstatic.net/common?type=f&size=84x120&quality=50&direct=true&src=" + urllib.parse.quote(orig, safe="")
-            req = urllib.request.Request(u, headers={"User-Agent": UA})
+            req = urllib.request.Request(u, headers={"User-Agent": UA, "Referer": "https://search.naver.com/"})
             with urllib.request.urlopen(req, timeout=20) as r:
                 b = r.read()
             return "data:image/jpeg;base64," + base64.b64encode(b).decode() if len(b) < 12000 else ""
@@ -531,10 +670,15 @@ def media():
 
     queries = {"box": "박스오피스", "cur": "현재상영영화", "up": "개봉예정영화", "drank": "드라마 순위", "dsoon": "방영예정 드라마"}
     for key, name, _ in OTT:
-        queries["ott_" + key] = name + " 영화 순위"
         queries["new_" + key] = name + " 신작 드라마"
     with ThreadPoolExecutor(6) as ex:
+        charts = ex.submit(safe, ott_charts)
         pages = dict(zip(queries, ex.map(page, queries.values())))
+    charts = charts.result()
+    if isinstance(charts, dict):  # 통째로 실패
+        print("OTT 순위 실패:", charts)
+        charts = ({}, {}, {})
+    ott, dott, osrc = charts
 
     # 박스오피스(개봉중)
     hb = pages["box"]
@@ -551,14 +695,6 @@ def media():
         if len(box) >= 10:
             break
     upcoming = cards(pages["up"])[:8]
-    # OTT 영화: 네이버에서 많이 찾는 순 (그 OTT에서 볼 수 있는 영화)
-    ott = {}
-    for key, name, _ in OTT:
-        lst = rec(pages["ott_" + key])
-        for i, x in enumerate(lst):
-            x["rank"] = i + 1
-            x["url"] = link("영화 " + x["title"], x["id"] or None)
-        ott[key] = lst
     # 드라마 순위: 많이 찾는 드라마 (TV·OTT 전체)
     drank = rec(pages["drank"])
     for i, x in enumerate(drank):
@@ -582,22 +718,23 @@ def media():
                              "country": x["country"], "tags": x["tags"], "img": x["img"], "url": link("드라마 " + x["title"])})
 
     # 포스터: 같은 이미지는 한 번만 받아 posters 표에 넣고 항목엔 키만
-    groups = [box, upcoming, drank, dnew] + [ott[k] for k, _, _ in OTT]
+    groups = [box, upcoming, drank, dnew] + list(ott.values()) + list(dott.values())
     srcs = {}
     for g in groups:
         for x in g:
-            img = x.pop("img", "")
-            q = urllib.parse.parse_qs(urllib.parse.urlparse(html.unescape(img)).query).get("src", [""])[0]
+            q = orig_of(x.pop("img", ""))
             x["p"] = q[-60:] if q else ""
             if q:
-                srcs.setdefault(x["p"], img)
+                srcs.setdefault(x["p"], q)
     with ThreadPoolExecutor(8) as ex:
         got = dict(zip(srcs, ex.map(poster, srcs.values())))
     posters = {k: v for k, v in got.items() if v}
     if not box and not drank and not any(ott.values()):
         raise ValueError("미디어 목록을 찾지 못함")
-    return {"movies": {"boxoffice": box, "upcoming": upcoming, "ott": ott, "ottNames": {k: n for k, n, _ in OTT}},
-            "drama": {"rank": drank, "new": dnew}, "posters": posters}
+    names = {k: n for k, n, _ in OTT}
+    return {"movies": {"boxoffice": box, "upcoming": upcoming, "ott": ott, "ottNames": names, "ottSrc": osrc},
+            "drama": {"rank": drank, "new": dnew, "ott": dott, "ottNames": names, "ottSrc": osrc},
+            "posters": posters, "kinds": KINDS}
 
 
 def safe(fn):
@@ -622,17 +759,22 @@ def main():
         except Exception as e:
             print("watchlist 무시:", e)
     now = datetime.datetime.now(KST).isoformat(timespec="seconds")
-    with ThreadPoolExecutor(5) as ex:
-        w, s, n, c, md = ex.submit(safe, weather), ex.submit(safe, stocks), ex.submit(safe, news), ex.submit(safe, catalog), ex.submit(safe, media)
-        data = {"updatedAt": now, "weather": w.result(), "stocks": s.result(), "news": n.result()}
-        med = md.result()
-        cat = c.result()
     prev = sys.argv[3] if len(sys.argv) > 3 else None
     def prev_file(name):
         try:
             return json.load(open(os.path.join(prev, name), encoding="utf-8")) if prev else None
         except Exception:
             return None
+    try:  # 지난번 미디어 데이터: 작품 종류 기억 + OTT 순위가 이번에 실패하면 채우는 용도
+        old_med = json.loads(prev_file("media.json")["payload"])
+        KINDS.update(old_med.get("kinds") or {})
+    except Exception:
+        old_med = {}
+    with ThreadPoolExecutor(5) as ex:
+        w, s, n, c, md = ex.submit(safe, weather), ex.submit(safe, stocks), ex.submit(safe, news), ex.submit(safe, catalog), ex.submit(safe, media)
+        data = {"updatedAt": now, "weather": w.result(), "stocks": s.result(), "news": n.result()}
+        med = md.result()
+        cat = c.result()
     old = prev_file("latest.json")
     if old:  # 이번에 실패한 부분(날씨·주식·뉴스)은 지난번 데이터로 채움
         try:
@@ -648,16 +790,29 @@ def main():
         json.dump({"payload": payload, "updatedAt": now}, f, ensure_ascii=False)
     errs = [k for k in ("weather", "stocks", "news") if isinstance(data[k], dict) and "error" in data[k]]
     print("latest.json", len(payload.encode()), "bytes", "errors:", errs or "none")
-    # 미디어(영화·드라마)는 포스터 때문에 별도 문서 dash/media. db 문서 한도 256KiB → 넘으면 포스터를 줄임
+    # 미디어(영화·드라마)는 포스터 때문에 별도 파일 media.json. 너무 커지면(휴대폰 로딩) 포스터를 줄임
     if isinstance(med, dict) and "error" not in med:
+        # OTT 순위 중 이번에 못 가져온 서비스는 지난번 것으로 채움
+        for cat_key in ("movies", "drama"):
+            cur, old_g = med[cat_key], (old_med.get(cat_key) or {})
+            for k in list(cur.get("ottNames", {})):
+                if not cur["ott"].get(k) and (old_g.get("ott") or {}).get(k):
+                    print(cat_key, k, "순위 실패 → 지난 데이터 사용")
+                    cur["ott"][k] = old_g["ott"][k]
+                    cur["ottSrc"][k] = (old_g.get("ottSrc") or {}).get(k, "kino")
+                    for x in cur["ott"][k]:
+                        if x.get("p") and x["p"] in (old_med.get("posters") or {}):
+                            med["posters"].setdefault(x["p"], old_med["posters"][x["p"]])
+        if len(med.get("kinds", {})) > 800:  # 작품 종류 기억은 최근 800개만
+            med["kinds"] = dict(list(med["kinds"].items())[-800:])
         mp = json.dumps({"updatedAt": now, **med}, ensure_ascii=False, separators=(",", ":"))
-        if len(mp.encode()) > 235000:
+        if len(mp.encode()) > 700000:
             keep = set()
             for g in [med["movies"]["boxoffice"], med["drama"]["rank"], med["movies"]["upcoming"], med["drama"]["new"]]:
                 keep.update(x.get("p") for x in g)
             med["posters"] = {k: v for k, v in med["posters"].items() if k in keep}
             mp = json.dumps({"updatedAt": now, **med}, ensure_ascii=False, separators=(",", ":"))
-        if len(mp.encode()) > 235000:
+        if len(mp.encode()) > 700000:
             med["posters"] = {}
             mp = json.dumps({"updatedAt": now, **med}, ensure_ascii=False, separators=(",", ":"))
         with open(os.path.join(outdir, "media.json"), "w", encoding="utf-8") as f:
