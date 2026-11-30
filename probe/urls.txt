@@ -1,5 +1,3 @@
-k_nf https://kinolights.com/ranking/netflix
-k_tv https://kinolights.com/ranking/tving
 k_cp https://kinolights.com/ranking/coupangplay
 k_dp https://kinolights.com/ranking/disneyplus
 k_wv https://kinolights.com/ranking/wavve
