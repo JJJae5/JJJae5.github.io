@@ -1,5 +1,3 @@
-al_nov https://www.aladin.co.kr/shop/common/wbest.aspx?BestType=Bestseller&BranchType=1&CID=1
-al_hum https://www.aladin.co.kr/shop/common/wbest.aspx?BestType=Bestseller&BranchType=1&CID=656
-al_ess https://www.aladin.co.kr/shop/common/wbest.aspx?BestType=Bestseller&BranchType=1&CID=55889
-y24_nov https://www.yes24.com/Product/Category/BestSeller?categoryNumber=001001046
-kb_week https://store.kyobobook.co.kr/bestseller/online/weekly
+p_gaho https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=403216369
+p_sid https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=329596
+al_jp https://www.aladin.co.kr/shop/common/wbest.aspx?BestType=Bestseller&BranchType=1&CID=50918
