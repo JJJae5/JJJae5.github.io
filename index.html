@@ -342,6 +342,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         <button class="tab" role="tab" id="tab-stocks" aria-controls="stocks" aria-selected="false" type="button">주식</button>
         <button class="tab" role="tab" id="tab-news" aria-controls="news" aria-selected="false" type="button">뉴스</button>
         <button class="tab" role="tab" id="tab-movies" aria-controls="movies" aria-selected="false" type="button">미디어</button>
+        <button class="tab" role="tab" id="tab-books" aria-controls="books" aria-selected="false" type="button">도서</button>
       </div>
 
       <section class="tabpanel" id="weather" role="tabpanel" aria-labelledby="tab-weather">
@@ -380,6 +381,15 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         </div>
         <div id="mv-grid"></div>
         <div class="sh" style="margin:0"><span class="src" id="mv-note"></span><span class="src" id="mv-src">네이버 영화·드라마 검색 · 줄을 누르면 네이버 정보로 가요</span></div>
+      </section>
+
+      <section class="tabpanel" id="books" role="tabpanel" aria-labelledby="tab-books" hidden>
+        <div class="mnav">
+          <div class="seg" role="tablist" aria-label="도서 분야" id="bk-genre"></div>
+          <div class="chips" id="bk-origin" role="tablist" aria-label="작가 나라"></div>
+        </div>
+        <div id="bk-grid"></div>
+        <div class="sh" style="margin:0"><span class="src" id="bk-note"></span><span class="src">알라딘 주간 베스트셀러 · 줄을 누르면 알라딘 책 정보로 가요</span></div>
       </section>
     </div>
   </div>
@@ -1004,13 +1014,13 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   }
   const chip = (id, label, on, onClick) => { const b = el("button", "chip", label); b.type = "button"; b.id = id; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", on ? "true" : "false"); b.addEventListener("click", onClick); return b; };
   // 공통 순위표: cols = 머리글, rows = [{lead, leadCls, p, title, url, meta:[el], right:[el], small}]
-  function mList(head, rows, two) {
+  function mList(head, rows, two, posterMap) {
     const ul = el("ul", "bo" + (two ? " two" : ""));
     const hd = el("li", "bhead"); head.forEach((t, i) => hd.appendChild(el("span", i >= 3 ? "r" + (i === 4 ? " x2" : "") : null, t))); ul.appendChild(hd);
     rows.forEach(r => {
       const li = el("li"), a = el("a"); a.href = /^https:\/\//.test(r.url || "") ? r.url : "#"; a.target = "_blank"; a.rel = "noopener";
       a.appendChild(el("span", "br" + (r.leadCls ? " " + r.leadCls : ""), r.lead));
-      const bp = el("span", "bp"); const src = lastMd && lastMd.posters ? lastMd.posters[r.p] : null;
+      const bp = el("span", "bp"); const pm = posterMap || (lastMd && lastMd.posters) || {}; const src = pm[r.p];
       if (src && /^data:image\//.test(src)) { const img = el("img"); img.src = src; img.alt = ""; img.loading = "lazy"; bp.appendChild(img); }
       a.appendChild(bp);
       const mid = el("span"); mid.style.minWidth = "0"; mid.appendChild(el("div", "bt", r.title));
@@ -1105,8 +1115,35 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   }
   ["movie", "drama"].forEach(k => $("mseg-" + k).addEventListener("click", () => { mCat = k; saveM(); renderMovies(lastMd); }));
 
+  // ---------- 도서 (알라딘 주간 베스트셀러: 인문·소설·에세이 × 한국·일본·해외 작가) ----------
+  let bGenre = "nov", bOrigin = "kr", lastBk = null;
+  try { const v = JSON.parse(localStorage.getItem("briefing-books") || "null"); if (v) { if (typeof v.g === "string") bGenre = v.g; if (typeof v.o === "string") bOrigin = v.o; } } catch (e) {}
+  const saveB = () => { try { localStorage.setItem("briefing-books", JSON.stringify({ g: bGenre, o: bOrigin })); } catch (e) {} };
+  function renderBooks(bk) {
+    lastBk = bk;
+    const gBar = $("bk-genre"), oBar = $("bk-origin"), grid = $("bk-grid"), note = $("bk-note");
+    gBar.textContent = ""; oBar.textContent = ""; grid.textContent = ""; note.textContent = "";
+    if (!bk) { grid.appendChild(el("div", "empty", "다음 갱신 때부터 보여요.")); return; }
+    if (bk.error) { grid.appendChild(el("div", "err", "도서 순위를 가져오지 못했어요.")); return; }
+    const genres = bk.genres || { hum: "인문", nov: "소설", ess: "에세이" }, origins = bk.origins || { kr: "한국", jp: "일본", for: "해외" };
+    if (!(bGenre in genres)) bGenre = Object.keys(genres)[0];
+    if (!(bOrigin in origins)) bOrigin = Object.keys(origins)[0];
+    Object.keys(genres).forEach(g => {
+      const b = el("button", "segb", genres[g]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", g === bGenre ? "true" : "false");
+      b.addEventListener("click", () => { bGenre = g; saveB(); renderBooks(lastBk); }); gBar.appendChild(b);
+    });
+    Object.keys(origins).forEach(o => oBar.appendChild(chip("bk-" + o, origins[o] + " 작가", o === bOrigin, () => { bOrigin = o; saveB(); renderBooks(lastBk); })));
+    const list = ((bk.lists || {})[bGenre] || {})[bOrigin] || [];
+    note.textContent = `알라딘 주간 베스트셀러 ${genres[bGenre]} 분야에서 ${origins[bOrigin]} 작가 책만 순서대로 골랐어요.` + (bOrigin === "kr" ? "" : " 모두 한국어 번역판이에요.");
+    if (!list.length) { grid.appendChild(el("div", "empty", `지금 순위에 든 ${origins[bOrigin]} 작가 ${genres[bGenre]} 책이 없어요.`)); return; }
+    grid.appendChild(mList(["순위", "", "책", "평점"], list.map(b => ({
+      lead: String(b.rank), leadCls: b.rank <= 3 ? "top" : "", p: b.p, title: b.title, url: b.url,
+      meta: [sp(b.author), sp(b.pub), sp(b.date, "op")],
+      right: [b.star != null ? bn("★ " + Number(b.star).toFixed(1)) : bn("–")] })), false, bk.posters || {}));
+  }
+
   // ---------- 탭 ----------
-  const TABS = ["weather", "stocks", "news", "movies"];
+  const TABS = ["weather", "stocks", "news", "movies", "books"];
   function showTab(name, focus) {
     if (!TABS.includes(name)) name = "weather";
     TABS.forEach(t => { const on = t === name; $("tab-" + t).setAttribute("aria-selected", on ? "true" : "false"); $("tab-" + t).tabIndex = on ? 0 : -1; $(t).hidden = !on; });
@@ -1136,6 +1173,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     renderStocks();
     renderNews(d.news);
     renderMovies(S.media || null);
+    renderBooks(S.books || null);
   }
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (lastW && !$("weather").hidden) drawHourly(lastW); }, 150); });
   function fail(msg) { const l = $("loading"); l.hidden = false; l.textContent = msg; }
@@ -1160,6 +1198,10 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       try { S.media = d && d.payload ? JSON.parse(d.payload) : null; } catch (e) { S.media = { error: "parse" }; }
       if (S.snap) { renderMovies(S.media); renderInfo(S.snap); }
     }).catch(() => { S.media = { error: "load" }; if (S.snap) renderMovies(S.media); });
+    getJSON("books.json").then((d) => {
+      try { S.books = d && d.payload ? JSON.parse(d.payload) : null; } catch (e) { S.books = { error: "parse" }; }
+      if (S.snap) renderBooks(S.books);
+    }).catch(() => { S.books = null; if (S.snap) renderBooks(S.books); });
     try {
       const d = await getJSON("latest.json");
       clearTimeout(timer);

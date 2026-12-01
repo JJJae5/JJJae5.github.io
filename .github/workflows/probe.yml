@@ -2,11 +2,20 @@ name: probe
 on:
   push:
     branches: [claude/project-thread-42u5xw]
-    paths: [probe/**]
+    paths: [probe/**, collect.py]
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: python3 probe/probe.py probe/urls.txt
+      - run: |
+          mkdir -p prev
+          for f in media.json books.json; do curl -fsSL --max-time 60 "https://jjjae5.github.io/data/$f" -o prev/$f || rm -f prev/$f; done
+      - env:
+          TZ: Asia/Seoul
+        run: time python3 collect.py site/data watchlist.json prev
+      - run: python3 probe/bsum.py site/data/books.json
+      - run: |
+          mkdir -p prev2 && cp site/data/*.json prev2/
+          time python3 collect.py site2/data watchlist.json prev2 | grep books

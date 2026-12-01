@@ -33,7 +33,7 @@ jobs:
           mkdir -p prev
           base="https://${GITHUB_REPOSITORY_OWNER,,}.github.io"
           if [ "${GITHUB_REPOSITORY#*/}" != "${GITHUB_REPOSITORY_OWNER}.github.io" ]; then base="$base/${GITHUB_REPOSITORY#*/}"; fi
-          for f in latest.json catalog.json media.json; do
+          for f in latest.json catalog.json media.json books.json; do
             curl -fsSL --max-time 60 "$base/data/$f" -o "prev/$f" || rm -f "prev/$f"
           done
           ls -la prev
