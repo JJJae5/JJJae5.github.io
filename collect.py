@@ -7,6 +7,7 @@
   출력폴더/catalog.json -> db 문서 dash/catalog 에 그대로 set (종목 검색용 목록)
   출력폴더/media.json   -> 영화·드라마(박스오피스, OTT별 순위, 드라마 순위·신규), 포스터 포함
   OTT별 순위: 쿠팡플레이는 홈페이지 공식 '이번 주 TOP 20', 나머지는 키노라이츠 OTT별 인기 순위
+  출력폴더/books.json   -> 알라딘 주간 베스트셀러 인문·소설·에세이를 한국·일본·해외 작가로 나눈 순위, 표지 포함
 watchlist.json 은 db 문서 dash/watchlist 의 내용 {"kr": [...], "us": [...]} (없으면 CONFIG 기본값).
 지역은 아래 CONFIG["region"] 에서 바꿉니다.
 """
@@ -737,6 +738,136 @@ def media():
             "posters": posters, "kinds": KINDS}
 
 
+# ---------------- 도서: 알라딘 주간 베스트셀러 (인문·소설·에세이 × 한국·일본·해외 작가) ----------------
+BOOK_GENRES = [("hum", "인문", "656"), ("nov", "소설", "1"), ("ess", "에세이", "55889")]
+BOOK_KR_NOVEL = "50917"   # 한국소설 (소설/시/희곡 안에는 시·희곡도 섞여 있어서 한국 소설은 이 분류로)
+BOOK_ORIGINS = [("kr", "한국"), ("jp", "일본"), ("for", "해외")]
+BOOK_KINDS = {}   # 알라딘 상품번호 -> [나라(kr/jp/for), 분류 경로]. 번역서만 책 페이지에서 한 번 확인하고 기억
+
+
+def aladin_list(cid, page=1):
+    u = f"https://www.aladin.co.kr/shop/common/wbest.aspx?BestType=Bestseller&BranchType=1&CID={cid}&page={page}&cnt=1000&SortOrder=1"
+    h = get_gz(u)
+    out = []
+    for blk in re.split(r'<div class="ss_book_box"', h)[1:] or re.split(r'name="chkCart\.', h)[1:]:
+        t = re.search(r'href="(https://www\.aladin\.co\.kr/shop/wproduct\.aspx\?ItemId=(\d+))" class="bo3">(.*?)</a>', blk, re.S)
+        if not t:
+            continue
+        lis = re.findall(r'<li>(.*?)</li>', blk, re.S)
+        who = next((text(x) for x in lis if "(지은이)" in x or "(옮긴이)" in x or "(엮은이)" in x or "(글)" in x), "")
+        parts = [p.strip() for p in who.split("|")]
+        people = parts[0] if parts else ""
+        author = re.split(r"\s*\((?:지은이|글|엮은이|저자)\)", people)[0].strip() if people else ""
+        img = re.search(r'<img src="(https://image\.aladin\.co\.kr/product/[^"]+/cover\d*/[^"]+)"', blk)
+        star = re.search(r'class="star_score">([\d.]+)<', blk)
+        out.append({"id": t.group(2), "title": text(t.group(3)), "author": author.split(",")[0].strip() + (" 외" if "," in author else ""),
+                    "translated": bool(re.search(r"\([^)]*(?:옮|역|원작|원저)[^)]*\)", who)),
+                    "adapted": not re.search(r"\([^)]*(?:옮|역)[^)]*\)", who), "pub": parts[1] if len(parts) > 1 else "",
+                    "date": parts[2] if len(parts) > 2 else "", "star": float(star.group(1)) if star and float(star.group(1)) > 0 else None,
+                    "img": img.group(1) if img else "", "url": t.group(1)})
+    return out
+
+
+def aladin_origin(item_id, adapted=False):
+    """번역서의 원작 나라: 분류 경로에 '일본'이 있거나 원제에 일본 글자(가나)가 있으면 일본.
+    adapted = 옮긴이 없이 '원작'만 있는 책(엮은 책) → 원제도 외국 분류도 없으면 한국 책으로 봄"""
+    h = get_gz("https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=" + item_id)
+    i = h.find('id="ulCategory"')
+    blk = h[i:h.find("</ul>", i)] if i >= 0 else ""
+    paths = []
+    for li in re.findall(r'<li[^>]*>(.*?)</li>', blk, re.S):
+        segs = [text(a) for a in re.findall(r"<a href='[^']*'>(.*?)</a>", li, re.S)]
+        if len(segs) > 1:
+            paths.append(" > ".join(segs))
+    paths = paths[:4]
+    orig = re.search(r'원제\s*:\s*([^<(]+)', h)
+    orig = orig.group(1).strip() if orig else ""
+    path_txt = " / ".join(paths)
+    if re.search(r"한국고전|우리나라 옛글", path_txt) and not orig:
+        origin = "kr"
+    elif adapted and not orig and not re.search(r"외국|서양|세계|영미|독일|프랑스|일본|중국|러시아|스페인", path_txt):
+        origin = "kr"
+    elif "일본" in path_txt or re.search(r"[぀-ヿ]", orig):
+        origin = "jp"
+    elif orig and re.search(r"[一-鿿]", orig) and not re.search(r"[A-Za-z가-힣]", orig) and "중국" not in path_txt:
+        origin = "jp"   # 한자만 있는 원제는 대개 일본 책 (중국 분류가 아니면)
+    else:
+        origin = "for"
+    return [origin, path_txt[:160]]
+
+
+def books():
+    lists = {}
+    # 일본 작가 인문·에세이는 상위권에 적어서 150위까지 봄
+    jobs = [(g, cid, p) for g, _, cid in BOOK_GENRES for p in ((1, 2) if g == "nov" else (1, 2, 3))] + [("krnov", BOOK_KR_NOVEL, 1)]
+    with ThreadPoolExecutor(4) as ex:
+        got = list(ex.map(lambda j: safe(lambda: aladin_list(j[1], j[2])), jobs))
+    for (g, _, _), lst in zip(jobs, got):
+        if isinstance(lst, list):
+            lists.setdefault(g, []).extend(lst)
+    if not any(lists.values()):
+        raise ValueError("알라딘 베스트셀러를 찾지 못함")
+    need, adapted = [], {}
+    for g in ("hum", "nov", "ess"):
+        for x in lists.get(g, []):
+            if x["translated"] and x["id"] not in BOOK_KINDS and x["id"] not in need:
+                need.append(x["id"]); adapted[x["id"]] = x["adapted"]
+    with ThreadPoolExecutor(6) as ex:
+        for bid, kd in zip(need[:150], ex.map(lambda b: safe(lambda: aladin_origin(b, adapted[b])), need[:150])):
+            if isinstance(kd, list):
+                BOOK_KINDS[bid] = kd
+    out = {}
+    for g, name, _ in BOOK_GENRES:
+        res = {"kr": [], "jp": [], "for": []}
+        seen = set()
+        for x in lists.get(g, []):
+            if x["id"] in seen:
+                continue
+            seen.add(x["id"])
+            if not x["translated"]:
+                if g == "nov":
+                    continue          # 한국 소설은 한국소설 목록에서
+                o = "kr"
+            else:
+                kd = BOOK_KINDS.get(x["id"])
+                if not kd:
+                    continue
+                o = kd[0]
+                if g == "nov" and (o == "kr" or (kd[1] and all(re.search(r"소설/시/희곡 ?> ?(시|희곡)\b", p) for p in kd[1].split(" / ")))):
+                    continue          # 소설 목록에서 시집·희곡은 뺌
+            res[o].append(x)
+        if g == "nov":
+            res["kr"] = [x for x in lists.get("krnov", [])]
+        for o in res:
+            res[o] = [dict(x, rank=i + 1) for i, x in enumerate(res[o][:10])]
+        out[g] = res
+    # 표지: 네이버 썸네일 주소로 작게 줄여 data URI
+    posters, srcs = {}, {}
+    for g in out.values():
+        for lst in g.values():
+            for x in lst:
+                img = x.pop("img", "")
+                x.pop("translated", None); x.pop("adapted", None)
+                x["p"] = img[-60:] if img else ""
+                if img:
+                    srcs.setdefault(x["p"], img)
+    def thumb(orig):
+        try:
+            u = "https://search.pstatic.net/common?type=f&size=84x120&quality=50&direct=true&src=" + urllib.parse.quote(orig, safe="")
+            req = urllib.request.Request(u, headers={"User-Agent": UA, "Referer": "https://search.naver.com/"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                b = r.read()
+            return "data:image/jpeg;base64," + __import__("base64").b64encode(b).decode() if 500 < len(b) < 12000 else ""
+        except Exception:
+            return ""
+    with ThreadPoolExecutor(8) as ex:
+        for k, v in zip(srcs, ex.map(thumb, srcs.values())):
+            if v:
+                posters[k] = v
+    return {"lists": out, "genres": {g: n for g, n, _ in BOOK_GENRES}, "origins": dict(BOOK_ORIGINS),
+            "posters": posters, "kinds": BOOK_KINDS}
+
+
 def safe(fn):
     try:
         return fn()
@@ -770,11 +901,18 @@ def main():
         KINDS.update(old_med.get("kinds") or {})
     except Exception:
         old_med = {}
-    with ThreadPoolExecutor(5) as ex:
+    try:  # 지난번 도서 데이터: 번역서 원작 나라 기억 + 실패하면 채우는 용도
+        old_bk = json.loads(prev_file("books.json")["payload"])
+        BOOK_KINDS.update(old_bk.get("kinds") or {})
+    except Exception:
+        old_bk = {}
+    with ThreadPoolExecutor(6) as ex:
         w, s, n, c, md = ex.submit(safe, weather), ex.submit(safe, stocks), ex.submit(safe, news), ex.submit(safe, catalog), ex.submit(safe, media)
+        bk = ex.submit(safe, books)
         data = {"updatedAt": now, "weather": w.result(), "stocks": s.result(), "news": n.result()}
         med = md.result()
         cat = c.result()
+        bks = bk.result()
     old = prev_file("latest.json")
     if old:  # 이번에 실패한 부분(날씨·주식·뉴스)은 지난번 데이터로 채움
         try:
@@ -822,6 +960,26 @@ def main():
         print("media 실패:", med)
         if prev_file("media.json"):
             json.dump(prev_file("media.json"), open(os.path.join(outdir, "media.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    # 도서: 실패한 목록은 지난번 것으로 채움
+    if isinstance(bks, dict) and "error" not in bks:
+        for g, lists in (old_bk.get("lists") or {}).items():
+            for o, lst in lists.items():
+                if lst and not bks["lists"].get(g, {}).get(o):
+                    print("도서", g, o, "비어 있음 → 지난 데이터 사용")
+                    bks["lists"].setdefault(g, {})[o] = lst
+                    for x in lst:
+                        if x.get("p") in (old_bk.get("posters") or {}):
+                            bks["posters"].setdefault(x["p"], old_bk["posters"][x["p"]])
+        if len(bks["kinds"]) > 1500:
+            bks["kinds"] = dict(list(bks["kinds"].items())[-1500:])
+        bp = json.dumps({"updatedAt": now, **bks}, ensure_ascii=False, separators=(",", ":"))
+        with open(os.path.join(outdir, "books.json"), "w", encoding="utf-8") as f:
+            json.dump({"payload": bp, "updatedAt": now}, f, ensure_ascii=False)
+        print("books.json", len(bp.encode()), "bytes", len(bks["posters"]), "covers", {g: {o: len(v) for o, v in d.items()} for g, d in bks["lists"].items()})
+    else:
+        print("도서 실패:", bks)
+        if prev_file("books.json"):
+            json.dump(prev_file("books.json"), open(os.path.join(outdir, "books.json"), "w", encoding="utf-8"), ensure_ascii=False)
     if isinstance(cat, list) and len(cat) > 100:
         cp = json.dumps(cat, ensure_ascii=False, separators=(",", ":"))
         with open(os.path.join(outdir, "catalog.json"), "w", encoding="utf-8") as f:
