@@ -761,14 +761,16 @@ def aladin_list(cid, page=1):
         img = re.search(r'<img src="(https://image\.aladin\.co\.kr/product/[^"]+/cover\d*/[^"]+)"', blk)
         star = re.search(r'class="star_score">([\d.]+)<', blk)
         out.append({"id": t.group(2), "title": text(t.group(3)), "author": author.split(",")[0].strip() + (" 외" if "," in author else ""),
-                    "translated": "(옮긴이)" in who or "(번역)" in who, "pub": parts[1] if len(parts) > 1 else "",
+                    "translated": bool(re.search(r"\([^)]*(?:옮|역|원작|원저)[^)]*\)", who)),
+                    "adapted": not re.search(r"\([^)]*(?:옮|역)[^)]*\)", who), "pub": parts[1] if len(parts) > 1 else "",
                     "date": parts[2] if len(parts) > 2 else "", "star": float(star.group(1)) if star and float(star.group(1)) > 0 else None,
                     "img": img.group(1) if img else "", "url": t.group(1)})
     return out
 
 
-def aladin_origin(item_id):
-    """번역서의 원작 나라: 분류 경로에 '일본'이 있거나 원제에 일본 글자(가나)가 있으면 일본"""
+def aladin_origin(item_id, adapted=False):
+    """번역서의 원작 나라: 분류 경로에 '일본'이 있거나 원제에 일본 글자(가나)가 있으면 일본.
+    adapted = 옮긴이 없이 '원작'만 있는 책(엮은 책) → 원제도 외국 분류도 없으면 한국 책으로 봄"""
     h = get_gz("https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=" + item_id)
     i = h.find('id="ulCategory"')
     blk = h[i:h.find("</ul>", i)] if i >= 0 else ""
@@ -781,7 +783,9 @@ def aladin_origin(item_id):
     orig = re.search(r'원제\s*:\s*([^<(]+)', h)
     orig = orig.group(1).strip() if orig else ""
     path_txt = " / ".join(paths)
-    if re.search(r"한국|우리나라", path_txt) and not re.search(r"외국|세계", path_txt):
+    if re.search(r"한국고전|우리나라 옛글", path_txt) and not orig:
+        origin = "kr"
+    elif adapted and not orig and not re.search(r"외국|서양|세계|영미|독일|프랑스|일본|중국|러시아|스페인", path_txt):
         origin = "kr"
     elif "일본" in path_txt or re.search(r"[぀-ヿ]", orig):
         origin = "jp"
@@ -802,11 +806,13 @@ def books():
             lists.setdefault(g, []).extend(lst)
     if not any(lists.values()):
         raise ValueError("알라딘 베스트셀러를 찾지 못함")
-    need = []
+    need, adapted = [], {}
     for g in ("hum", "nov", "ess"):
-        need += [x["id"] for x in lists.get(g, []) if x["translated"] and x["id"] not in BOOK_KINDS and x["id"] not in need]
+        for x in lists.get(g, []):
+            if x["translated"] and x["id"] not in BOOK_KINDS and x["id"] not in need:
+                need.append(x["id"]); adapted[x["id"]] = x["adapted"]
     with ThreadPoolExecutor(6) as ex:
-        for bid, kd in zip(need[:150], ex.map(lambda b: safe(lambda: aladin_origin(b)), need[:150])):
+        for bid, kd in zip(need[:150], ex.map(lambda b: safe(lambda: aladin_origin(b, adapted[b])), need[:150])):
             if isinstance(kd, list):
                 BOOK_KINDS[bid] = kd
     out = {}
@@ -840,7 +846,7 @@ def books():
         for lst in g.values():
             for x in lst:
                 img = x.pop("img", "")
-                x.pop("translated", None)
+                x.pop("translated", None); x.pop("adapted", None)
                 x["p"] = img[-60:] if img else ""
                 if img:
                     srcs.setdefault(x["p"], img)
