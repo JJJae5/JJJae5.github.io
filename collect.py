@@ -798,7 +798,8 @@ def aladin_origin(item_id, adapted=False):
 
 def books():
     lists = {}
-    jobs = [(g, cid, p) for g, _, cid in BOOK_GENRES for p in (1, 2)] + [("krnov", BOOK_KR_NOVEL, 1)]
+    # 일본 작가 인문·에세이는 상위권에 적어서 150위까지 봄
+    jobs = [(g, cid, p) for g, _, cid in BOOK_GENRES for p in ((1, 2) if g == "nov" else (1, 2, 3))] + [("krnov", BOOK_KR_NOVEL, 1)]
     with ThreadPoolExecutor(4) as ex:
         got = list(ex.map(lambda j: safe(lambda: aladin_list(j[1], j[2])), jobs))
     for (g, _, _), lst in zip(jobs, got):

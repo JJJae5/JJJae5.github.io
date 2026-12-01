@@ -1138,7 +1138,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     if (!list.length) { grid.appendChild(el("div", "empty", `지금 순위에 든 ${origins[bOrigin]} 작가 ${genres[bGenre]} 책이 없어요.`)); return; }
     grid.appendChild(mList(["순위", "", "책", "평점"], list.map(b => ({
       lead: String(b.rank), leadCls: b.rank <= 3 ? "top" : "", p: b.p, title: b.title, url: b.url,
-      meta: [sp(b.author), sp(b.pub), sp(b.date, "op")],
+      meta: [sp(b.author), sp(b.pub)],
       right: [b.star != null ? bn("★ " + Number(b.star).toFixed(1)) : bn("–")] })), false, bk.posters || {}));
   }
 

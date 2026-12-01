@@ -1,3 +1,0 @@
-p_gaho https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=403216369
-p_sid https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=329596
-al_jp https://www.aladin.co.kr/shop/common/wbest.aspx?BestType=Bestseller&BranchType=1&CID=50918
