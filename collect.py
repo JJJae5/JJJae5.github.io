@@ -876,10 +876,16 @@ def books():
 GAS_BRAND = r"^(SK엔크린|SK에너지|S-OIL|S-Oil|HD현대오일뱅크|현대오일뱅크|GS칼텍스|EX-OIL|NH-OIL|알뜰)\s+"
 
 
-def gas_search(q):
-    h = get("https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": q}))
-    m = re.search(r"__APOLLO_STATE__ = (\{.*?\});\s*\n", h)
-    if not m:
+def gas_search(q, tries=3):
+    import time
+    for i in range(tries):  # 다른 수집과 겹치면 네이버가 주유소 목록 없는 화면을 줄 때가 있어 잠깐 쉬고 다시
+        h = get("https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": q}))
+        m = re.search(r"__APOLLO_STATE__ = (\{.*?\});\s*\n", h)
+        if m and "gasOilInfo" in m.group(1):
+            break
+        print("주유소 검색 다시:", q, len(h), (re.findall(r"<title>(.*?)</title>", h) or [""])[0][:60])
+        time.sleep(4 * (i + 1))
+    else:
         return []
     st = json.loads(m.group(1))
     out = []
@@ -913,8 +919,7 @@ def gas_avg(code):
 def gas():
     area = CONFIG["gas_area"]
     qs = [f"{area} 주유소 최저가", f"{area} 휘발유 최저가", f"{area} 경유 최저가"]
-    with ThreadPoolExecutor(3) as ex:
-        found = list(ex.map(lambda q: safe(lambda: gas_search(q)), qs))
+    found = [safe(lambda: gas_search(q)) for q in qs]  # 한 번에 하나씩 (동시에 많이 부르면 목록이 빠짐)
     st = {}
     for lst in found:
         if not isinstance(lst, list):
@@ -974,11 +979,12 @@ def main():
         old_bk = {}
     with ThreadPoolExecutor(6) as ex:
         w, s, n, c, md = ex.submit(safe, weather), ex.submit(safe, stocks), ex.submit(safe, news), ex.submit(safe, catalog), ex.submit(safe, media)
-        bk, gs = ex.submit(safe, books), ex.submit(safe, gas)
-        data = {"updatedAt": now, "weather": w.result(), "stocks": s.result(), "news": n.result(), "gas": gs.result()}
+        bk = ex.submit(safe, books)
+        data = {"updatedAt": now, "weather": w.result(), "stocks": s.result(), "news": n.result()}
         med = md.result()
         cat = c.result()
         bks = bk.result()
+    data["gas"] = safe(gas)  # 주유소는 다른 수집이 끝난 뒤 따로 (네이버 검색을 동시에 많이 부르면 목록이 빠짐)
     old = prev_file("latest.json")
     if old:  # 이번에 실패한 부분(날씨·주식·뉴스)은 지난번 데이터로 채움
         try:
