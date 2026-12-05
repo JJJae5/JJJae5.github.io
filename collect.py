@@ -23,8 +23,8 @@ CONFIG = {
     "us_indices": [".INX", ".IXIC", ".DJI"],
     "us_stocks": ["AAPL.O", "MSFT.O", "NVDA.O", "TSLA.O", "GOOGL.O", "AMZN.O"],
     "news_sections": {"100": "정치", "101": "경제", "102": "사회", "103": "생활", "104": "세계", "105": "IT"},
-    # 주유소 최저가를 찾을 지역 (네이버 검색에 '○○ 휘발유 최저가' 로 넣는 이름)
-    "gas_area": "수지구",
+    # 주유소 최저가를 찾을 지역들 (네이버 검색에 '○○ 휘발유 최저가' 로 넣는 이름). 결과를 합쳐 싼 순으로 보여 줌
+    "gas_area": ["수지구", "보정동"],
 }
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 KST = datetime.timezone(datetime.timedelta(hours=9))
@@ -872,7 +872,7 @@ def books():
 
 # ---------------- 주유소 (근처 최저가) ----------------
 # 네이버 검색 '수지구 휘발유 최저가' 결과 안의 주유소 목록(가격은 오피넷 자료)을 씀. 키 필요 없음.
-# 한 번에 6곳씩 나와서 휘발유 순·경유 순·둘 다 세 번 찾아 합침. 전국 평균은 네이버 증권 유가(오피넷).
+# 한 번에 6곳씩 나와서 지역마다 휘발유 순·경유 순·둘 다 세 번 찾아 합침. 전국 평균은 네이버 증권 유가(오피넷).
 GAS_BRAND = r"^(SK엔크린|SK에너지|S-OIL|S-Oil|HD현대오일뱅크|현대오일뱅크|GS칼텍스|EX-OIL|NH-OIL|알뜰)\s+"
 
 
@@ -917,8 +917,9 @@ def gas_avg(code):
 
 
 def gas():
-    area = CONFIG["gas_area"]
-    qs = [f"{area} 주유소 최저가", f"{area} 휘발유 최저가", f"{area} 경유 최저가"]
+    areas = CONFIG["gas_area"] if isinstance(CONFIG["gas_area"], list) else [CONFIG["gas_area"]]
+    area = "·".join(areas)
+    qs = [f"{a} {k} 최저가" for a in areas for k in ("주유소", "휘발유", "경유")]
     found = [safe(lambda: gas_search(q)) for q in qs]  # 한 번에 하나씩 (동시에 많이 부르면 목록이 빠짐)
     st = {}
     for lst in found:
@@ -934,9 +935,9 @@ def gas():
     lists = {}
     for fuel in ("gasoline", "diesel"):
         rows = sorted((x for x in st.values() if x["prices"].get(fuel)), key=lambda x: (x["prices"][fuel], x["name"]))
-        lists[fuel] = [{k: x[k] for k in ("id", "name", "brand", "code", "addr", "tags", "url")} | {"price": x["prices"][fuel], "other": x["prices"].get("diesel" if fuel == "gasoline" else "gasoline")} for x in rows[:6]]
+        lists[fuel] = [{k: x[k] for k in ("id", "name", "brand", "code", "addr", "tags", "url")} | {"price": x["prices"][fuel], "other": x["prices"].get("diesel" if fuel == "gasoline" else "gasoline")} for x in rows[:8]]
     return {"area": area, "lists": lists, "avg": {"gasoline": gas_avg("OIL_GSL"), "diesel": gas_avg("OIL_LO")},
-            "more": "https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": f"{area} 주유소 최저가"})}
+            "more": "https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": f"{areas[0]} 주유소 최저가"})}
 
 
 def safe(fn):
