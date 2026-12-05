@@ -12,4 +12,10 @@ for q in ["수지구 주유소 최저가", "수지구 휘발유 최저가"]:
             j = h.find('naver.search.ext.nmb.salt.' + k); print(repr(h[j:j + 300]))
     except Exception as e:
         print(q, "ERR", e)
-print(collect.safe(collect.gas))
+
+import traceback
+for q in ["수지구 주유소 최저가"]:
+    try: print(collect.gas_search(q)[:1])
+    except Exception: traceback.print_exc()
+try: print(collect.gas())
+except Exception: traceback.print_exc()
