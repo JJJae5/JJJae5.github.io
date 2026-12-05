@@ -7,6 +7,7 @@
   출력폴더/catalog.json -> db 문서 dash/catalog 에 그대로 set (종목 검색용 목록)
   출력폴더/media.json   -> 영화·드라마(박스오피스, OTT별 순위, 드라마 순위·신규), 포스터 포함
   OTT별 순위: 쿠팡플레이는 홈페이지 공식 '이번 주 TOP 20', 나머지는 키노라이츠 OTT별 인기 순위
+  latest.json 의 gas = 근처(CONFIG["gas_area"]) 주유소 휘발유·경유 최저가 (네이버 검색의 오피넷 가격) + 전국 평균
   출력폴더/books.json   -> 알라딘 주간 베스트셀러 인문·소설·에세이를 한국·일본·해외 작가로 나눈 순위, 표지 포함
 watchlist.json 은 db 문서 dash/watchlist 의 내용 {"kr": [...], "us": [...]} (없으면 CONFIG 기본값).
 지역은 아래 CONFIG["region"] 에서 바꿉니다.
@@ -22,6 +23,8 @@ CONFIG = {
     "us_indices": [".INX", ".IXIC", ".DJI"],
     "us_stocks": ["AAPL.O", "MSFT.O", "NVDA.O", "TSLA.O", "GOOGL.O", "AMZN.O"],
     "news_sections": {"100": "정치", "101": "경제", "102": "사회", "103": "생활", "104": "세계", "105": "IT"},
+    # 주유소 최저가를 찾을 지역 (네이버 검색에 '○○ 휘발유 최저가' 로 넣는 이름)
+    "gas_area": "수지구",
 }
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 KST = datetime.timezone(datetime.timedelta(hours=9))
@@ -867,6 +870,69 @@ def books():
     return {"lists": out, "genres": {g: n for g, n, _ in BOOK_GENRES}, "origins": dict(BOOK_ORIGINS),
             "posters": posters, "kinds": BOOK_KINDS}
 
+# ---------------- 주유소 (근처 최저가) ----------------
+# 네이버 검색 '수지구 휘발유 최저가' 결과 안의 주유소 목록(가격은 오피넷 자료)을 씀. 키 필요 없음.
+# 한 번에 6곳씩 나와서 휘발유 순·경유 순·둘 다 세 번 찾아 합침. 전국 평균은 네이버 증권 유가(오피넷).
+GAS_BRAND = r"^(SK엔크린|SK에너지|S-OIL|S-Oil|HD현대오일뱅크|현대오일뱅크|GS칼텍스|EX-OIL|NH-OIL|알뜰)\s+"
+
+
+def gas_search(q):
+    h = get("https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": q}))
+    m = re.search(r"__APOLLO_STATE__ = (\{.*?\});\s*\n", h)
+    if not m:
+        return []
+    st = json.loads(m.group(1))
+    out = []
+    for k, v in st.items():
+        if not k.startswith("PlaceListBusinessesItem") or not v.get("gasOilInfo"):
+            continue
+        prices = {o.get("name"): num(o.get("price")) for o in v["gasOilInfo"] if num(o.get("price"))}
+        name = v.get("name") or ""
+        for _ in range(3):
+            short = re.sub(GAS_BRAND, "", name)
+            if short == name or not short.strip():
+                break
+            name = short
+        out.append({"id": str(v.get("id")), "name": name.strip(), "full": v.get("name"),
+                    "brand": (v.get("gasRefinery") or {}).get("name") or "", "code": (v.get("gasRefinery") or {}).get("code") or "",
+                    "addr": v.get("roadAddress") or v.get("address") or "",
+                    "tags": [a.get("name") for a in (v.get("gasAdditionalInfo") or []) if a.get("name")],
+                    "prices": prices, "url": f"https://map.naver.com/p/entry/place/{v.get('id')}"})
+    return out
+
+
+def gas_avg(code):
+    try:
+        d = get(f"https://api.stock.naver.com/marketindex/energy/{code}", True)
+        sign = -1 if (d.get("fluctuationsType") or {}).get("name") == "FALLING" else 1
+        return {"price": num(d.get("closePrice")), "change": sign * abs(num(d.get("fluctuations")) or 0), "at": d.get("localTradedAt")}
+    except Exception:
+        return None
+
+
+def gas():
+    area = CONFIG["gas_area"]
+    qs = [f"{area} 주유소 최저가", f"{area} 휘발유 최저가", f"{area} 경유 최저가"]
+    with ThreadPoolExecutor(3) as ex:
+        found = list(ex.map(lambda q: safe(lambda: gas_search(q)), qs))
+    st = {}
+    for lst in found:
+        if not isinstance(lst, list):
+            continue
+        for x in lst:
+            if x["id"] in st:
+                st[x["id"]]["prices"].update(x["prices"])
+            else:
+                st[x["id"]] = x
+    if not st:
+        raise RuntimeError("주유소 목록 없음")
+    lists = {}
+    for fuel in ("gasoline", "diesel"):
+        rows = sorted((x for x in st.values() if x["prices"].get(fuel)), key=lambda x: (x["prices"][fuel], x["name"]))
+        lists[fuel] = [{k: x[k] for k in ("id", "name", "brand", "code", "addr", "tags", "url")} | {"price": x["prices"][fuel], "other": x["prices"].get("diesel" if fuel == "gasoline" else "gasoline")} for x in rows[:6]]
+    return {"area": area, "lists": lists, "avg": {"gasoline": gas_avg("OIL_GSL"), "diesel": gas_avg("OIL_LO")},
+            "more": "https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": f"{area} 주유소 최저가"})}
+
 
 def safe(fn):
     try:
@@ -908,8 +974,8 @@ def main():
         old_bk = {}
     with ThreadPoolExecutor(6) as ex:
         w, s, n, c, md = ex.submit(safe, weather), ex.submit(safe, stocks), ex.submit(safe, news), ex.submit(safe, catalog), ex.submit(safe, media)
-        bk = ex.submit(safe, books)
-        data = {"updatedAt": now, "weather": w.result(), "stocks": s.result(), "news": n.result()}
+        bk, gs = ex.submit(safe, books), ex.submit(safe, gas)
+        data = {"updatedAt": now, "weather": w.result(), "stocks": s.result(), "news": n.result(), "gas": gs.result()}
         med = md.result()
         cat = c.result()
         bks = bk.result()
@@ -917,7 +983,7 @@ def main():
     if old:  # 이번에 실패한 부분(날씨·주식·뉴스)은 지난번 데이터로 채움
         try:
             od = json.loads(old["payload"])
-            for k in ("weather", "stocks", "news"):
+            for k in ("weather", "stocks", "news", "gas"):
                 if isinstance(data[k], dict) and "error" in data[k] and isinstance(od.get(k), dict) and "error" not in od[k]:
                     print(k, "실패 → 지난 데이터 사용:", data[k]["error"])
                     data[k] = od[k]
@@ -926,7 +992,7 @@ def main():
     payload = json.dumps(data, ensure_ascii=False)
     with open(os.path.join(outdir, "latest.json"), "w", encoding="utf-8") as f:
         json.dump({"payload": payload, "updatedAt": now}, f, ensure_ascii=False)
-    errs = [k for k in ("weather", "stocks", "news") if isinstance(data[k], dict) and "error" in data[k]]
+    errs = [k for k in ("weather", "stocks", "news", "gas") if isinstance(data[k], dict) and "error" in data[k]]
     print("latest.json", len(payload.encode()), "bytes", "errors:", errs or "none")
     # 미디어(영화·드라마)는 포스터 때문에 별도 파일 media.json. 너무 커지면(휴대폰 로딩) 포스터를 줄임
     if isinstance(med, dict) and "error" not in med:

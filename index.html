@@ -335,6 +335,30 @@ dl.kv dd .m { font-family: var(--mono); font-weight: 400; }
   .bo .bg .op, .bo .bg .op + .sep { display: none; }
 }
 
+/* 주유소: 휘발유/경유 선택 + 요약 카드 + 최저가 순 목록 */
+.gs-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .gs-sum { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .gs-sum .card:first-child { grid-column: 1 / -1; } }
+.gs-sum .card { display: flex; flex-direction: column; gap: 2px; }
+.gs-sum .p { font-family: var(--mono); font-size: 24px; font-weight: 500; line-height: 1.2; }
+.gs-sum .p small { font-family: var(--font); font-size: 13px; color: var(--muted); margin-left: 2px; }
+.gs-sum .d { font-size: 12.5px; color: var(--muted); }
+.gs-sum .d.up, .gs-sum .p.up { color: var(--up); } .gs-sum .d.down, .gs-sum .p.down { color: var(--down); }
+.gs { list-style: none; margin: 0; padding: 4px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.gs li { border-bottom: 1px solid var(--line); }
+.gs li:last-child { border-bottom: 0; }
+.gs a { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 0 14px; align-items: center; padding: 11px 0; color: inherit; text-decoration: none; }
+.gs a:hover .gn { color: var(--accent); }
+.gs .gr { font-family: var(--mono); font-weight: 600; font-size: 20px; text-align: center; }
+.gs .gr.top { color: var(--accent); }
+.gs .gt { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gs .gb { flex: none; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; }
+.gs .gn { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs .gm { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 3px; }
+.gs .gm .sep::before { content: "·"; color: var(--faint); }
+.gs .gp { text-align: right; font-family: var(--mono); font-size: 17px; font-weight: 600; white-space: nowrap; }
+.gs .gp small { display: block; font-family: var(--font); font-size: 11.5px; font-weight: 400; color: var(--faint); }
+@media (max-width: 560px) { .gs { padding: 2px 12px; } .gs a { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0 10px; } .gs .gr { font-size: 17px; } .gs .gn { white-space: normal; } }
+
 .empty, .err { color: var(--muted); font-size: 14px; padding: 8px 0; }
 .err { color: var(--air-worst); }
 .loading { padding: 40px 0; text-align: center; color: var(--muted); }
@@ -362,6 +386,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         <button class="tab" role="tab" id="tab-news" aria-controls="news" aria-selected="false" type="button">뉴스</button>
         <button class="tab" role="tab" id="tab-movies" aria-controls="movies" aria-selected="false" type="button">미디어</button>
         <button class="tab" role="tab" id="tab-books" aria-controls="books" aria-selected="false" type="button">도서</button>
+        <button class="tab" role="tab" id="tab-gas" aria-controls="gas" aria-selected="false" type="button">주유소</button>
       </div>
 
       <section class="tabpanel" id="weather" role="tabpanel" aria-labelledby="tab-weather">
@@ -410,10 +435,20 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         <div id="bk-grid"></div>
         <div class="sh" style="margin:0"><span class="src" id="bk-note"></span><span class="src">알라딘 주간 베스트셀러 · 줄을 누르면 알라딘 책 정보로 가요</span></div>
       </section>
+
+      <section class="tabpanel" id="gas" role="tabpanel" aria-labelledby="tab-gas" hidden>
+        <div class="seg" role="tablist" aria-label="기름 종류">
+          <button class="segb" role="tab" id="gseg-gasoline" aria-selected="true" type="button">휘발유</button>
+          <button class="segb" role="tab" id="gseg-diesel" aria-selected="false" type="button">경유</button>
+        </div>
+        <div class="gs-sum" id="gs-sum"></div>
+        <div id="gs-grid"></div>
+        <div class="sh" style="margin:0"><span class="src" id="gs-note"></span><span class="src">오피넷 가격 (네이버 검색) · 전국 평균은 네이버 증권 · 줄을 누르면 네이버 지도로 가요</span></div>
+      </section>
     </div>
   </div>
   <footer>
-    <span>출처: 네이버 날씨(기상청 예보, 에어코리아 측정소), 네이버 증권, 네이버 뉴스.</span>
+    <span>출처: 네이버 날씨(기상청 예보, 에어코리아 측정소), 네이버 증권, 네이버 뉴스, 알라딘, 오피넷 주유소 가격(네이버 검색).</span>
     <span>데이터는 매일 7시·12시·18시·22시 무렵 새로 모아 두고, 이 페이지를 열 때 가장 최근 것을 보여줘요.</span>
   </footer>
 </div>
@@ -1253,8 +1288,51 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       right: [b.star != null ? bn("★ " + Number(b.star).toFixed(1)) : bn("–")] })), false, bk.posters || {}));
   }
 
+  // ---------- 주유소 (근처 휘발유·경유 최저가) ----------
+  const FUEL = { gasoline: "휘발유", diesel: "경유" };
+  let gFuel = "gasoline", lastGas = null;
+  try { const v = localStorage.getItem("briefing-gas"); if (v in FUEL) gFuel = v; } catch (e) {}
+  const won = (n) => n == null ? "–" : Math.round(n).toLocaleString("ko-KR");
+  function renderGas(g) {
+    lastGas = g;
+    Object.keys(FUEL).forEach(k => $("gseg-" + k).setAttribute("aria-selected", k === gFuel ? "true" : "false"));
+    const sum = $("gs-sum"), grid = $("gs-grid"), note = $("gs-note");
+    sum.textContent = ""; grid.textContent = ""; note.textContent = "";
+    if (!g) { grid.appendChild(el("div", "empty", "다음 갱신 때부터 보여요.")); return; }
+    if (g.error) { grid.appendChild(el("div", "err", "주유소 가격을 가져오지 못했어요.")); return; }
+    const f = FUEL[gFuel], list = (g.lists || {})[gFuel] || [], avg = (g.avg || {})[gFuel], area = g.area || "근처";
+    const low = list.length ? list[0].price : null;
+    const card = (k, p, d, cls) => { const c = el("div", "card"); c.appendChild(el("span", "k", k)); const pe = el("span", "p" + (cls ? " " + cls : ""), p); pe.appendChild(el("small", null, "원")); c.appendChild(pe); if (d) c.appendChild(d); sum.appendChild(c); };
+    card(`${area} ${f} 최저`, won(low), list.length ? el("span", "d", list[0].name) : null);
+    if (avg && avg.price) {
+      const ch = avg.change || 0, d = el("span", "d " + (ch > 0 ? "up" : ch < 0 ? "down" : "flat"), ch ? `어제보다 ${ch > 0 ? "▲" : "▼"} ${Math.abs(ch).toFixed(2)}원` : "어제와 같아요");
+      card(`전국 평균 ${f}`, avg.price.toLocaleString("ko-KR", { maximumFractionDigits: 2 }), d);
+      if (low != null) { const diff = Math.round(avg.price - low); card("평균보다", won(Math.abs(diff)), el("span", "d", diff > 0 ? "리터당 싸요" : diff < 0 ? "리터당 비싸요" : "평균과 같아요"), diff > 0 ? "down" : diff < 0 ? "up" : ""); }
+    }
+    if (!list.length) { grid.appendChild(el("div", "empty", `${f} 가격이 있는 주유소를 찾지 못했어요.`)); return; }
+    const ul = el("ul", "gs");
+    list.forEach((x, i) => {
+      const li = el("li"), a = link(el("a"), x.url); if (!a.href) a.href = "#";
+      a.appendChild(el("span", "gr" + (i < 3 ? " top" : ""), String(i + 1)));
+      const mid = el("span"); mid.style.minWidth = "0";
+      const t = el("div", "gt"); if (x.brand) t.appendChild(el("span", "gb", x.brand)); t.appendChild(el("span", "gn", x.name)); mid.appendChild(t);
+      const m = el("div", "gm"), parts = [el("span", "ad", (x.addr || "").replace(/^경기도 용인시 /, "")), x.tags && x.tags.includes("셀프주유") ? el("span", null, "셀프") : null,
+        x.other != null ? el("span", null, `${gFuel === "gasoline" ? "경유" : "휘발유"} ${won(x.other)}원`) : null].filter(Boolean);
+      parts.forEach((p, j) => { if (j) m.appendChild(el("span", "sep")); m.appendChild(p); }); mid.appendChild(m);
+      a.appendChild(mid);
+      const pr = el("span", "gp", won(x.price)); pr.appendChild(el("small", null, i === 0 ? "최저" : `+${won(x.price - low)}원`)); a.appendChild(pr);
+      li.appendChild(a); ul.appendChild(li);
+    });
+    grid.appendChild(ul);
+    note.textContent = `${area}에서 ${f}가 가장 싼 곳부터 ${list.length}곳이에요. 가격은 리터당, 주유소가 오피넷에 알린 값이라 실제와 조금 다를 수 있어요.`;
+  }
+  Object.keys(FUEL).forEach((k, i, ks) => {
+    $("gseg-" + k).addEventListener("click", () => { gFuel = k; try { localStorage.setItem("briefing-gas", k); } catch (e) {} renderGas(lastGas); });
+    $("gseg-" + k).addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); gFuel = ks[(i + 1) % 2]; try { localStorage.setItem("briefing-gas", gFuel); } catch (err) {} renderGas(lastGas); $("gseg-" + gFuel).focus(); } });
+  });
+
   // ---------- 탭 ----------
-  const TABS = ["weather", "stocks", "news", "movies", "books"];
+  const TABS = ["weather", "stocks", "news", "movies", "books", "gas"];
   function showTab(name, focus) {
     if (!TABS.includes(name)) name = "weather";
     TABS.forEach(t => { const on = t === name; $("tab-" + t).setAttribute("aria-selected", on ? "true" : "false"); $("tab-" + t).tabIndex = on ? 0 : -1; $(t).hidden = !on; });
@@ -1285,6 +1363,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     renderNews(d.news);
     renderMovies(S.media || null);
     renderBooks(S.books || null);
+    renderGas(d.gas || null);
   }
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (lastW && !$("weather").hidden) drawHourly(lastW); }, 150); });
   function fail(msg) { const l = $("loading"); l.hidden = false; l.textContent = msg; }
