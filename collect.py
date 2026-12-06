@@ -745,6 +745,7 @@ def media():
 BOOK_GENRES = [("hum", "인문", "656"), ("nov", "소설", "1"), ("ess", "에세이", "55889")]
 BOOK_KR_NOVEL = "50917"   # 한국소설 (소설/시/희곡 안에는 시·희곡도 섞여 있어서 한국 소설은 이 분류로)
 BOOK_ORIGINS = [("kr", "한국"), ("jp", "일본"), ("for", "해외")]
+NOVEL_SKIP = re.compile(r"판타지/환상문학|무협|라이트 ?노벨")   # 소설 순위에서 빼는 장르 (JJ 요청: 판타지 같은 장르소설)
 BOOK_KINDS = {}   # 알라딘 상품번호 -> [나라(kr/jp/for), 분류 경로]. 번역서만 책 페이지에서 한 번 확인하고 기억
 
 
@@ -802,7 +803,7 @@ def aladin_origin(item_id, adapted=False):
 def books():
     lists = {}
     # 일본 작가 인문·에세이는 상위권에 적어서 150위까지 봄
-    jobs = [(g, cid, p) for g, _, cid in BOOK_GENRES for p in ((1, 2) if g == "nov" else (1, 2, 3))] + [("krnov", BOOK_KR_NOVEL, 1)]
+    jobs = [(g, cid, p) for g, _, cid in BOOK_GENRES for p in ((1, 2) if g == "nov" else (1, 2, 3))] + [("krnov", BOOK_KR_NOVEL, p) for p in (1, 2)]
     with ThreadPoolExecutor(4) as ex:
         got = list(ex.map(lambda j: safe(lambda: aladin_list(j[1], j[2])), jobs))
     for (g, _, _), lst in zip(jobs, got):
@@ -811,14 +812,21 @@ def books():
     if not any(lists.values()):
         raise ValueError("알라딘 베스트셀러를 찾지 못함")
     need, adapted = [], {}
-    for g in ("hum", "nov", "ess"):
+    native = set()   # 옮긴이 없는 한국 책: 나라는 한국, 분류(장르)만 확인
+    for g in ("nov", "krnov", "hum", "ess"):
         for x in lists.get(g, []):
-            if x["translated"] and x["id"] not in BOOK_KINDS and x["id"] not in need:
+            # 번역서는 나라 확인용, 소설은 판타지 같은 장르를 빼려고 분류 확인
+            if (x["translated"] or g in ("nov", "krnov")) and x["id"] not in BOOK_KINDS and x["id"] not in need:
                 need.append(x["id"]); adapted[x["id"]] = x["adapted"]
+                if not x["translated"]:
+                    native.add(x["id"])
     with ThreadPoolExecutor(6) as ex:
-        for bid, kd in zip(need[:150], ex.map(lambda b: safe(lambda: aladin_origin(b, adapted[b])), need[:150])):
+        for bid, kd in zip(need[:250], ex.map(lambda b: safe(lambda: aladin_origin(b, adapted[b])), need[:250])):
             if isinstance(kd, list):
-                BOOK_KINDS[bid] = kd
+                BOOK_KINDS[bid] = ["kr", kd[1]] if bid in native else kd
+    def genre_ok(x):  # 소설: 분류를 확인했고 판타지·무협·라이트노벨이 아닌 책만
+        kd = BOOK_KINDS.get(x["id"])
+        return bool(kd) and not NOVEL_SKIP.search(kd[1])
     out = {}
     for g, name, _ in BOOK_GENRES:
         res = {"kr": [], "jp": [], "for": []}
@@ -838,9 +846,11 @@ def books():
                 o = kd[0]
                 if g == "nov" and (o == "kr" or (kd[1] and all(re.search(r"소설/시/희곡 ?> ?(시|희곡)\b", p) for p in kd[1].split(" / ")))):
                     continue          # 소설 목록에서 시집·희곡은 뺌
+            if g == "nov" and not genre_ok(x):
+                continue
             res[o].append(x)
         if g == "nov":
-            res["kr"] = [x for x in lists.get("krnov", [])]
+            res["kr"] = [x for x in lists.get("krnov", []) if genre_ok(x)]
         for o in res:
             res[o] = [dict(x, rank=i + 1) for i, x in enumerate(res[o][:10])]
         out[g] = res
