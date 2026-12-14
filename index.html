@@ -165,8 +165,24 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .lcol { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .lt .lt-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .lt .lt-r { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; text-decoration: none; color: inherit; }
-.lt .lt-r:hover { border-color: var(--accent); }
-.lt .lt-h { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.lt .lt-h { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; text-decoration: none; color: inherit; }
+.lt .lt-h .go { margin-left: auto; font-size: 12px; color: var(--faint); }
+.lt .lt-h:hover b, .lt .lt-h:hover .go { color: var(--accent); }
+.lt .lt-s b { color: var(--ink); font-weight: 600; }
+.lt .lt-st { border-top: 1px dashed var(--line); padding-top: 6px; margin-top: auto; font-size: 12px; }
+.lt .lt-st .sth { display: flex; gap: 6px; align-items: baseline; color: var(--muted); margin-bottom: 3px; }
+.lt .lt-st .stk { font-weight: 600; color: var(--ink); }
+.lt .lt-st ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.lt .lt-st li { display: flex; align-items: baseline; gap: 6px; min-width: 0; line-height: 1.5; }
+.lt .lt-st li.more { display: none; }
+.lt .lt-st.open li.more { display: flex; }
+.lt .lt-st .nm { font-weight: 500; color: var(--ink); text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt .lt-st a.nm:hover { color: var(--accent); text-decoration: underline; }
+.lt .lt-st .ad { color: var(--muted); flex: none; }
+.lt .lt-st .ct { margin-left: auto; flex: none; font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 0 5px; }
+.lt .lt-st .near { flex: none; font-size: 11px; font-weight: 700; color: var(--up); border: 1px solid currentColor; border-radius: 5px; padding: 0 4px; }
+.lt .lt-st .stm { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 2px 0 0; cursor: pointer; }
+.lt .lt-st .stm:hover { color: var(--accent); }
 .lt .lt-h b { font-size: 13px; font-weight: 600; }
 .lt .lt-h span { font-size: 12px; color: var(--muted); }
 .lt .nums { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
@@ -746,27 +762,55 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     const dday = (ymd) => { const [y, m, d] = String(ymd || "").split("-").map(Number); if (!y) return ""; return `${m}/${d}(${DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`; };
     const won = (n) => n >= 1e8 ? `${(Math.round(n / 1e7) / 10).toLocaleString("ko-KR")}억` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString("ko-KR")}만` : `${n}`;
     const g = el("div", "lt-g");
-    const head = (name, x) => { const h = el("div", "lt-h"); h.appendChild(el("b", null, name)); h.appendChild(el("span", null, `${x.round}회 · ${dday(x.date)} 추첨`)); return h; };
+    const head = (name, x) => { const h = link(el("a", "lt-h"), x.url); h.appendChild(el("b", null, name)); h.appendChild(el("span", null, `${x.round}회 · ${dday(x.date)} 추첨`)); h.appendChild(el("span", "go", "↗")); return h; };
+    const shortAddr = (a) => { const t = String(a || "").split(/\s+/); return t.slice(0, /^(세종|세종특별자치시)$/.test(t[0]) ? 1 : 2).join(" "); };
+    const stores = (list, unit) => {
+      const box = el("div", "lt-st");
+      if (!Array.isArray(list) || !list.length) return null;
+      const hd = el("div", "sth"); hd.appendChild(el("span", "stk", "1등 판매점")); hd.appendChild(el("span", null, `${list.length}곳`)); box.appendChild(hd);
+      const ul = el("ul");
+      list.forEach((x, i) => {
+        const li = el("li", i >= 2 ? "more" : null);
+        const web = /동행복권|dhlottery/.test(x.addr || "") || /^인터넷/.test(x.name || "");
+        const nm = link(el(x.url && !web ? "a" : "span", "nm", web ? "인터넷 구매 (동행복권)" : x.name), web ? null : x.url); if (x.url && !web) nm.title = "네이버 지도에서 보기"; li.appendChild(nm);
+        if (!web) { const ad = el("span", "ad", shortAddr(x.addr)); ad.title = x.addr || ""; li.appendChild(ad); }
+        if (/용인/.test(x.addr || "")) li.appendChild(el("span", "near", "우리 동네"));
+        if (x.count > 1) li.appendChild(el("span", "ct", `${x.count}${unit}`));
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      if (list.length > 2) {
+        const btn = el("button", "stm", `${list.length - 2}곳 더 보기`); btn.type = "button"; btn.setAttribute("aria-expanded", "false");
+        btn.addEventListener("click", () => { const open = box.classList.toggle("open"); btn.setAttribute("aria-expanded", String(open)); btn.textContent = open ? "접기" : `${list.length - 2}곳 더 보기`; });
+        box.appendChild(btn);
+      }
+      return box;
+    };
     if (ok(lo)) {
-      const a = link(el("a", "lt-r"), lo.url); a.appendChild(head("로또 6/45", lo));
+      const a = el("div", "lt-r"); a.appendChild(head("로또 6/45", lo));
       const nb = el("div", "nums"); nb.setAttribute("aria-label", `당첨번호 ${lo.nums.join(", ")}, 보너스 ${lo.bonus}`);
       const ball = (n) => el("span", "ball b" + Math.min(5, Math.ceil(n / 10)), String(n));
       lo.nums.forEach(n => nb.appendChild(ball(n))); nb.appendChild(el("span", "plus", "+")); nb.appendChild(ball(lo.bonus));
       a.appendChild(nb);
       const sb = el("div", "lt-s");
-      if (lo.prize) sb.appendChild(el("span", null, `1등 ${won(lo.prize)}원`));
-      if (lo.winners != null) sb.appendChild(el("span", null, `${lo.winners}게임 당첨`));
-      a.appendChild(sb); g.appendChild(a);
+      if (lo.prize) { const p = el("span", null, "1등 "); p.appendChild(el("b", null, `${won(lo.prize)}원`)); p.appendChild(document.createTextNode("씩")); sb.appendChild(p); }
+      if (lo.winners != null) { const w = el("span"); w.appendChild(el("b", null, `${lo.winners}게임`)); w.appendChild(document.createTextNode(" 당첨")); sb.appendChild(w); }
+      a.appendChild(sb);
+      const st = stores(lo.stores, "게임"); if (st) a.appendChild(st);
+      g.appendChild(a);
     } else g.appendChild(el("div", "lt-r empty", "로또 번호를 가져오지 못했어요."));
     if (ok(pe)) {
-      const a = link(el("a", "lt-r"), pe.url); a.appendChild(head("연금복권720+", pe));
+      const a = el("div", "lt-r"); a.appendChild(head("연금복권720+", pe));
       const nb = el("div", "nums"); nb.setAttribute("aria-label", `1등 ${pe.group}조 ${pe.nums}`);
       nb.appendChild(el("span", "grp", `${pe.group}조`)); String(pe.nums).split("").forEach(d => nb.appendChild(el("span", "dg", d)));
       a.appendChild(nb);
       const sb = el("div", "lt-s");
+      if (pe.prize) { const p = el("span", null, "1등 "); p.appendChild(el("b", null, pe.prize.replace(/간$/, ""))); sb.appendChild(p); }
+      if (pe.winners != null) { const w = el("span"); w.appendChild(el("b", null, `${pe.winners}매`)); w.appendChild(document.createTextNode(" 당첨")); sb.appendChild(w); }
       if (pe.bonus) { const b = el("span", null, "보너스 각조 "); b.appendChild(el("span", "mono", pe.bonus)); sb.appendChild(b); }
-      if (pe.prize) sb.appendChild(el("span", null, `1등 ${pe.prize}`));
-      a.appendChild(sb); g.appendChild(a);
+      a.appendChild(sb);
+      const st = stores(pe.stores, "매"); if (st) a.appendChild(st);
+      g.appendChild(a);
     } else g.appendChild(el("div", "lt-r empty", "연금복권 번호를 가져오지 못했어요."));
     card.appendChild(g); return card;
   }

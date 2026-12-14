@@ -962,7 +962,32 @@ def lot_panel(q, kind):
     if not rd:
         raise RuntimeError("회차 없음")
     url = "https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": q})
-    return h[i:i + 8000], int(rd.group(1)), f"{rd.group(2)}-{int(rd.group(3)):02d}-{int(rd.group(4)):02d}", url
+    return h[i:], int(rd.group(1)), f"{rd.group(2)}-{int(rd.group(3)):02d}-{int(rd.group(4)):02d}", url
+
+
+def lot_stores(b):
+    """당첨판매점 > 1등 배출점 목록 (첫 번째 판매점 상자). 이름·주소·1등 게임 수·네이버 지도 주소."""
+    parts = b.split('_store_panel"')
+    if len(parts) < 2:
+        return []
+    out = []
+    for li in re.findall(r"<li>\s*<div class=\"card_inner\">(.*?)</dl>", parts[1], re.S):
+        name = text((re.search(r'class="card_title"[^>]*>(.*?)</strong>', li, re.S) or [None, ""])[1])
+        addr = text((re.search(r"<dt>장소</dt>\s*<dd[^>]*>(.*?)</dd>", li, re.S) or [None, ""])[1])
+        cnt = re.search(r"1등 당첨게임 수\s*<strong>\s*(\d+)", li)
+        if cnt is None and re.search(r"[2-9]등 당첨게임", li):
+            continue
+        mu = re.search(r'href="(https://map\.naver\.com/[^"]+)"', li)
+        if name:
+            out.append({"name": name, "addr": addr, "count": int(cnt.group(1)) if cnt else 1, "url": html.unescape(mu.group(1)) if mu else ""})
+    merged = {}
+    for x in out:  # 같은 판매점이 두 번 나오면 합침
+        k = (x["name"], x["addr"])
+        if k in merged:
+            merged[k]["count"] += x["count"]
+        else:
+            merged[k] = x
+    return sorted(merged.values(), key=lambda x: (-x["count"], x["name"]))
 
 
 def lotto645():
@@ -974,7 +999,8 @@ def lotto645():
     wt = text((re.search(r'class="win_text">(.*?)</p>', b, re.S) or [None, ""])[1])
     prize = re.search(r"([\d,]+)원", wt); cnt = re.search(r"당첨게임 수\s*([\d,]+)", wt)
     return {"round": rnd, "date": date, "nums": [int(x) for x in win], "bonus": int(bon[0]),
-            "prize": num(prize.group(1)) if prize else None, "winners": int(num(cnt.group(1))) if cnt else None, "url": url}
+            "prize": num(prize.group(1)) if prize else None, "winners": int(num(cnt.group(1))) if cnt else None, "url": url,
+            "stores": safe_list(lambda: lot_stores(b))}
 
 
 def pension720():
@@ -985,9 +1011,19 @@ def pension720():
     rows = {r[0].strip(): "".join(re.findall(r'type_bold">([^<]+)<', r[2])) for r in
             re.findall(r'<td class="sub_title">([^<]+)</td>\s*<td class="sub_title">([^<]+)</td>(.*?)</tr>', b, re.S)}
     bonus = rows.get("보너스", "")
+    w1 = re.search(r'<td class="sub_title">1등</td>\s*<td[^>]*>[^<]*</td>\s*<td[^>]*>\s*([\d,]+)\s*매', b)
     wt = text((re.search(r'class="win_text">(.*?)</p>', b, re.S) or [None, ""])[1])
     return {"round": rnd, "date": date, "group": int(win[0][1]), "nums": "".join(d for _, d in win[1:]),
-            "bonus": bonus if re.fullmatch(r"\d{6}", bonus) else None, "prize": re.sub(r"^1등\s*|\s*지급$", "", wt), "url": url}
+            "bonus": bonus if re.fullmatch(r"\d{6}", bonus) else None, "prize": re.sub(r"^1등\s*|\s*지급$", "", wt), "url": url,
+            "winners": int(num(w1.group(1))) if w1 else None, "stores": safe_list(lambda: lot_stores(b))}
+
+
+def safe_list(fn):
+    try:
+        return fn()
+    except Exception as e:
+        print("판매점 목록 실패:", e)
+        return []
 
 
 def lottery():
