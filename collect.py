@@ -950,6 +950,53 @@ def gas():
             "more": "https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": f"{areas[0]} 주유소 최저가"})}
 
 
+# ---------------- 복권 (로또 6/45 · 연금복권720+ 최신 회차) ----------------
+# 네이버 검색 '로또 당첨번호' / '연금복권720 당첨번호' 결과 안의 당첨번호 상자(동행복권 자료)를 읽음. 키 필요 없음.
+# 로또는 토요일 20:35, 연금복권은 목요일 19:05 추첨 → 그날 21:52 갱신부터 새 회차가 보임.
+def lot_panel(q, kind):
+    h = get("https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": q}))
+    i = h.find(f"win_area type_{kind}")
+    if i < 0:
+        raise RuntimeError("당첨번호 상자 없음")
+    rd = re.search(r">(\d+)회차 \((\d{4})\.(\d{1,2})\.(\d{1,2})\.?\)<", h[:i])
+    if not rd:
+        raise RuntimeError("회차 없음")
+    url = "https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": q})
+    return h[i:i + 8000], int(rd.group(1)), f"{rd.group(2)}-{int(rd.group(3)):02d}-{int(rd.group(4)):02d}", url
+
+
+def lotto645():
+    b, rnd, date, url = lot_panel("로또 당첨번호", "lotto")
+    win = re.findall(r'class="ball[^"]*">(\d+)<', re.search(r'class="winning_number">(.*?)</div>', b, re.S).group(1))
+    bon = re.findall(r'class="ball[^"]*">(\d+)<', re.search(r'class="bonus_number">(.*?)</div>', b, re.S).group(1))
+    if len(win) != 6 or len(bon) != 1:
+        raise RuntimeError(f"번호 개수 이상: {win} {bon}")
+    wt = text((re.search(r'class="win_text">(.*?)</p>', b, re.S) or [None, ""])[1])
+    prize = re.search(r"([\d,]+)원", wt); cnt = re.search(r"당첨게임 수\s*([\d,]+)", wt)
+    return {"round": rnd, "date": date, "nums": [int(x) for x in win], "bonus": int(bon[0]),
+            "prize": num(prize.group(1)) if prize else None, "winners": int(num(cnt.group(1))) if cnt else None, "url": url}
+
+
+def pension720():
+    b, rnd, date, url = lot_panel("연금복권720 당첨번호", "pension")
+    win = re.findall(r'class="ball unit(\d)">(\d+)<', re.search(r'class="winning_number">(.*?)</div>', b, re.S).group(1))
+    if len(win) != 7 or win[0][0] != "1":
+        raise RuntimeError(f"번호 개수 이상: {win}")
+    rows = {r[0].strip(): "".join(re.findall(r'type_bold">([^<]+)<', r[2])) for r in
+            re.findall(r'<td class="sub_title">([^<]+)</td>\s*<td class="sub_title">([^<]+)</td>(.*?)</tr>', b, re.S)}
+    bonus = rows.get("보너스", "")
+    wt = text((re.search(r'class="win_text">(.*?)</p>', b, re.S) or [None, ""])[1])
+    return {"round": rnd, "date": date, "group": int(win[0][1]), "nums": "".join(d for _, d in win[1:]),
+            "bonus": bonus if re.fullmatch(r"\d{6}", bonus) else None, "prize": re.sub(r"^1등\s*|\s*지급$", "", wt), "url": url}
+
+
+def lottery():
+    out = {"lotto": safe(lotto645), "pension": safe(pension720)}
+    if all("error" in v for v in out.values()):
+        raise RuntimeError(out["lotto"]["error"])
+    return out
+
+
 def safe(fn):
     try:
         return fn()
@@ -996,6 +1043,7 @@ def main():
         cat = c.result()
         bks = bk.result()
     data["gas"] = safe(gas)  # 주유소는 다른 수집이 끝난 뒤 따로 (네이버 검색을 동시에 많이 부르면 목록이 빠짐)
+    data["lottery"] = safe(lottery)  # 복권도 네이버 검색이라 따로
     old = prev_file("latest.json")
     if old:  # 이번에 실패한 부분(날씨·주식·뉴스)은 지난번 데이터로 채움
         try:
@@ -1004,12 +1052,19 @@ def main():
                 if isinstance(data[k], dict) and "error" in data[k] and isinstance(od.get(k), dict) and "error" not in od[k]:
                     print(k, "실패 → 지난 데이터 사용:", data[k]["error"])
                     data[k] = od[k]
+            ol = od.get("lottery") if isinstance(od.get("lottery"), dict) else {}
+            if "error" in data["lottery"]:
+                data["lottery"] = {}
+            for k in ("lotto", "pension"):  # 로또·연금복권도 실패한 쪽만 지난번 것으로
+                if (not isinstance(data["lottery"].get(k), dict) or "error" in data["lottery"][k]) and isinstance(ol.get(k), dict) and "error" not in ol[k]:
+                    print("복권", k, "실패 → 지난 데이터 사용")
+                    data["lottery"][k] = ol[k]
         except Exception as e:
             print("이전 데이터 무시:", e)
     payload = json.dumps(data, ensure_ascii=False)
     with open(os.path.join(outdir, "latest.json"), "w", encoding="utf-8") as f:
         json.dump({"payload": payload, "updatedAt": now}, f, ensure_ascii=False)
-    errs = [k for k in ("weather", "stocks", "news", "gas") if isinstance(data[k], dict) and "error" in data[k]]
+    errs = [k for k in ("weather", "stocks", "news", "gas", "lottery") if isinstance(data[k], dict) and "error" in data[k]]
     print("latest.json", len(payload.encode()), "bytes", "errors:", errs or "none")
     # 미디어(영화·드라마)는 포스터 때문에 별도 파일 media.json. 너무 커지면(휴대폰 로딩) 포스터를 줄임
     if isinstance(med, dict) and "error" not in med:

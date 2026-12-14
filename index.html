@@ -161,6 +161,24 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .mk1 .mv2 .r { font-family: var(--mono); font-size: 13px; font-weight: 600; margin-left: auto; flex: none; }
 @media (max-width: 480px) { .mk1 .ix { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mk1 .mv2 { grid-template-columns: minmax(0, 1fr); } }
 .hl .list li { min-height: 0; padding: 8px 0; }
+@media (max-width: 860px) { .hl .list li.x4 { display: none; } .hl .list li:nth-child(3) { border-bottom: none; } }
+.lcol { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lt .lt-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.lt .lt-r { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; text-decoration: none; color: inherit; }
+.lt .lt-r:hover { border-color: var(--accent); }
+.lt .lt-h { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.lt .lt-h b { font-size: 13px; font-weight: 600; }
+.lt .lt-h span { font-size: 12px; color: var(--muted); }
+.lt .nums { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.lt .ball { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 13px; font-weight: 600; color: #fff; flex: none; }
+.lt .b1 { background: #f2b705; color: #3b2c00; } .lt .b2 { background: #3b93d6; } .lt .b3 { background: #e5534b; } .lt .b4 { background: #8a96a2; } .lt .b5 { background: #4fa33a; }
+.lt .plus { font-size: 13px; color: var(--faint); margin: 0 1px; }
+.lt .grp { font-size: 12px; font-weight: 700; color: var(--surface); background: var(--accent); border-radius: 6px; padding: 4px 7px; margin-right: 2px; flex: none; }
+.lt .dg { width: 22px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 14px; font-weight: 600; background: var(--surface-2); border: 1px solid var(--line); flex: none; }
+.lt .lt-s { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.lt .lt-s .mono { font-family: var(--mono); color: var(--ink); letter-spacing: 0.04em; }
+.lt { container-type: inline-size; }
+@container (max-width: 500px) { .lt .lt-g { grid-template-columns: minmax(0, 1fr); } }
 .hl .list li:first-child { padding-top: 2px; }
 .today-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 16px; }
 .today-pick .bk { font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1px 6px; }
@@ -680,7 +698,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   }
   const dirCls = (r) => r > 0 ? "up" : r < 0 ? "down" : "flat";
   function marketCard(st) {
-    const card = el("div", "card mk1 span2");
+    const card = el("div", "card mk1");
     const ch = el("div", "ch"); ch.appendChild(el("span", "k", "증시 한 줄"));
     const bs = mkBasis(st); if (bs) ch.appendChild(el("span", "src", bs));
     const more = el("button", "more", "주식 탭 →"); more.type = "button"; more.addEventListener("click", () => showTab("stocks")); ch.appendChild(more);
@@ -707,16 +725,50 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     const ch = el("div", "ch"); ch.appendChild(el("span", "k", "오늘의 헤드라인"));
     const more = el("button", "more", "뉴스 탭 →"); more.type = "button"; more.addEventListener("click", () => showTab("news")); ch.appendChild(more);
     card.appendChild(ch);
-    const items = nw && !nw.error ? (nw.hot || []).slice(0, 3) : [];
+    const items = nw && !nw.error ? (nw.hot || []).slice(0, 4) : [];  // 4번째는 넓은 화면에서만 (복권 칸과 높이 맞춤)
     const ul = el("ul", "list");
     if (!items.length) ul.appendChild(el("li", "empty", "헤드라인을 가져오지 못했어요."));
     items.forEach((it, i) => {
-      const li = el("li"); li.appendChild(el("span", "rk", String(i + 1)));
+      const li = el("li", i === 3 ? "x4" : null); li.appendChild(el("span", "rk", String(i + 1)));
       li.appendChild(link(el("a", "ttl", it.title), it.url));
       const sub = el("div", "sub"); [it.section ? el("span", "tag", it.section) : null, it.related ? el("span", null, `관련기사 ${it.related}건`) : null, it.press ? el("span", null, it.press) : null].filter(Boolean).forEach((m, j) => { if (j) sub.appendChild(el("span", "sep")); sub.appendChild(m); });
       li.appendChild(sub); ul.appendChild(li);
     });
     card.appendChild(ul); return card;
+  }
+  function lotteryCard(lt) {
+    const card = el("div", "card lt");
+    const ch = el("div", "ch"); ch.appendChild(el("span", "k", "복권 당첨번호")); ch.appendChild(el("span", "src", "최신 회차 · 동행복권"));
+    card.appendChild(ch);
+    const ok = (x) => x && typeof x === "object" && !x.error;
+    const lo = lt && lt.lotto, pe = lt && lt.pension;
+    if (!ok(lo) && !ok(pe)) { card.appendChild(el("div", "empty", "복권 당첨번호를 가져오지 못했어요.")); return card; }
+    const dday = (ymd) => { const [y, m, d] = String(ymd || "").split("-").map(Number); if (!y) return ""; return `${m}/${d}(${DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`; };
+    const won = (n) => n >= 1e8 ? `${(Math.round(n / 1e7) / 10).toLocaleString("ko-KR")}억` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString("ko-KR")}만` : `${n}`;
+    const g = el("div", "lt-g");
+    const head = (name, x) => { const h = el("div", "lt-h"); h.appendChild(el("b", null, name)); h.appendChild(el("span", null, `${x.round}회 · ${dday(x.date)} 추첨`)); return h; };
+    if (ok(lo)) {
+      const a = link(el("a", "lt-r"), lo.url); a.appendChild(head("로또 6/45", lo));
+      const nb = el("div", "nums"); nb.setAttribute("aria-label", `당첨번호 ${lo.nums.join(", ")}, 보너스 ${lo.bonus}`);
+      const ball = (n) => el("span", "ball b" + Math.min(5, Math.ceil(n / 10)), String(n));
+      lo.nums.forEach(n => nb.appendChild(ball(n))); nb.appendChild(el("span", "plus", "+")); nb.appendChild(ball(lo.bonus));
+      a.appendChild(nb);
+      const sb = el("div", "lt-s");
+      if (lo.prize) sb.appendChild(el("span", null, `1등 ${won(lo.prize)}원`));
+      if (lo.winners != null) sb.appendChild(el("span", null, `${lo.winners}게임 당첨`));
+      a.appendChild(sb); g.appendChild(a);
+    } else g.appendChild(el("div", "lt-r empty", "로또 번호를 가져오지 못했어요."));
+    if (ok(pe)) {
+      const a = link(el("a", "lt-r"), pe.url); a.appendChild(head("연금복권720+", pe));
+      const nb = el("div", "nums"); nb.setAttribute("aria-label", `1등 ${pe.group}조 ${pe.nums}`);
+      nb.appendChild(el("span", "grp", `${pe.group}조`)); String(pe.nums).split("").forEach(d => nb.appendChild(el("span", "dg", d)));
+      a.appendChild(nb);
+      const sb = el("div", "lt-s");
+      if (pe.bonus) { const b = el("span", null, "보너스 각조 "); b.appendChild(el("span", "mono", pe.bonus)); sb.appendChild(b); }
+      if (pe.prize) sb.appendChild(el("span", null, `1등 ${pe.prize}`));
+      a.appendChild(sb); g.appendChild(a);
+    } else g.appendChild(el("div", "lt-r empty", "연금복권 번호를 가져오지 못했어요."));
+    card.appendChild(g); return card;
   }
   function todayPicks(md) {
     if (!md || md.error) return [];
@@ -801,7 +853,10 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
 
 
     // 4) 증시 한 줄 | 헤드라인 3
-    box.appendChild(marketCard(d.stocks));
+    const lc = el("div", "lcol span2");
+    lc.appendChild(marketCard(d.stocks));
+    if (d.lottery) lc.appendChild(lotteryCard(d.lottery));
+    box.appendChild(lc);
     box.appendChild(headlinesCard(d.news));
 
     // 5) 오늘의 볼거리 (있을 때만)
