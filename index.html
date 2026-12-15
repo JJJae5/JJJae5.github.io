@@ -61,7 +61,16 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; color: var(--muted); }
 .meta .stamp { color: var(--ink); font-weight: 500; }
 /* 오늘은 무슨 날 · 다음 공휴일: 한 카드 안 두 칸 */
-.days { flex-basis: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.topcard { flex-basis: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.brief { display: flex; flex-direction: column; gap: 7px; padding: 14px 16px; word-break: keep-all; overflow-wrap: anywhere; }
+.brief .bl { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.5; }
+.brief .bk { font-size: 12px; font-weight: 700; color: var(--accent); }
+.brief b { font-weight: 700; }
+.brief a { color: inherit; text-decoration: none; }
+.brief a:hover { color: var(--accent); text-decoration: underline; }
+.brief .up { color: var(--up); } .brief .down { color: var(--down); }
+.brief:not([hidden]) + .days { border-top: 1px solid var(--line); }
+.days { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .dchip { display: flex; flex-direction: column; gap: 3px; min-width: 0; font: inherit; color: var(--ink); text-align: left; background: none; border: 0; padding: 11px 16px; }
 .dchip + .dchip { border-left: 1px solid var(--line); }
 .dchip .bk { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -430,7 +439,10 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   <header class="top">
     <div class="date" id="date"><small>하루 브리핑</small>불러오는 중…</div>
     <div class="meta" id="meta"></div>
-    <div class="days" id="days" aria-label="오늘은 무슨 날 · 다음 공휴일"></div>
+    <div class="topcard">
+      <div class="brief" id="brief" aria-label="오늘 브리핑" hidden></div>
+      <div class="days" id="days" aria-label="오늘은 무슨 날 · 다음 공휴일"></div>
+    </div>
   </header>
   <div class="loading" id="loading">최신 데이터를 불러오고 있어요.</div>
   <div id="content" hidden>
@@ -683,6 +695,40 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       st.textContent = `데이터 기준 ${+pp.month}/${+pp.day} ${pp.hour}:${pp.minute}` + (ago >= 1 ? ` (${ago < 60 ? ago + "분" : Math.round(ago / 60) + "시간"} 전)` : "");
     } else st.textContent = "데이터 기준 시각 없음";
     meta.appendChild(st);
+  }
+
+  // ---------- 맨 위 오늘 브리핑 (문장 몇 줄) ----------
+  function renderBrief(d) {
+    const box = $("brief"); if (!box) return; box.textContent = "";
+    const line = (k, parts) => { const r = el("div", "bl"); r.appendChild(el("span", "bk", k)); const t = el("div"); parts.forEach(x => t.appendChild(typeof x === "string" ? document.createTextNode(x) : x)); r.appendChild(t); box.appendChild(r); };
+    const w = d.weather || {};
+    if (w.now && !w.error) {
+      const today = dayWeekly(w, ymdOf(new Date())), parts = [];
+      parts.push(`지금 ${Math.round(w.now.temp)}° ${w.now.text || ""}` + (today ? `, 오늘 ${today.min}°~${today.max}°예요. ` : "이에요. "));
+      const hrs = next24(w.hourly);
+      const snowH = hrs.find(h => amount(h.snow) > 0 || /눈/.test(h.text || "")), rainH = hrs.find(h => amount(h.rain) > 0 || (h.rainProb ?? 0) >= 60), f = snowH || rainH;
+      if (f) { const day = f.ymdt.slice(0, 8) === ymdOf(new Date()) ? "오늘" : "내일"; parts.push(el("b", null, `${day} ${hourOf(f)}시쯤부터 ${snowH ? "눈" : "비"}`)); parts.push(" 소식이 있어요. "); }
+      else parts.push("앞으로 24시간 비 소식은 없어요. ");
+      const ck = checks(w), take = [];
+      ck.forEach(c => { if (c.ic === "umbrella" && c.level === "do") take.push("우산"); if (c.ic === "mask" && c.level !== "ok") take.push("마스크"); if (c.ic === "shirt" && c.level === "do") take.push(c.v.replace(/\s·\s/g, "·")); });
+      if (take.length) parts.push(`${take.join(", ")} 챙기세요.`);
+      line("날씨", parts);
+    }
+    const st = d.stocks || {};
+    const k = ((st.kr || {}).indices || []).find(x => x.code === "KOSPI" && !x.error), n = ((st.us || {}).indices || []).find(x => x.code === ".IXIC" && !x.error);
+    const usd = (st.fxs || []).find(f => f.code === "FX_USDKRW" && !f.error);
+    if (k || n || usd) {
+      const parts = [], mv = (name, r) => { const sp = el("span", r > 0 ? "up" : r < 0 ? "down" : null, `${Math.abs(r || 0).toFixed(2)}% ${r > 0 ? "올랐" : r < 0 ? "내렸" : "그대로"}`); return [name + " ", sp]; };
+      if (k) parts.push(...mv("코스피", k.rate));
+      if (k && n) parts.push("고, ");
+      if (n) parts.push(...mv("나스닥", n.rate));
+      if (k || n) parts.push((n || k).rate ? "어요. " : "예요. ");
+      if (usd) { const r = usd.rate || 0; parts.push(`달러는 ${String(usd.price).replace(/\.\d+$/, "")}원으로 `); parts.push(el("span", r > 0 ? "up" : r < 0 ? "down" : null, r ? `${Math.abs(usd.change || 0).toFixed(1)}원 ${r > 0 ? "올랐어요" : "내렸어요"}` : "어제와 같아요")); parts.push("."); }
+      line("시장", parts);
+    }
+    const top = ((d.news || {}).hot || [])[0];
+    if (top) { const a = link(el("a", null, top.title), top.url); line("뉴스", ["많이 다룬 소식은 ", a, top.related ? ` (관련기사 ${top.related}건)` : ""]); }
+    box.hidden = !box.childNodes.length;
   }
 
   // ---------- 오늘의 정보 ----------
@@ -1531,6 +1577,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   function render(d) {
     $("loading").hidden = true; $("content").hidden = false;
     renderHeader(d);
+    renderBrief(d);
     S.snap = d;
     renderInfo(d);
     renderWeather(d.weather);
