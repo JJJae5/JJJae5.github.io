@@ -69,12 +69,16 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .brief a { color: inherit; text-decoration: none; }
 .brief a:hover { color: var(--accent); text-decoration: underline; }
 .brief .up { color: var(--up); } .brief .down { color: var(--down); }
-.brief .fsel { font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
-.brief .qby { font-size: 12.5px; color: var(--muted); margin-left: 4px; white-space: nowrap; }
-.brief .qen { display: block; font-size: 12.5px; color: var(--faint); line-height: 1.45; margin-top: 1px; }
-.brief .fmore, .brief .fch { font: inherit; font-size: 12px; color: var(--faint); background: none; border: 0; padding: 0; margin-left: 6px; cursor: pointer; }
-.brief .fmore:hover, .brief .fch:hover { color: var(--accent); }
-.brief:not([hidden]) + .days { border-top: 1px solid var(--line); }
+.brief:not([hidden]) + .days, .days:not([hidden]) + .days { border-top: 1px solid var(--line); }
+/* 오늘의 운세 | 오늘의 명언: '다가오는 날 | 다음 공휴일' 과 같은 두 칸 모양 */
+.reads .dchip { padding: 12px 16px; }
+.reads .txt { font-size: 14.5px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+.reads .sub { font-size: 12.5px; color: var(--faint); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.reads .who { font-weight: 600; color: var(--ink); }
+.reads .acts { margin-left: auto; display: flex; gap: 10px; }
+.reads .acts a, .reads .acts button { font: inherit; font-size: 12px; font-weight: 400; color: var(--faint); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; }
+.reads .acts a:hover, .reads .acts button:hover { color: var(--accent); }
+.reads .fsel { font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); max-width: 100%; }
 .days { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .dchip { display: flex; flex-direction: column; gap: 3px; min-width: 0; font: inherit; color: var(--ink); text-align: left; background: none; border: 0; padding: 11px 16px; }
 .dchip + .dchip { border-left: 1px solid var(--line); }
@@ -467,6 +471,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     <div class="meta" id="meta"></div>
     <div class="topcard">
       <div class="brief" id="brief" aria-label="오늘 브리핑" hidden></div>
+      <div class="days reads" id="reads" aria-label="오늘의 운세 · 명언" hidden></div>
       <div class="days" id="days" aria-label="오늘은 무슨 날 · 다음 공휴일"></div>
     </div>
   </header>
@@ -730,39 +735,49 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   // ---------- 오늘의 운세 (띠별, 출생년도는 이 기기에만 저장) ----------
   const ZODIAC = ["쥐띠", "소띠", "호랑이띠", "토끼띠", "용띠", "뱀띠", "말띠", "양띠", "원숭이띠", "닭띠", "개띠", "돼지띠"];
   let fortunePick = false;
-  function fortuneLine(ft, line) {
-    if (!ft || ft.error) return;
+  // 두 칸 중 한 칸: 머리(제목 · 누구 · 오른쪽 작은 버튼들) + 본문 + 작은 줄
+  function readTile(title, who, acts, body, sub) {
+    const c = el("div", "dchip"), bk = el("div", "bk", title);
+    if (who) bk.appendChild(el("span", "who", who));
+    if (acts && acts.length) { const a = el("span", "acts"); acts.forEach(x => a.appendChild(x)); bk.appendChild(a); }
+    c.appendChild(bk);
+    const t = el("div", "txt"); (Array.isArray(body) ? body : [body]).forEach(x => t.appendChild(typeof x === "string" ? document.createTextNode(x) : x)); c.appendChild(t);
+    if (sub) c.appendChild(el("div", "sub", sub));
+    return c;
+  }
+  function fortuneTile(ft) {
+    if (!ft || ft.error) return null;
     const by = +(LS.get("briefing-birth") || 1990);  // 기본: JJ 90년생 말띠 (바꾸기로 기기마다 변경 가능)
-    const parts = [];
     if (fortunePick || !by) {
       const sel = el("select", "fsel"); sel.setAttribute("aria-label", "태어난 해");
       const o0 = el("option", null, "태어난 해 고르기"); o0.value = ""; sel.appendChild(o0);
       const ny = +kstParts(new Date()).year;
       for (let y = ny - 10; y >= 1940; y--) { const o = el("option", null, `${y}년 (${ZODIAC[(y - 4) % 12]})`); o.value = y; if (y === by) o.selected = true; sel.appendChild(o); }
-      sel.addEventListener("change", () => { if (!sel.value) return; LS.set("briefing-birth", +sel.value); fortunePick = false; renderBrief(S.snap); });
-      parts.push(by ? "" : "태어난 해를 고르면 띠별 오늘의 운세를 보여드려요. "); parts.push(sel);
-      line("운세", parts); return;
+      sel.addEventListener("change", () => { if (!sel.value) return; LS.set("briefing-birth", +sel.value); fortunePick = false; renderReads(S.snap); });
+      return readTile("오늘의 운세", "", [], [sel], by ? "" : "태어난 해를 고르면 띠별 운세를 보여드려요.");
     }
     const z = ZODIAC[(by - 4) % 12], f = ft[z];
-    if (!f || f.error || f.date !== `${kstParts(new Date()).year}-${kstParts(new Date()).month}-${kstParts(new Date()).day}`) return;
+    if (!f || f.error || f.date !== todayKey()) return null;
     const yy = String(by).slice(2), one = (f.years || {})[yy] || (String(f.text || "").match(/^[^.]*\./) || [f.text || ""])[0];
-    parts.push(el("b", null, `${z} ${yy}년생`)); parts.push(" " + one + " ");
-    const more = link(el("a", "fmore", "자세히"), "https://search.naver.com/search.naver?query=" + encodeURIComponent(z + " 운세")); parts.push(more);
-    const ch = el("button", "fch", "바꾸기"); ch.type = "button"; ch.addEventListener("click", () => { fortunePick = true; renderBrief(S.snap); }); parts.push(ch);
-    line("운세", parts);
+    const more = link(el("a", null, "자세히"), "https://search.naver.com/search.naver?query=" + encodeURIComponent(z + " 운세"));
+    const ch = el("button", null, "바꾸기"); ch.type = "button"; ch.addEventListener("click", () => { fortunePick = true; renderReads(S.snap); });
+    return readTile("오늘의 운세", `${z} ${yy}년생`, [more, ch], one);
+  }
+  function quoteTile(q) {  // 오늘의 한 문장 (네이버 '오늘의 명언', 날짜가 오늘일 때만)
+    if (!q || q.error || !q.kr || q.date !== todayKey()) return null;
+    return readTile("오늘의 명언", q.by || "", [], `“${q.kr}”`, q.en || "");
+  }
+  function renderReads(d) {
+    const box = $("reads"); if (!box) return; box.textContent = "";
+    [fortuneTile(d.fortune), quoteTile(d.quote)].filter(Boolean).forEach(t => box.appendChild(t));
+    box.style.gridTemplateColumns = box.childNodes.length === 1 ? "minmax(0, 1fr)" : "";
+    box.hidden = !box.childNodes.length;
   }
   // ---------- 맨 위 오늘 브리핑 (문장 몇 줄) ----------
   function renderBrief(d) {
     const box = $("brief"); if (!box) return; box.textContent = "";
     const line = (k, parts) => { const r = el("div", "bl"); r.appendChild(el("span", "bk", k)); const t = el("div"); parts.forEach(x => t.appendChild(typeof x === "string" ? document.createTextNode(x) : x)); r.appendChild(t); box.appendChild(r); };
-    fortuneLine(d.fortune, line);
-    const q = d.quote;  // 오늘의 한 문장 (네이버 '오늘의 명언', 날짜가 오늘일 때만)
-    if (q && !q.error && q.kr && q.date === todayKey()) {
-      const parts = [`“${q.kr}”`];
-      if (q.by) parts.push(el("span", "qby", "— " + q.by));
-      if (q.en) parts.push(el("span", "qen", q.en));
-      line("명언", parts);
-    }
+    renderReads(d);
     const w = d.weather || {};
     if (w.now && !w.error) {
       const today = dayWeekly(w, ymdOf(new Date())), parts = [];
