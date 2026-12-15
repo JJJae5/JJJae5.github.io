@@ -60,10 +60,24 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .date small { display: block; font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 0.06em; margin-bottom: 4px; }
 .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; color: var(--muted); }
 .meta .stamp { color: var(--ink); font-weight: 500; }
-/* 오늘은 무슨 날 · 다음 공휴일 (머리말 아래 한 줄) */
-.days { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
-.dchip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; font: inherit; font-size: 14px; color: var(--ink); text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; }
-.dchip .bk { flex: none; font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1px 6px; }
+/* 오늘은 무슨 날 · 다음 공휴일: 한 카드 안 두 칸 */
+.topcard { flex-basis: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.brief { display: flex; flex-direction: column; gap: 7px; padding: 14px 16px; word-break: keep-all; overflow-wrap: anywhere; }
+.brief .bl { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.5; }
+.brief .bk { font-size: 12px; font-weight: 700; color: var(--accent); }
+.brief b { font-weight: 700; }
+.brief a { color: inherit; text-decoration: none; }
+.brief a:hover { color: var(--accent); text-decoration: underline; }
+.brief .up { color: var(--up); } .brief .down { color: var(--down); }
+.brief .fsel { font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.brief .fmore, .brief .fch { font: inherit; font-size: 12px; color: var(--faint); background: none; border: 0; padding: 0; margin-left: 6px; cursor: pointer; }
+.brief .fmore:hover, .brief .fch:hover { color: var(--accent); }
+.brief:not([hidden]) + .days { border-top: 1px solid var(--line); }
+.days { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.dchip { display: flex; flex-direction: column; gap: 3px; min-width: 0; font: inherit; color: var(--ink); text-align: left; background: none; border: 0; padding: 11px 16px; }
+.dchip + .dchip { border-left: 1px solid var(--line); }
+.dchip .bk { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.dchip .ln { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 15px; line-height: 1.4; }
 .dchip b { font-weight: 700; }
 .dchip .dt, .dlist .dt { color: var(--muted); font-size: 13px; }
 .dchip .sep { width: 1px; height: 12px; background: var(--line); align-self: center; }
@@ -71,9 +85,10 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .dday { font-family: var(--mono); font-weight: 600; color: var(--up); }
 .dchip.hol { cursor: pointer; }
 .dchip.hol:hover { background: var(--surface-2); }
-.dchip .more { font-size: 12px; color: var(--faint); margin-left: 4px; }
+.dchip .more { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--faint); }
 .dchip.hol:hover .more { color: var(--accent); }
-.dlist { flex-basis: 100%; list-style: none; margin: 0; padding: 4px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+@media (max-width: 560px) { .days { grid-template-columns: minmax(0, 1fr); } .dchip + .dchip { border-left: 0; border-top: 1px solid var(--line); } }
+.dlist { grid-column: 1 / -1; list-style: none; margin: 0; padding: 4px 16px; border-top: 1px solid var(--line); font-size: 14px; }
 .dlist li { display: grid; grid-template-columns: 52px minmax(0, auto) minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 6px 0; }
 .dlist li + li { border-top: 1px solid var(--line); }
 .dlist .len { font-size: 12px; color: var(--faint); }
@@ -110,7 +125,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .hero .hci .hv { font-size: 14.5px; font-weight: 700; line-height: 1.3; }
 .hero .hci .hd { font-size: 11.5px; color: var(--on-hero-2); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hero .line { grid-column: 1 / -1; font-size: 14px; margin-top: 8px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--on-hero) 22%, transparent); }
-.fxcard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.fxcard { display: flex; flex-direction: column; }
 .fx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .fx + .fx { border-left: 1px solid var(--line); padding-left: 12px; }
 .k { font-size: 12px; color: var(--muted); letter-spacing: 0.02em; }
@@ -120,41 +135,34 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .fx .fxat, .fxat { font-size: 11.5px; color: var(--faint); margin-top: auto; padding-top: 6px; }
 /* 오늘의 정보 확장: 한 줄 요약 · 출퇴근 · 증시 한 줄 · 헤드라인 · 볼거리 */
 .full { grid-column: 1 / -1; }
-@media (max-width: 860px) { .brief { flex-direction: column; } .brief button + button { border-left: 0; border-top: 1px solid var(--line); } .brief button { flex: none; padding: 10px 14px; } .brief .bv { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
 .ch { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .ch .k { font-weight: 600; }
 .ch .src { font-size: 11.5px; color: var(--faint); }
 .ch .more { margin-left: auto; font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
 .ch .more:hover { color: var(--accent); }
 .cm { display: flex; flex-direction: column; }
-.cm .row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center; padding: 7px 0; }
-.cm .row + .row { border-top: 1px solid var(--line); }
-.cm .when { grid-row: span 2; display: flex; flex-direction: column; align-items: center; min-width: 40px; }
-.cm .when b { font-size: 12px; color: var(--muted); font-weight: 600; }
-.cm .when svg { width: 26px; height: 26px; }
-.cm .tt { font-family: var(--mono); font-size: 18px; font-weight: 500; line-height: 1.2; }
-.cm .tt small { font-family: var(--font); font-size: 12px; color: var(--muted); margin-left: 4px; font-weight: 400; }
-.cm .dd { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.cm .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1; }
+.cm .col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 2px 0; }
+.cm .col + .col { border-left: 1px solid var(--line); padding-left: 14px; margin-left: 14px; }
+.cm .hd { display: flex; align-items: baseline; gap: 6px; }
+.cm .hd b { font-size: 13px; font-weight: 700; }
+.cm .hd span { font-size: 12px; color: var(--muted); }
+.cm .mid { display: flex; align-items: center; gap: 10px; }
+.cm .mid svg { width: 34px; height: 34px; flex: none; }
+.cm .tt { font-family: var(--mono); font-size: 30px; font-weight: 500; line-height: 1; letter-spacing: -0.02em; }
+.cm .dd { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 1px; }
 .cm .dd .rn { color: var(--rain); font-weight: 600; }
-@media (max-width: 860px) { .cm .tt small { display: block; margin-left: 0; margin-top: 2px; } .cm .when { min-width: 34px; } }
 .cm-edit { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; padding: 4px 0 2px; }
 .cm-edit select { font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
 .cm-edit button { font: inherit; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
-.fxcard.stack { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.fxcard.stack .fx + .fx { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
-.fxcard.stack .fx .p { font-size: 20px; }
-.mk1 .ix { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.mk1 .ix a { display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; border-radius: 8px; background: var(--surface-2); min-width: 0; text-decoration: none; }
-.mk1 .ix a:hover { outline: 1px solid var(--line); }
-.mk1 .ix .n { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mk1 .ix .r { font-family: var(--mono); font-size: 15px; font-weight: 600; }
-.mk1 .mv2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-top: 8px; }
-.mk1 .mv2 a { display: flex; align-items: baseline; gap: 6px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; text-decoration: none; }
-.mk1 .mv2 .lb { font-size: 11px; color: var(--faint); flex: none; }
-.mk1 .mv2 .nm { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mk1 .mv2 .r { font-family: var(--mono); font-size: 13px; font-weight: 600; margin-left: auto; flex: none; }
-@media (max-width: 480px) { .mk1 .ix { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mk1 .mv2 { grid-template-columns: minmax(0, 1fr); } }
-.hl .list li { min-height: 0; padding: 8px 0; }
+.fxcard .fxs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.fxcard .fx + .fx { border-left: 1px solid var(--line); padding-left: 14px; }
+.fxcard .fx { text-decoration: none; color: inherit; }
+.fxcard .fx:hover .k { color: var(--accent); }
+.fxcard .fx .p { font-size: 22px; white-space: nowrap; }
+.fxcard .fx svg { width: 100%; height: 38px; margin-top: 6px; display: block; }
+.fxcard .fx .rg { font-size: 11px; color: var(--faint); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fxcard .fx .c { white-space: nowrap; }
 .lt .lt-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .lt .lt-r { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; text-decoration: none; color: inherit; }
 .lt .lt-h { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; text-decoration: none; color: inherit; }
@@ -238,8 +246,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .tab { flex: 0 0 auto; white-space: nowrap; font: inherit; font-size: 16px; font-weight: 600; color: var(--muted); background: none; border: none; padding: 10px 18px 12px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
 .tab:hover { color: var(--ink); }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-#content > .tabs { margin: 0 0 18px; }
-#panels { scroll-margin-top: 56px; }
+#content > .tabs { margin: 0; }
+#panels { scroll-margin-top: 52px; }
 .ltm .lt-mini { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .ltm .lt-mi { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font: inherit; color: var(--ink); text-align: left; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; min-width: 0; }
 .ltm .lt-mi:hover { background: var(--surface-2); }
@@ -247,7 +255,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .ltm .lt-mi .rd { font-size: 12px; color: var(--muted); }
 .ltm .lt-mi .nx { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .ltm .lt-mi .nx .dd { color: var(--up); font-weight: 700; font-family: var(--mono); margin-left: 4px; }
-@container (max-width: 560px) { .ltm .lt-mini { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 640px) { .ltm .lt-mini { grid-template-columns: minmax(0, 1fr); } }
 .tabpanel { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
 
 /* 날씨: 지금 · 오늘 · 내일 */
@@ -434,12 +442,16 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   <header class="top">
     <div class="date" id="date"><small>하루 브리핑</small>불러오는 중…</div>
     <div class="meta" id="meta"></div>
-    <div class="days" id="days" aria-label="오늘은 무슨 날 · 다음 공휴일"></div>
+    <div class="topcard">
+      <div class="brief" id="brief" aria-label="오늘 브리핑" hidden></div>
+      <div class="days" id="days" aria-label="오늘은 무슨 날 · 다음 공휴일"></div>
+    </div>
   </header>
   <div class="loading" id="loading">최신 데이터를 불러오고 있어요.</div>
   <div id="content" hidden>
     <div class="tabs" role="tablist" aria-label="보기 선택">
-      <button class="tab" role="tab" id="tab-weather" aria-controls="weather" aria-selected="true" type="button">날씨</button>
+      <button class="tab" role="tab" id="tab-today" aria-controls="today" aria-selected="true" type="button">오늘</button>
+      <button class="tab" role="tab" id="tab-weather" aria-controls="weather" aria-selected="false" type="button">날씨</button>
       <button class="tab" role="tab" id="tab-stocks" aria-controls="stocks" aria-selected="false" type="button">주식</button>
       <button class="tab" role="tab" id="tab-news" aria-controls="news" aria-selected="false" type="button">뉴스</button>
       <button class="tab" role="tab" id="tab-movies" aria-controls="movies" aria-selected="false" type="button">미디어</button>
@@ -448,14 +460,14 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       <button class="tab" role="tab" id="tab-lottery" aria-controls="lottery" aria-selected="false" type="button">복권</button>
     </div>
 
-    <section id="today-info" aria-label="오늘의 정보">
-      <div class="sh"><h2>오늘의 정보</h2><span class="src">날씨는 앞으로 24시간 예보 기준 · 카드의 →를 누르면 해당 탭으로 가요</span></div>
-      <div class="info" id="info"></div>
-    </section>
+    <div id="panels">
 
-    <div id="panels" style="margin-top:24px">
+      <section class="tabpanel" id="today" role="tabpanel" aria-labelledby="tab-today">
+        <div class="info" id="info"></div>
+        <div class="sh" style="margin:0"><span class="src">날씨·출퇴근은 앞으로 24시간 예보 기준 · 환율 그래프는 최근 30일</span><span class="src">네이버 날씨 · 네이버 증권 · 동행복권 (네이버 검색)</span></div>
+      </section>
 
-      <section class="tabpanel" id="weather" role="tabpanel" aria-labelledby="tab-weather">
+      <section class="tabpanel" id="weather" role="tabpanel" aria-labelledby="tab-weather" hidden>
         <div class="trio" id="wx-trio"></div>
         <div class="card"><h3>시간별 기온 · 강수확률</h3><div class="hourly-wrap" id="wx-hourly"></div></div>
         <div class="card"><h3>주간 날씨</h3><div class="week" id="wx-week"></div></div>
@@ -624,28 +636,30 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     const t = todayKey(), today = specialDays(t);
     // 오늘은
     const c1 = el("div", "dchip");
-    c1.appendChild(el("span", "bk", "오늘은"));
+    c1.appendChild(el("div", "bk", today.length ? "오늘은" : "다가오는 날"));
+    const l1 = el("div", "ln"); c1.appendChild(l1);
     if (today.length) {
-      today.forEach((x, i) => { if (i) c1.appendChild(el("span", "sep")); const n = el("b", x.holi ? "red" : null, x.n); c1.appendChild(n); if (x.t) c1.appendChild(el("span", "dt", x.t)); });
+      today.forEach((x, i) => { if (i) l1.appendChild(el("span", "sep")); const n = el("b", x.holi ? "red" : null, x.n); l1.appendChild(n); if (x.t) l1.appendChild(el("span", "dt", x.t)); });
     } else {
       let s = addD(t, 1), nx = null;
       for (let i = 1; i <= 30 && !nx; i++, s = addD(s, 1)) { const l = specialDays(s).filter(x => !x.holi); if (l.length) nx = { s, i, l }; }
-      c1.appendChild(el("span", "dt", "특별한 날은 아니에요"));
-      if (nx) { c1.appendChild(el("span", "sep")); c1.appendChild(el("span", "dt", `${nx.i === 1 ? "내일" : nx.i + "일 뒤"} `)); c1.appendChild(el("b", null, nx.l[0].n)); c1.appendChild(el("span", "dt", md(nx.s))); }
+      if (nx) { l1.appendChild(el("span", "dt", nx.i === 1 ? "내일" : nx.i + "일 뒤")); l1.appendChild(el("b", null, nx.l[0].n)); l1.appendChild(el("span", "dt", md(nx.s))); }
+      else l1.appendChild(el("span", "dt", "특별한 날은 아니에요"));
     }
     box.appendChild(c1);
     // 다음 공휴일
     const list = nextHolidays(addD(t, 1), 6);
     const c2 = el("button", "dchip hol"); c2.type = "button"; c2.setAttribute("aria-expanded", daysOpen ? "true" : "false");
-    c2.appendChild(el("span", "bk", "다음 공휴일"));
-    if (!list.length) c2.appendChild(el("span", "dt", "공휴일 표를 늘려야 해요"));
+    const b2 = el("div", "bk", "다음 공휴일"); c2.appendChild(b2);
+    const l2 = el("div", "ln"); c2.appendChild(l2);
+    if (!list.length) l2.appendChild(el("span", "dt", "공휴일 표를 늘려야 해요"));
     else {
       const h = list[0], dd = Math.round((kd(h.first) - kd(t)) / 864e5);
-      c2.appendChild(el("b", "red", mainName(HOLI[h.first].split(" · ")[0])));
-      c2.appendChild(el("span", "dt", md(h.first)));
-      c2.appendChild(el("span", "dday", dd === 1 ? "내일" : "D-" + dd));
-      if (h.len >= 3 && h.extra) c2.appendChild(el("span", "dt", `${h.len}일 연휴`)); else if (!h.extra) c2.appendChild(el("span", "dt", "주말과 겹쳐요"));
-      c2.appendChild(el("span", "more", daysOpen ? "닫기" : "더 보기"));
+      l2.appendChild(el("b", "red", mainName(HOLI[h.first].split(" · ")[0])));
+      l2.appendChild(el("span", "dt", md(h.first)));
+      l2.appendChild(el("span", "dday", dd === 1 ? "내일" : "D-" + dd));
+      if (h.len >= 3 && h.extra) l2.appendChild(el("span", "dt", `${h.len}일 연휴`)); else if (!h.extra) l2.appendChild(el("span", "dt", "주말과 겹쳐요"));
+      b2.appendChild(el("span", "more", daysOpen ? "닫기 ▴" : "앞으로 6개 ▾"));
       c2.addEventListener("click", () => { daysOpen = !daysOpen; renderDays(); });
     }
     box.appendChild(c2);
@@ -678,13 +692,71 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     date.appendChild(el("small", null, "하루 브리핑"));
     date.appendChild(document.createTextNode(`${+p.month}월 ${+p.day}일 ${p.weekday}요일`));
     const meta = $("meta"); meta.textContent = "";
-    meta.appendChild(el("span", null, (d.weather && d.weather.region) || "지역 정보 없음"));
     const st = el("span", "stamp");
     if (d.updatedAt) {
       const up = new Date(d.updatedAt), pp = kstParts(up), ago = Math.round((Date.now() - up.getTime()) / 60000);
       st.textContent = `데이터 기준 ${+pp.month}/${+pp.day} ${pp.hour}:${pp.minute}` + (ago >= 1 ? ` (${ago < 60 ? ago + "분" : Math.round(ago / 60) + "시간"} 전)` : "");
     } else st.textContent = "데이터 기준 시각 없음";
     meta.appendChild(st);
+  }
+
+  // ---------- 오늘의 운세 (띠별, 출생년도는 이 기기에만 저장) ----------
+  const ZODIAC = ["쥐띠", "소띠", "호랑이띠", "토끼띠", "용띠", "뱀띠", "말띠", "양띠", "원숭이띠", "닭띠", "개띠", "돼지띠"];
+  let fortunePick = false;
+  function fortuneLine(ft, line) {
+    if (!ft || ft.error) return;
+    const by = +(LS.get("briefing-birth") || 1990);  // 기본: JJ 90년생 말띠 (바꾸기로 기기마다 변경 가능)
+    const parts = [];
+    if (fortunePick || !by) {
+      const sel = el("select", "fsel"); sel.setAttribute("aria-label", "태어난 해");
+      const o0 = el("option", null, "태어난 해 고르기"); o0.value = ""; sel.appendChild(o0);
+      const ny = +kstParts(new Date()).year;
+      for (let y = ny - 10; y >= 1940; y--) { const o = el("option", null, `${y}년 (${ZODIAC[(y - 4) % 12]})`); o.value = y; if (y === by) o.selected = true; sel.appendChild(o); }
+      sel.addEventListener("change", () => { if (!sel.value) return; LS.set("briefing-birth", +sel.value); fortunePick = false; renderBrief(S.snap); });
+      parts.push(by ? "" : "태어난 해를 고르면 띠별 오늘의 운세를 보여드려요. "); parts.push(sel);
+      line("운세", parts); return;
+    }
+    const z = ZODIAC[(by - 4) % 12], f = ft[z];
+    if (!f || f.error || f.date !== `${kstParts(new Date()).year}-${kstParts(new Date()).month}-${kstParts(new Date()).day}`) return;
+    const yy = String(by).slice(2), one = (f.years || {})[yy] || (String(f.text || "").match(/^[^.]*\./) || [f.text || ""])[0];
+    parts.push(el("b", null, `${z} ${yy}년생`)); parts.push(" " + one + " ");
+    const more = link(el("a", "fmore", "자세히"), "https://search.naver.com/search.naver?query=" + encodeURIComponent(z + " 운세")); parts.push(more);
+    const ch = el("button", "fch", "바꾸기"); ch.type = "button"; ch.addEventListener("click", () => { fortunePick = true; renderBrief(S.snap); }); parts.push(ch);
+    line("운세", parts);
+  }
+  // ---------- 맨 위 오늘 브리핑 (문장 몇 줄) ----------
+  function renderBrief(d) {
+    const box = $("brief"); if (!box) return; box.textContent = "";
+    const line = (k, parts) => { const r = el("div", "bl"); r.appendChild(el("span", "bk", k)); const t = el("div"); parts.forEach(x => t.appendChild(typeof x === "string" ? document.createTextNode(x) : x)); r.appendChild(t); box.appendChild(r); };
+    fortuneLine(d.fortune, line);
+    const w = d.weather || {};
+    if (w.now && !w.error) {
+      const today = dayWeekly(w, ymdOf(new Date())), parts = [];
+      parts.push(`지금 ${Math.round(w.now.temp)}° ${w.now.text || ""}` + (today ? `, 오늘 ${today.min}°~${today.max}°예요. ` : "이에요. "));
+      const hrs = next24(w.hourly);
+      const snowH = hrs.find(h => amount(h.snow) > 0 || /눈/.test(h.text || "")), rainH = hrs.find(h => amount(h.rain) > 0 || (h.rainProb ?? 0) >= 60), f = snowH || rainH;
+      if (f) { const day = f.ymdt.slice(0, 8) === ymdOf(new Date()) ? "오늘" : "내일"; parts.push(el("b", null, `${day} ${hourOf(f)}시쯤부터 ${snowH ? "눈" : "비"}`)); parts.push(" 소식이 있어요. "); }
+      else parts.push("앞으로 24시간 비 소식은 없어요. ");
+      const ck = checks(w), take = [];
+      ck.forEach(c => { if (c.ic === "umbrella" && c.level === "do") take.push("우산"); if (c.ic === "mask" && c.level !== "ok") take.push("마스크"); if (c.ic === "shirt" && c.level === "do") take.push(c.v.replace(/\s·\s/g, "·")); });
+      if (take.length) parts.push(`${take.join(", ")} 챙기세요.`);
+      line("날씨", parts);
+    }
+    const st = d.stocks || {};
+    const k = ((st.kr || {}).indices || []).find(x => x.code === "KOSPI" && !x.error), n = ((st.us || {}).indices || []).find(x => x.code === ".IXIC" && !x.error);
+    const usd = (st.fxs || []).find(f => f.code === "FX_USDKRW" && !f.error);
+    if (k || n || usd) {
+      const parts = [], mv = (name, r) => { const sp = el("span", r > 0 ? "up" : r < 0 ? "down" : null, `${Math.abs(r || 0).toFixed(2)}% ${r > 0 ? "올랐" : r < 0 ? "내렸" : "그대로"}`); return [name + " ", sp]; };
+      if (k) parts.push(...mv("코스피", k.rate));
+      if (k && n) parts.push("고, ");
+      if (n) parts.push(...mv("나스닥", n.rate));
+      if (k || n) parts.push((n || k).rate ? "어요. " : "예요. ");
+      if (usd) { const r = usd.rate || 0; parts.push(`달러는 ${String(usd.price).replace(/\.\d+$/, "")}원으로 `); parts.push(el("span", r > 0 ? "up" : r < 0 ? "down" : null, r ? `${Math.abs(usd.change || 0).toFixed(1)}원 ${r > 0 ? "올랐어요" : "내렸어요"}` : "어제와 같아요")); parts.push("."); }
+      line("시장", parts);
+    }
+    const top = ((d.news || {}).hot || [])[0];
+    if (top) { const a = link(el("a", null, top.title), top.url); line("뉴스", ["많이 다룬 소식은 ", a, top.related ? ` (관련기사 ${top.related}건)` : ""]); }
+    box.hidden = !box.childNodes.length;
   }
 
   // ---------- 오늘의 정보 ----------
@@ -705,7 +777,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     return g.sort((a, b) => (AIR_RANK[b] ?? 0) - (AIR_RANK[a] ?? 0))[0] || null;
   }
   function commuteCard(w) {
-    const card = el("div", "card cm");
+    const card = el("div", "card cm span2");
     const ch = el("div", "ch"); ch.appendChild(el("span", "k", "출퇴근 날씨"));
     const more = el("button", "more", cmEditing ? "닫기" : "시간 바꾸기"); more.type = "button";
     more.addEventListener("click", () => { cmEditing = !cmEditing; renderInfo(S.snap); });
@@ -723,11 +795,12 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       f.appendChild(ok); card.appendChild(f);
     }
     if (!w || w.error) { card.appendChild(el("div", "empty", "날씨 데이터를 가져오지 못했어요.")); return card; }
+    const cols = el("div", "cols"); card.appendChild(cols);
     [["출근", PREF.go], ["퇴근", PREF.back]].forEach(([lab, hh]) => {
       const at = nextAt(hh), h = hourEntry(w, at.ymd, hh);
-      const row = el("div", "row");
-      const wh = el("div", "when"); wh.appendChild(el("b", null, lab)); wh.appendChild(icon(h ? h.text : "", false)); row.appendChild(wh);
-      const tt = el("div", "tt", h && h.temp != null ? Math.round(h.temp) + "°" : "–"); tt.appendChild(el("small", null, `${at.tomorrow ? `내일(${at.wd}) ` : ""}${hh}시`)); row.appendChild(tt);
+      const row = el("div", "col");
+      const hd = el("div", "hd"); hd.appendChild(el("b", null, lab)); hd.appendChild(el("span", null, `${at.tomorrow ? `내일(${at.wd}) ` : "오늘 "}${hh}시`)); row.appendChild(hd);
+      const mid = el("div", "mid"); mid.appendChild(icon(h ? h.text : "", false)); mid.appendChild(el("div", "tt", h && h.temp != null ? Math.round(h.temp) + "°" : "–")); row.appendChild(mid);
       const dd = el("div", "dd");
       dd.appendChild(el("span", null, `체감 ${h && h.feels != null ? Math.round(h.feels) + "°" : "–"}`));
       const rp = h ? (h.rainProb ?? 0) : null;
@@ -735,56 +808,9 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       const air = airAt(w, at.ymd, hh >= 12);
       if (air) dd.appendChild(el("span", null, "미세먼지 " + air));
       if (h && h.wind != null && h.wind >= 4) dd.appendChild(el("span", null, `바람 ${h.wind}m/s`));
-      row.appendChild(dd); card.appendChild(row);
+      row.appendChild(dd); cols.appendChild(row);
     });
     return card;
-  }
-  // 증시 한 줄: 지수 4개 + 관심종목 최고·최저
-  const pct = (r) => `${r > 0 ? "+" : ""}${(r || 0).toFixed(2)}%`;
-  function mkBasis(st) { // 국내 지수 기준 시각: 장 마감이면 "11/27(금) 마감"
-    const k = ((st && st.kr || {}).indices || [])[0]; if (!k || !k.at) return "";
-    const p = kstParts(new Date(k.at)); const live = k.status === "OPEN";
-    return live ? "장 중" : `${+p.month}/${+p.day}(${p.weekday}) 마감`;
-  }
-  const dirCls = (r) => r > 0 ? "up" : r < 0 ? "down" : "flat";
-  function marketCard(st) {
-    const card = el("div", "card mk1 span2");
-    const ch = el("div", "ch"); ch.appendChild(el("span", "k", "증시 한 줄"));
-    const bs = mkBasis(st); if (bs) ch.appendChild(el("span", "src", bs));
-    const more = el("button", "more", "주식 탭 →"); more.type = "button"; more.addEventListener("click", () => goTab("stocks")); ch.appendChild(more);
-    card.appendChild(ch);
-    if (!st || st.error) { card.appendChild(el("div", "empty", "증시 데이터를 가져오지 못했어요.")); return card; }
-    const idx = [...((st.kr || {}).indices || []), ...((st.us || {}).indices || [])].filter(x => ["KOSPI", "KOSDAQ", ".INX", ".IXIC"].includes(x.code));
-    const ix = el("div", "ix");
-    idx.forEach(x => { const a = link(el("a"), x.url); a.appendChild(el("span", "n", x.code === ".IXIC" ? "나스닥" : x.name)); a.appendChild(el("span", "r " + dirCls(x.rate), pct(x.rate))); ix.appendChild(a); });
-    card.appendChild(ix);
-    const wl = S.wl ? new Set([...(S.wl.kr || []), ...(S.wl.us || [])]) : null;
-    const stocks = [...((st.kr || {}).stocks || []), ...((st.us || {}).stocks || [])].filter(x => !x.error && x.rate != null && (!wl || wl.has(x.code)));
-    if (stocks.length >= 2) {
-      const sorted = stocks.slice().sort((a, b) => b.rate - a.rate), hi = sorted[0], lo = sorted[sorted.length - 1];
-      const mv = el("div", "mv2");
-      [[hi, "가장 많이 오른"], [lo, lo.rate < 0 ? "가장 많이 내린" : "가장 적게 오른"]].forEach(([x, lb]) => {
-        const a = link(el("a"), x.url); a.appendChild(el("span", "lb", lb)); a.appendChild(el("span", "nm", x.name)); a.appendChild(el("span", "r " + dirCls(x.rate), pct(x.rate))); mv.appendChild(a);
-      });
-      card.appendChild(mv);
-    }
-    return card;
-  }
-  function headlinesCard(nw) {
-    const card = el("div", "card hl span2");
-    const ch = el("div", "ch"); ch.appendChild(el("span", "k", "오늘의 헤드라인"));
-    const more = el("button", "more", "뉴스 탭 →"); more.type = "button"; more.addEventListener("click", () => goTab("news")); ch.appendChild(more);
-    card.appendChild(ch);
-    const items = nw && !nw.error ? (nw.hot || []).slice(0, 3) : [];
-    const ul = el("ul", "list");
-    if (!items.length) ul.appendChild(el("li", "empty", "헤드라인을 가져오지 못했어요."));
-    items.forEach((it, i) => {
-      const li = el("li"); li.appendChild(el("span", "rk", String(i + 1)));
-      li.appendChild(link(el("a", "ttl", it.title), it.url));
-      const sub = el("div", "sub"); [it.section ? el("span", "tag", it.section) : null, it.related ? el("span", null, `관련기사 ${it.related}건`) : null, it.press ? el("span", null, it.press) : null].filter(Boolean).forEach((m, j) => { if (j) sub.appendChild(el("span", "sep")); sub.appendChild(m); });
-      li.appendChild(sub); ul.appendChild(li);
-    });
-    card.appendChild(ul); return card;
   }
   // ---------- 복권 ----------
   const LOT_DRAW = { lotto: { dow: 6, hm: [20, 35] }, pension: { dow: 4, hm: [19, 5] } };  // 로또 토 20:35, 연금복권 목 19:05
@@ -917,7 +943,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     return card;
   }
   function lotteryMini(lt) {
-    const card = el("div", "card lt ltm full");
+    const card = el("div", "card lt ltm span2");
     const ch = el("div", "ch"); ch.appendChild(el("span", "k", "복권")); ch.appendChild(el("span", "src", "최신 회차 당첨번호"));
     const more = el("button", "more", "복권 탭 →"); more.type = "button"; more.addEventListener("click", () => goTab("lottery")); ch.appendChild(more);
     card.appendChild(ch);
@@ -993,27 +1019,31 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       hero.appendChild(hc);
     }
     box.appendChild(hero);
-    box.appendChild(commuteCard(w));
 
-    const fc = el("div", "card fxcard stack");
+    const fc = el("div", "card fxcard span2");
+    const fch = el("div", "ch"); fch.appendChild(el("span", "k", "환율")); const fat = fxs.find(f => f.at);
+    if (fat) { const pp = kstParts(new Date(fat.at)); fch.appendChild(el("span", "src", `하나은행 고시 · ${+pp.month}/${+pp.day} ${pp.hour}:${pp.minute}`)); }
+    fc.appendChild(fch);
     if (!fxs.length) fc.appendChild(el("div", "empty", "환율 정보가 아직 없어요."));
+    const fg = el("div", "fxs"); fc.appendChild(fg);
     fxs.slice(0, 2).forEach(f => {
       const a = link(el("a", "fx"), f.url);
       a.appendChild(el("div", "k", f.code === "FX_JPYKRW" ? "엔화 (100엔)" : "달러 (1달러)"));
-      if (f.error) { a.appendChild(el("div", "c flat", "불러오기 실패")); fc.appendChild(a); return; }
+      if (f.error) { a.appendChild(el("div", "c flat", "불러오기 실패")); fg.appendChild(a); return; }
       const p = el("div", "p", f.price || "–"); p.appendChild(el("small", null, "원")); a.appendChild(p);
       const dv = f.rate > 0 ? 1 : f.rate < 0 ? -1 : 0;
       a.appendChild(el("div", "c " + (dv > 0 ? "up" : dv < 0 ? "down" : "flat"), `${dv > 0 ? "▲" : dv < 0 ? "▼" : "–"} ${Math.abs(f.change || 0).toFixed(2)} (${f.rate > 0 ? "+" : ""}${(f.rate || 0).toFixed(2)}%)`));
-      fc.appendChild(a);
+      const sp = (f.spark || []).filter(v => typeof v === "number");
+      if (sp.length >= 2) {
+        const g = spark(sp, dv); g.setAttribute("aria-label", `최근 ${sp.length}일 그래프`); a.appendChild(g);
+        const f0 = (v) => Math.round(v).toLocaleString("ko-KR");
+        a.appendChild(el("div", "rg", `${sp.length}일 ${f0(Math.min(...sp))} ~ ${f0(Math.max(...sp))}원`));
+      }
+      fg.appendChild(a);
     });
-    const at = fxs.find(f => f.at);
-    if (at) { const pp = kstParts(new Date(at.at)); fc.appendChild(el("div", "fx fxat", `하나은행 고시 · ${+pp.month}/${+pp.day} ${pp.hour}:${pp.minute}`)); }
     box.appendChild(fc);
+    box.appendChild(commuteCard(w));
 
-
-    // 4) 증시 한 줄 | 헤드라인 3
-    box.appendChild(marketCard(d.stocks));
-    box.appendChild(headlinesCard(d.news));
 
     // 4-2) 복권 한 줄: 최신 당첨번호 · 다음 추첨 D-day (자세한 건 복권 탭)
     if (d.lottery) box.appendChild(lotteryMini(d.lottery));
@@ -1546,20 +1576,20 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   });
 
   // ---------- 탭 ----------
-  const TABS = ["weather", "stocks", "news", "movies", "books", "gas", "lottery"];
+  const TABS = ["today", "weather", "stocks", "news", "movies", "books", "gas", "lottery"];
   function showTab(name, focus) {
-    if (!TABS.includes(name)) name = "weather";
+    if (!TABS.includes(name)) name = "today";
     TABS.forEach(t => { const on = t === name; $("tab-" + t).setAttribute("aria-selected", on ? "true" : "false"); $("tab-" + t).tabIndex = on ? 0 : -1; $(t).hidden = !on; });
-    try { localStorage.setItem("briefing-tab", name); } catch (e) {}
     if (tabReady && location.hash !== "#" + name) { try { history.replaceState(null, "", "#" + name); } catch (e) {} }
     if (focus) $("tab-" + name).focus();
     { const bar = $("tab-" + name).parentElement, t = $("tab-" + name); if (t.offsetLeft < bar.scrollLeft || t.offsetLeft + t.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = t.offsetLeft - 16; }
     if (name === "weather" && lastW) drawHourly(lastW);
   }
-  function goTab(name, focus) {  // 탭 바꾸고 그 내용이 보이게 내려감 (탭 메뉴는 맨 위에 붙어 있음)
+  function goTab(name, focus) {  // 탭 바꾸기. 이미 아래로 내려와 있으면(탭 메뉴가 위에 붙은 상태) 새 탭의 처음으로 올림
+    const bar = document.querySelector("#content > .tabs"), pn = $("panels");
+    const stuck = pn.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 1;
     showTab(name, focus);
-    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    $("panels").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    if (stuck) pn.scrollIntoView({ block: "start" });
   }
   TABS.forEach((t, i) => {
     $("tab-" + t).addEventListener("click", () => goTab(t));
@@ -1569,12 +1599,13 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   });
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h)) showTab(h); });
   let tabReady = false; // 처음 열 때는 주소에 #탭이름을 붙이지 않음 (붙이면 브라우저가 그 탭 위치로 스크롤함)
-  (function initTab() { let t = location.hash.slice(1); if (!TABS.includes(t)) { try { t = localStorage.getItem("briefing-tab") || "weather"; } catch (e) { t = "weather"; } } showTab(t); tabReady = true; })();
+  (function initTab() { let t = location.hash.slice(1); if (!TABS.includes(t)) t = "today"; showTab(t); tabReady = true; })();
 
   // ---------- 전체 ----------
   function render(d) {
     $("loading").hidden = true; $("content").hidden = false;
     renderHeader(d);
+    renderBrief(d);
     S.snap = d;
     renderInfo(d);
     renderWeather(d.weather);

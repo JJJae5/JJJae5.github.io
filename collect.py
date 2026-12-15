@@ -12,7 +12,7 @@
 watchlist.json 은 db 문서 dash/watchlist 의 내용 {"kr": [...], "us": [...]} (없으면 CONFIG 기본값).
 지역은 아래 CONFIG["region"] 에서 바꿉니다.
 """
-import json, re, sys, html, datetime, urllib.request, urllib.parse
+import json, re, sys, html, time, datetime, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 CONFIG = {
@@ -169,9 +169,17 @@ def fx(code="FX_USDKRW", name="원/달러 환율"):
         return {"code": code, "name": name, "unit": d.get("fullName") or d.get("name"), "price": d.get("closePrice"),
                 "change": sign * abs(num(d.get("fluctuations")) or 0),
                 "rate": sign * abs(num(d.get("fluctuationsRatio")) or 0), "at": d.get("localTradedAt"),
-                "url": f"https://m.stock.naver.com/marketindex/exchange/{code}"}
+                "url": f"https://m.stock.naver.com/marketindex/exchange/{code}", "spark": fx_spark(code)}
     except Exception as e:
         return {"code": code, "name": name, "error": str(e)[:120]}
+
+
+def fx_spark(code):  # 최근 30일 고시 환율 (오래된 것 → 최신)
+    try:
+        p = get(f"https://api.stock.naver.com/marketindex/exchange/{code}/prices?page=1&pageSize=30", True)
+        return [num(x.get("closePrice")) for x in reversed(p) if num(x.get("closePrice")) is not None]
+    except Exception:
+        return []
 
 
 def stocks():
@@ -1090,6 +1098,40 @@ def lottery():
     return out
 
 
+# ---------------- 오늘의 운세 (띠별) ----------------
+# 네이버 검색 '쥐띠 운세' 등 12번(하나씩 차례로). 첫 결과판 = 오늘의 운세: 띠 전체 한 문단 + 출생년도별 한 줄.
+ZODIAC = ["쥐띠", "소띠", "호랑이띠", "토끼띠", "용띠", "뱀띠", "말띠", "양띠", "원숭이띠", "닭띠", "개띠", "돼지띠"]
+
+
+def fortune_one(z, tries=2):
+    for i in range(tries):
+        try:
+            h = get("https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": z + " 운세"}))
+            j = h.find("_cs_fortune_text")
+            if j < 0:
+                raise RuntimeError("운세 상자 없음")
+            dm = re.search(r'_cs_fortune_time">[^<]*?(\d{4})\.(\d{1,2})\.(\d{1,2})', h[max(0, j - 600):j + 50])
+            t = re.search(r'_cs_fortune_text">(.*?)</p>', h[j - 40:], re.S)
+            lst = h[j:j + 6000].split("</dl>")[0]
+            years = {m.group(1): text(m.group(2)) for m in re.finditer(r"<dt>\s*<em>(\d{2})</em>년생</dt>\s*<dd>(.*?)</dd>", lst, re.S)}
+            return {"date": f"{dm.group(1)}-{int(dm.group(2)):02d}-{int(dm.group(3)):02d}" if dm else None,
+                    "text": text(t.group(1)) if t else "", "years": years}
+        except Exception as e:
+            if i == tries - 1:
+                return {"error": f"{type(e).__name__}: {str(e)[:100]}"}
+            time.sleep(1.5)
+
+
+def fortune():
+    out = {}
+    for z in ZODIAC:
+        out[z] = fortune_one(z)
+        time.sleep(0.4)
+    if all("error" in v for v in out.values()):
+        raise RuntimeError(out["쥐띠"]["error"])
+    return out
+
+
 def safe(fn):
     try:
         return fn()
@@ -1137,6 +1179,7 @@ def main():
         bks = bk.result()
     data["gas"] = safe(gas)  # 주유소는 다른 수집이 끝난 뒤 따로 (네이버 검색을 동시에 많이 부르면 목록이 빠짐)
     data["lottery"] = safe(lottery)  # 복권도 네이버 검색이라 따로
+    data["fortune"] = safe(fortune)  # 띠별 운세도 네이버 검색 (12번, 하나씩)
     old = prev_file("latest.json")
     if old:  # 이번에 실패한 부분(날씨·주식·뉴스)은 지난번 데이터로 채움
         try:
@@ -1152,6 +1195,12 @@ def main():
                 if (not isinstance(data["lottery"].get(k), dict) or "error" in data["lottery"][k]) and isinstance(ol.get(k), dict) and "error" not in ol[k]:
                     print("복권", k, "실패 → 지난 데이터 사용")
                     data["lottery"][k] = ol[k]
+            of = od.get("fortune") if isinstance(od.get("fortune"), dict) else {}
+            if "error" in data["fortune"]:
+                data["fortune"] = {}
+            for z in ZODIAC:  # 실패한 띠만 지난번 것으로 (날짜가 다르면 화면에서 안 보임)
+                if (not isinstance(data["fortune"].get(z), dict) or "error" in data["fortune"][z]) and isinstance(of.get(z), dict) and "error" not in of[z]:
+                    data["fortune"][z] = of[z]
         except Exception as e:
             print("이전 데이터 무시:", e)
     payload = json.dumps(data, ensure_ascii=False)
