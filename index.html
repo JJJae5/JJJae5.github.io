@@ -945,7 +945,6 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       hero.appendChild(hc);
     }
     box.appendChild(hero);
-    box.appendChild(commuteCard(w));
 
     const fc = el("div", "card fxcard span2");
     const fch = el("div", "ch"); fch.appendChild(el("span", "k", "환율")); const fat = fxs.find(f => f.at);
@@ -969,6 +968,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       fg.appendChild(a);
     });
     box.appendChild(fc);
+    box.appendChild(commuteCard(w));
 
 
     // 4-2) 복권 한 줄: 최신 당첨번호 · 다음 추첨 D-day (자세한 건 복권 탭)
