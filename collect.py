@@ -622,16 +622,15 @@ def media():
         img = html.unescape(img or "")
         if "pstatic.net/common" in img:
             return urllib.parse.parse_qs(urllib.parse.urlparse(img).query).get("src", [""])[0]
+        if img.startswith("https://search1.daumcdn.net/thumb/"):  # 다음 검색 썸네일 → 원본 주소 (작게 줄이는 건 위와 같은 네이버 썸네일 서버로)
+            return urllib.parse.parse_qs(urllib.parse.urlparse(img).query).get("fname", [""])[0]
         return img if img.startswith("https://") else ""
     def poster(orig):
         try:
             if not orig:
                 return ""
-            if orig.startswith("https://search1.daumcdn.net/thumb/"):  # 다음 검색 썸네일은 다음 서버에서 크기만 줄여 받음
-                u, ref = re.sub(r"/thumb/[^/]+/", "/thumb/C84x120.q50/", orig, count=1), "https://search.daum.net/"
-            else:
-                u, ref = "https://search.pstatic.net/common?type=f&size=84x120&quality=50&direct=true&src=" + urllib.parse.quote(orig, safe=""), "https://search.naver.com/"
-            req = urllib.request.Request(u, headers={"User-Agent": UA, "Referer": ref})
+            u = "https://search.pstatic.net/common?type=f&size=84x120&quality=50&direct=true&src=" + urllib.parse.quote(orig, safe="")
+            req = urllib.request.Request(u, headers={"User-Agent": UA, "Referer": "https://search.naver.com/"})
             with urllib.request.urlopen(req, timeout=20) as r:
                 b = r.read()
             return "data:image/jpeg;base64," + base64.b64encode(b).decode() if len(b) < 12000 else ""

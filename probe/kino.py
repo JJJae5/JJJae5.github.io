@@ -1,14 +1,11 @@
-import sys, urllib.request
-sys.path.insert(0, ".")
-import collect
-fn = "https%3A%2F%2Ft1.daumcdn.net%2Fcontentshub%2Fmovie%2Fa58fab43dc5e0582b7a8300403fd312d5a062fc2ebdab1af61ee55fbe6031430"
-for size in ["C84x120.q50", "C84x120", "R84x120", "C232x324.q85", "C116x162"]:
-    u = f"https://search1.daumcdn.net/thumb/{size}/?fname={fn}"
-    for ref in ["https://search.daum.net/", None]:
-        try:
-            h = {"User-Agent": collect.UA}
-            if ref: h["Referer"] = ref
-            with urllib.request.urlopen(urllib.request.Request(u, headers=h), timeout=20) as r:
-                b = r.read(); print("OK", size, bool(ref), r.status, r.headers.get("Content-Type"), len(b))
-        except Exception as e:
-            print("ERR", size, bool(ref), e)
+import json, subprocess, sys
+subprocess.run([sys.executable, "collect.py", "out", "watchlist.json"], check=True)
+l = json.loads(json.load(open("out/latest.json"))["payload"])
+print("QUOTE", l.get("quote"))
+print("SUN", l["weather"].get("sun"))
+print("LIFE", [(x["name"], x["label"]) for x in l["weather"].get("life", [])])
+m = json.loads(json.load(open("out/media.json"))["payload"])
+s = m.get("ottSoon") or []
+print("SOON", len(s), "with poster", sum(1 for x in s if x.get("p") in m["posters"]))
+print("SOON0", s[:2])
+print("OTT keys", {k: len(v) for k, v in m["movies"]["ott"].items()})
