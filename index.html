@@ -1046,14 +1046,17 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     fxRow.forEach(f => {
       const isGold = f === gold;
       const a = link(el("a", "fx"), f.url);
-      a.appendChild(el("div", "k", isGold ? "금 (1g)" : f.code === "FX_JPYKRW" ? "엔화 (100엔)" : "달러 (1달러)"));
+      a.appendChild(el("div", "k", isGold ? "금 (1돈)" : f.code === "FX_JPYKRW" ? "엔화 (100엔)" : "달러 (1달러)"));
       if (f.error) { a.appendChild(el("div", "c flat", "불러오기 실패")); fg.appendChild(a); return; }
-      const p = el("div", "p", f.price || "–"); p.appendChild(el("small", null, "원")); a.appendChild(p);
+      // 금은 네이버가 원/g 로 주니 1돈(3.75g)으로 바꿔 보여줌
+      const DON = 3.75, perG = isGold ? parseFloat(String(f.price || "").replace(/,/g, "")) : NaN;
+      const priceTxt = isGold ? (perG ? Math.round(perG * DON).toLocaleString("ko-KR") : "–") : (f.price || "–");
+      const p = el("div", "p", priceTxt); p.appendChild(el("small", null, "원")); a.appendChild(p);
       const dv = f.rate > 0 ? 1 : f.rate < 0 ? -1 : 0;
-      const chg = isGold ? Math.round(Math.abs(f.change || 0)).toLocaleString("ko-KR") : Math.abs(f.change || 0).toFixed(2);
+      const chg = isGold ? Math.round(Math.abs(f.change || 0) * DON).toLocaleString("ko-KR") : Math.abs(f.change || 0).toFixed(2);
       a.appendChild(el("div", "c " + (dv > 0 ? "up" : dv < 0 ? "down" : "flat"), `${dv > 0 ? "▲" : dv < 0 ? "▼" : "–"} ${chg} (${f.rate > 0 ? "+" : ""}${(f.rate || 0).toFixed(2)}%)`));
-      if (isGold) { const pv = parseFloat(String(f.price || "").replace(/,/g, "")); if (pv) a.title = `한 돈(3.75g) 약 ${Math.round(pv * 3.75).toLocaleString("ko-KR")}원`; }
-      const sp = (f.spark || []).filter(v => typeof v === "number");
+      if (isGold && perG) a.title = `1돈 = 3.75g · 1g ${Math.round(perG).toLocaleString("ko-KR")}원 (KRX 금시장)`;
+      const sp = (f.spark || []).filter(v => typeof v === "number").map(v => isGold ? v * DON : v);
       if (sp.length >= 2) {
         const g = spark(sp, dv); g.setAttribute("aria-label", `최근 ${sp.length}일 그래프`); a.appendChild(g);
         const f0 = (v) => Math.round(v).toLocaleString("ko-KR");
