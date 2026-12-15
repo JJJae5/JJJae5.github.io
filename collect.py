@@ -77,6 +77,20 @@ def weather():
     hourly = pick("hourlyFcast").get("domesticHourlyFcastList", [])
     weekly = pick("weeklyFcast").get("domesticWeeklyFcastList", [])
     region = now.get("lareaNm", "") + " " + now.get("mareaNm", "") + " " + now.get("sareaNm", "")
+    # 일출·일몰 (오늘부터 사흘): "073800" → "07:38"
+    hm = lambda t: f"{t[:2]}:{t[2:4]}" if t and len(t) >= 4 else None
+    sun = [{"ymd": x.get("aplYmd"), "rise": hm(x.get("sriseTm")), "set": hm(x.get("ssetTm"))}
+           for x in (pick("sunRiseSet").get("sunRiseSetList") or syn.get("sunRiseSetList") or [])]
+    # 생활·보건 지수 (기상청 생활기상지수, 네이버 날씨 화면 그대로): 자외선·감기·꽃가루(철일 때만) 등
+    life = []
+    for x in (pick("lifeIndex") if isinstance(pick("lifeIndex"), list) else []):
+        L = x.get("lifeIndexData") or {}
+        if not L.get("lifeIndexName"):
+            continue
+        legend = x.get("legendDataList") or []
+        life.append({"code": L.get("lifeIndexCode"), "name": L.get("lifeIndexName"), "grade": L.get("grade"),
+                     "label": L.get("labelText"), "figure": L.get("figure") or "", "max": legend[0].get("maxGrade") if legend else None,
+                     "guide": L.get("guideTextSummary") or "", "at": L.get("aplYmdt")})
     air_daily = {}
     try:
         ha = get(f"https://weather.naver.com/air/{CONFIG['region']}")
@@ -111,6 +125,8 @@ def weather():
             for x in hourly
         ],
         "airDaily": air_daily,
+        "sun": sun,
+        "life": life,
         "weekly": [
             {
                 "ymd": x.get("aplYmd"), "dow": x.get("dayString"), "min": x.get("minTmpr"), "max": x.get("maxTmpr"),
@@ -611,8 +627,11 @@ def media():
         try:
             if not orig:
                 return ""
-            u = "https://search.pstatic.net/common?type=f&size=84x120&quality=50&direct=true&src=" + urllib.parse.quote(orig, safe="")
-            req = urllib.request.Request(u, headers={"User-Agent": UA, "Referer": "https://search.naver.com/"})
+            if orig.startswith("https://search1.daumcdn.net/thumb/"):  # 다음 검색 썸네일은 다음 서버에서 크기만 줄여 받음
+                u, ref = re.sub(r"/thumb/[^/]+/", "/thumb/C84x120.q50/", orig, count=1), "https://search.daum.net/"
+            else:
+                u, ref = "https://search.pstatic.net/common?type=f&size=84x120&quality=50&direct=true&src=" + urllib.parse.quote(orig, safe=""), "https://search.naver.com/"
+            req = urllib.request.Request(u, headers={"User-Agent": UA, "Referer": ref})
             with urllib.request.urlopen(req, timeout=20) as r:
                 b = r.read()
             return "data:image/jpeg;base64," + base64.b64encode(b).decode() if len(b) < 12000 else ""
@@ -688,8 +707,13 @@ def media():
         queries["new_" + key] = name + " 신작 드라마"
     with ThreadPoolExecutor(6) as ex:
         charts = ex.submit(safe, ott_charts)
+        soon = ex.submit(safe, ott_soon)
         pages = dict(zip(queries, ex.map(page, queries.values())))
     charts = charts.result()
+    soon = soon.result()
+    if not isinstance(soon, list):
+        print("OTT 공개예정 실패:", soon)
+        soon = []
     if isinstance(charts, dict):  # 통째로 실패
         print("OTT 순위 실패:", charts)
         charts = ({}, {}, {})
@@ -733,7 +757,7 @@ def media():
                              "country": x["country"], "tags": x["tags"], "img": x["img"], "url": link("드라마 " + x["title"])})
 
     # 포스터: 같은 이미지는 한 번만 받아 posters 표에 넣고 항목엔 키만
-    groups = [box, upcoming, drank, dnew] + list(ott.values()) + list(dott.values())
+    groups = [box, upcoming, drank, dnew, soon] + list(ott.values()) + list(dott.values())
     srcs = {}
     for g in groups:
         for x in g:
@@ -749,7 +773,7 @@ def media():
     names = {k: n for k, n, _ in OTT}
     return {"movies": {"boxoffice": box, "upcoming": upcoming, "ott": ott, "ottNames": names, "ottSrc": osrc},
             "drama": {"rank": drank, "new": dnew, "ott": dott, "ottNames": names, "ottSrc": osrc},
-            "posters": posters, "kinds": KINDS}
+            "ottSoon": soon, "posters": posters, "kinds": KINDS}
 
 
 # ---------------- 도서: 알라딘 주간 베스트셀러 (인문·소설·에세이 × 한국·일본·해외 작가) ----------------
@@ -1135,6 +1159,61 @@ def fortune():
     return out
 
 
+# ---------------- 오늘의 한 문장 (명언) ----------------
+# 네이버 검색 '오늘의 명언' 결과판(명언 정보: 한국어 + 영어 원문 + 말한 사람). 브리핑 한 줄에 맞게 짧은 것만 고르고,
+# 하루 동안은 같은 문장이 보이도록 날짜로 하나를 고름 (하루 네 번 갱신해도 안 바뀜).
+def quote():
+    h = get("https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": "오늘의 명언"}))
+    i = h.find('class="wise_sy')
+    if i < 0:
+        raise RuntimeError("명언 상자 없음")
+    out = []
+    for b in h[i:i + 200000].split('<div class="viewlst">')[1:]:
+        kr = re.search(r'class="lngkr">(.*?)</p>', b, re.S)
+        en = re.search(r'class="lngeng">(.*?)</p>', b, re.S)
+        by = re.search(r'<dt>\s*<a[^>]*>(.*?)</a>', b, re.S)
+        k = " ".join(text(kr.group(1)).split()) if kr else ""
+        if k and len(k) <= 60:
+            out.append({"kr": k, "en": " ".join(text(en.group(1)).split()) if en else "", "by": text(by.group(1)) if by else ""})
+    if not out:
+        raise RuntimeError("짧은 명언 없음")
+    today = datetime.datetime.now(KST).date()
+    q = out[today.toordinal() % len(out)]
+    return dict(q, date=today.isoformat())
+
+
+# ---------------- OTT 공개 예정작 ----------------
+# 다음(Daum) 검색 'OTT 공개예정' 결과판: 넷플릭스·티빙·쿠팡플레이·웨이브·디즈니+·왓챠 등 공개일 가까운 순 (제목·OTT·공개일·포스터).
+# 네이버에는 OTT 공개 예정 목록이 없어서 다음 검색을 씀.
+def ott_soon():
+    h = get("https://search.daum.net/search?" + urllib.parse.urlencode({"w": "tot", "q": "OTT 공개예정", "rtmaxcoll": "OTT", "DA": "OTT"}))
+    i = h.find('class="c-list-contents"')
+    if i < 0:
+        raise RuntimeError("공개예정 목록 없음")
+    out, seen = [], set()
+    for b in h[i:].split('<div class="c-item-content">')[1:]:
+        t = re.search(r'class="tit-g[^"]*">\s*<a [^>]*>(.*?)</a>', b, re.S)
+        ott = re.search(r'class="conts-desc[^"]*">(.*?)</p>', b, re.S)
+        dt = re.search(r'class="conts-subdesc[^"]*">\s*(\d{4})\.(\d{1,2})\.(\d{1,2})', b)
+        if not (t and dt):
+            continue
+        title = text(t.group(1))
+        date = f"{dt.group(1)}-{int(dt.group(2)):02d}-{int(dt.group(3)):02d}"
+        if (title, date) in seen:
+            continue
+        seen.add((title, date))
+        href = re.search(r'<a href="([^"]+)"', b)
+        img = re.search(r'data-original-src="([^"]+)"', b)
+        img = html.unescape(img.group(1)) if img else ""
+        out.append({"title": title, "date": date, "otts": [x.strip() for x in text(ott.group(1) if ott else "").split(",") if x.strip()],
+                    "kind": "movie" if href and "irt=movie" in href.group(1) else "tv",
+                    "img": img if img.startswith("https://") and not img.endswith("fname=") else "",
+                    "url": "https://search.naver.com/search.naver?where=nexearch&query=" + urllib.parse.quote(title)})
+    if not out:
+        raise RuntimeError("공개예정 작품 없음")
+    return out
+
+
 def safe(fn):
     try:
         return fn()
@@ -1183,10 +1262,15 @@ def main():
     data["gas"] = safe(gas)  # 주유소는 다른 수집이 끝난 뒤 따로 (네이버 검색을 동시에 많이 부르면 목록이 빠짐)
     data["lottery"] = safe(lottery)  # 복권도 네이버 검색이라 따로
     data["fortune"] = safe(fortune)  # 띠별 운세도 네이버 검색 (12번, 하나씩)
+    data["quote"] = safe(quote)  # 오늘의 한 문장 (네이버 검색 '오늘의 명언')
     old = prev_file("latest.json")
     if old:  # 이번에 실패한 부분(날씨·주식·뉴스)은 지난번 데이터로 채움
         try:
             od = json.loads(old["payload"])
+            if "error" in data["quote"] and isinstance(od.get("quote"), dict) and "error" not in od["quote"]:
+                data["quote"] = od["quote"]  # 날짜가 지난 문장이면 화면에서 안 보임
+            elif isinstance(od.get("quote"), dict) and od["quote"].get("date") == data["quote"].get("date") and od["quote"].get("kr"):
+                data["quote"] = od["quote"]  # 같은 날엔 아침에 고른 문장 그대로
             for k in ("weather", "stocks", "news", "gas"):
                 if isinstance(data[k], dict) and "error" in data[k] and isinstance(od.get(k), dict) and "error" not in od[k]:
                     print(k, "실패 → 지난 데이터 사용:", data[k]["error"])
@@ -1224,12 +1308,18 @@ def main():
                     for x in cur["ott"][k]:
                         if x.get("p") and x["p"] in (old_med.get("posters") or {}):
                             med["posters"].setdefault(x["p"], old_med["posters"][x["p"]])
+        if not med.get("ottSoon") and old_med.get("ottSoon"):  # OTT 공개예정을 못 가져오면 지난번 것 (지난 날짜는 화면에서 걸러짐)
+            print("OTT 공개예정 실패 → 지난 데이터 사용")
+            med["ottSoon"] = old_med["ottSoon"]
+            for x in med["ottSoon"]:
+                if x.get("p") in (old_med.get("posters") or {}):
+                    med["posters"].setdefault(x["p"], old_med["posters"][x["p"]])
         if len(med.get("kinds", {})) > 800:  # 작품 종류 기억은 최근 800개만
             med["kinds"] = dict(list(med["kinds"].items())[-800:])
         mp = json.dumps({"updatedAt": now, **med}, ensure_ascii=False, separators=(",", ":"))
         if len(mp.encode()) > 700000:
             keep = set()
-            for g in [med["movies"]["boxoffice"], med["drama"]["rank"], med["movies"]["upcoming"], med["drama"]["new"]]:
+            for g in [med["movies"]["boxoffice"], med["drama"]["rank"], med["movies"]["upcoming"], med["drama"]["new"], med.get("ottSoon") or []]:
                 keep.update(x.get("p") for x in g)
             med["posters"] = {k: v for k, v in med["posters"].items() if k in keep}
             mp = json.dumps({"updatedAt": now, **med}, ensure_ascii=False, separators=(",", ":"))
