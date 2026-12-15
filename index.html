@@ -120,12 +120,6 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .fx .fxat, .fxat { font-size: 11.5px; color: var(--faint); margin-top: auto; padding-top: 6px; }
 /* 오늘의 정보 확장: 한 줄 요약 · 출퇴근 · 증시 한 줄 · 헤드라인 · 볼거리 */
 .full { grid-column: 1 / -1; }
-.brief { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
-.brief button { flex: 1 1 220px; min-width: 0; display: flex; align-items: baseline; gap: 10px; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; padding: 12px 16px; cursor: pointer; }
-.brief button + button { border-left: 1px solid var(--line); }
-.brief button:hover { background: var(--surface-2); }
-.brief .bk { flex: none; font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1px 6px; }
-.brief .bv { font-size: 14px; font-weight: 500; line-height: 1.45; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 860px) { .brief { flex-direction: column; } .brief button + button { border-left: 0; border-top: 1px solid var(--line); } .brief button { flex: none; padding: 10px 14px; } .brief .bv { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
 .ch { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .ch .k { font-weight: 600; }
@@ -244,6 +238,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .tab { flex: 0 0 auto; white-space: nowrap; font: inherit; font-size: 16px; font-weight: 600; color: var(--muted); background: none; border: none; padding: 10px 18px 12px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
 .tab:hover { color: var(--ink); }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+#content > .tabs { margin: 0 0 18px; }
+#panels { scroll-margin-top: 56px; }
+.ltm .lt-mini { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ltm .lt-mi { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font: inherit; color: var(--ink); text-align: left; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; min-width: 0; }
+.ltm .lt-mi:hover { background: var(--surface-2); }
+.ltm .lt-mi b { font-size: 13px; font-weight: 600; }
+.ltm .lt-mi .rd { font-size: 12px; color: var(--muted); }
+.ltm .lt-mi .nx { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ltm .lt-mi .nx .dd { color: var(--up); font-weight: 700; font-family: var(--mono); margin-left: 4px; }
+@container (max-width: 560px) { .ltm .lt-mini { grid-template-columns: minmax(0, 1fr); } }
 .tabpanel { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
 
 /* 날씨: 지금 · 오늘 · 내일 */
@@ -434,20 +438,22 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   </header>
   <div class="loading" id="loading">최신 데이터를 불러오고 있어요.</div>
   <div id="content" hidden>
+    <div class="tabs" role="tablist" aria-label="보기 선택">
+      <button class="tab" role="tab" id="tab-weather" aria-controls="weather" aria-selected="true" type="button">날씨</button>
+      <button class="tab" role="tab" id="tab-stocks" aria-controls="stocks" aria-selected="false" type="button">주식</button>
+      <button class="tab" role="tab" id="tab-news" aria-controls="news" aria-selected="false" type="button">뉴스</button>
+      <button class="tab" role="tab" id="tab-movies" aria-controls="movies" aria-selected="false" type="button">미디어</button>
+      <button class="tab" role="tab" id="tab-books" aria-controls="books" aria-selected="false" type="button">도서</button>
+      <button class="tab" role="tab" id="tab-gas" aria-controls="gas" aria-selected="false" type="button">주유소</button>
+      <button class="tab" role="tab" id="tab-lottery" aria-controls="lottery" aria-selected="false" type="button">복권</button>
+    </div>
+
     <section id="today-info" aria-label="오늘의 정보">
-      <div class="sh"><h2>오늘의 정보</h2><span class="src">날씨는 앞으로 24시간 예보 기준 · 각 줄을 누르면 해당 탭으로 가요</span></div>
+      <div class="sh"><h2>오늘의 정보</h2><span class="src">날씨는 앞으로 24시간 예보 기준 · 카드의 →를 누르면 해당 탭으로 가요</span></div>
       <div class="info" id="info"></div>
     </section>
 
-    <div style="margin-top:24px">
-      <div class="tabs" role="tablist" aria-label="보기 선택">
-        <button class="tab" role="tab" id="tab-weather" aria-controls="weather" aria-selected="true" type="button">날씨</button>
-        <button class="tab" role="tab" id="tab-stocks" aria-controls="stocks" aria-selected="false" type="button">주식</button>
-        <button class="tab" role="tab" id="tab-news" aria-controls="news" aria-selected="false" type="button">뉴스</button>
-        <button class="tab" role="tab" id="tab-movies" aria-controls="movies" aria-selected="false" type="button">미디어</button>
-        <button class="tab" role="tab" id="tab-books" aria-controls="books" aria-selected="false" type="button">도서</button>
-        <button class="tab" role="tab" id="tab-gas" aria-controls="gas" aria-selected="false" type="button">주유소</button>
-      </div>
+    <div id="panels" style="margin-top:24px">
 
       <section class="tabpanel" id="weather" role="tabpanel" aria-labelledby="tab-weather">
         <div class="trio" id="wx-trio"></div>
@@ -495,6 +501,8 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         <div id="bk-grid"></div>
         <div class="sh" style="margin:0"><span class="src" id="bk-note"></span><span class="src">알라딘 주간 베스트셀러 · 줄을 누르면 알라딘 책 정보로 가요</span></div>
       </section>
+
+      <section class="tabpanel" id="lottery" role="tabpanel" aria-labelledby="tab-lottery" hidden></section>
 
       <section class="tabpanel" id="gas" role="tabpanel" aria-labelledby="tab-gas" hidden>
         <div class="seg" role="tablist" aria-label="기름 종류">
@@ -743,7 +751,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     const card = el("div", "card mk1 span2");
     const ch = el("div", "ch"); ch.appendChild(el("span", "k", "증시 한 줄"));
     const bs = mkBasis(st); if (bs) ch.appendChild(el("span", "src", bs));
-    const more = el("button", "more", "주식 탭 →"); more.type = "button"; more.addEventListener("click", () => showTab("stocks")); ch.appendChild(more);
+    const more = el("button", "more", "주식 탭 →"); more.type = "button"; more.addEventListener("click", () => goTab("stocks")); ch.appendChild(more);
     card.appendChild(ch);
     if (!st || st.error) { card.appendChild(el("div", "empty", "증시 데이터를 가져오지 못했어요.")); return card; }
     const idx = [...((st.kr || {}).indices || []), ...((st.us || {}).indices || [])].filter(x => ["KOSPI", "KOSDAQ", ".INX", ".IXIC"].includes(x.code));
@@ -765,7 +773,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   function headlinesCard(nw) {
     const card = el("div", "card hl span2");
     const ch = el("div", "ch"); ch.appendChild(el("span", "k", "오늘의 헤드라인"));
-    const more = el("button", "more", "뉴스 탭 →"); more.type = "button"; more.addEventListener("click", () => showTab("news")); ch.appendChild(more);
+    const more = el("button", "more", "뉴스 탭 →"); more.type = "button"; more.addEventListener("click", () => goTab("news")); ch.appendChild(more);
     card.appendChild(ch);
     const items = nw && !nw.error ? (nw.hot || []).slice(0, 3) : [];
     const ul = el("ul", "list");
@@ -908,6 +916,42 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     card.appendChild(el("div", "lt-note", "세후 실수령은 한 게임(장) 기준 어림값이에요: 200만원 이하 비과세, 넘으면 구입비 1천원을 빼고 3억까지 22%·넘는 부분 33%, 연금식은 매달 22%. 재미로 뽑은 번호는 날마다 바뀌는 무작위 번호라 당첨 확률은 똑같아요."));
     return card;
   }
+  function lotteryMini(lt) {
+    const card = el("div", "card lt ltm full");
+    const ch = el("div", "ch"); ch.appendChild(el("span", "k", "복권")); ch.appendChild(el("span", "src", "최신 회차 당첨번호"));
+    const more = el("button", "more", "복권 탭 →"); more.type = "button"; more.addEventListener("click", () => goTab("lottery")); ch.appendChild(more);
+    card.appendChild(ch);
+    const ok = (x) => x && typeof x === "object" && !x.error;
+    const lo = lt && lt.lotto, pe = lt && lt.pension;
+    if (!ok(lo) && !ok(pe)) { card.appendChild(el("div", "empty", "복권 당첨번호를 가져오지 못했어요.")); return card; }
+    const md = (ymd) => { const [y, m, d] = String(ymd || "").split("-").map(Number); if (!y) return ""; return `${m}/${d}(${DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`; };
+    const g = el("div", "lt-mini");
+    const item = (kind, name, x, nums) => {
+      const b = el("button", "lt-mi"); b.type = "button"; b.addEventListener("click", () => goTab("lottery"));
+      b.appendChild(el("b", null, name)); b.appendChild(el("span", "rd", `${x.round}회`));
+      b.appendChild(nums);
+      const nx = nextDraw(kind, x), sp = el("span", "nx", `다음 ${md(nx.ymd)}`);
+      sp.appendChild(el("span", "dd", nx.done ? "결과 곧 반영" : nx.days <= 0 ? "오늘" : `D-${nx.days}`));
+      b.appendChild(sp); return b;
+    };
+    if (ok(lo)) {
+      const nb = el("div", "nums sm"); nb.setAttribute("aria-label", `당첨번호 ${lo.nums.join(", ")}, 보너스 ${lo.bonus}`);
+      lo.nums.forEach(n => nb.appendChild(el("span", "ball b" + Math.min(5, Math.ceil(n / 10)), String(n))));
+      nb.appendChild(el("span", "plus", "+")); nb.appendChild(el("span", "ball b" + Math.min(5, Math.ceil(lo.bonus / 10)), String(lo.bonus)));
+      g.appendChild(item("lotto", "로또", lo, nb));
+    }
+    if (ok(pe)) {
+      const nb = el("div", "nums sm"); nb.setAttribute("aria-label", `1등 ${pe.group}조 ${pe.nums}`);
+      nb.appendChild(el("span", "grp", `${pe.group}조`)); String(pe.nums).split("").forEach(d => nb.appendChild(el("span", "dg", d)));
+      g.appendChild(item("pension", "연금복권", pe, nb));
+    }
+    card.appendChild(g); return card;
+  }
+  function renderLottery(lt) {
+    const box = $("lottery"); box.textContent = "";
+    if (!lt) { box.appendChild(el("div", "card empty", "복권 당첨번호를 가져오지 못했어요.")); return; }
+    box.appendChild(lotteryCard(lt));
+  }
   function todayPicks(md) {
     if (!md || md.error) return [];
     const p = kstParts(new Date()), today = `${p.year}.${p.month}.${p.day}`;
@@ -916,34 +960,11 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     ((md.drama || {}).new || []).forEach(m => { if (m.kind === "soon" && (m.start || "").startsWith(today)) out.push({ kind: "오늘 첫 방송", title: m.title, sub: [m.channel, m.when].filter(Boolean).join(" "), url: m.url }); });
     return out;
   }
-  function briefLine(d) {
-    const w = d.weather || {}, st = d.stocks || {}, nw = d.news || {};
-    const parts = [];
-    if (w.now) {
-      const hrs = next24(w.hourly); const rainH = hrs.find(h => amount(h.rain) > 0 || (h.rainProb ?? 0) >= 60), snowH = hrs.find(h => amount(h.snow) > 0 || /눈/.test(h.text || ""));
-      const today = dayWeekly(w, ymdOf(new Date()));
-      const tmr = dayWeekly(w, ymdOf(new Date(Date.now() + 864e5)));
-      parts.push(["날씨", (snowH ? `${hourOf(snowH)}시쯤 눈 소식` : rainH ? `${hourOf(rainH)}시쯤 비 소식` : "24시간 비·눈 없음") + (tmr ? ` · 내일 ${tmr.amText === tmr.pmText ? tmr.amText : tmr.amText + "→" + tmr.pmText} ${tmr.min}°~${tmr.max}°` : ""), "weather"]);
-    }
-    const k = ((st.kr || {}).indices || []).find(x => x.code === "KOSPI"), n = ((st.us || {}).indices || []).find(x => x.code === ".IXIC");
-    if (k || n) { const bs = mkBasis(st); parts.push(["증시", [k ? `코스피 ${pct(k.rate)}` : "", n ? `나스닥 ${pct(n.rate)}` : ""].filter(Boolean).join(" · ") + (bs && bs !== "장 중" ? ` (${bs})` : ""), "stocks"]); }
-    const top = (nw.hot || [])[0];
-    if (top) parts.push(["뉴스", top.title, "news"]);
-    return parts;
-  }
   function renderInfo(d) {
     if (!d) return;
     const box = $("info"); box.textContent = "";
     const w = d.weather || {};
     const fxs = (d.stocks && (d.stocks.fxs || (d.stocks.fx ? [d.stocks.fx] : []))) || [];
-
-    // 1) 한 줄 요약
-    const bl = briefLine(d);
-    if (bl.length) {
-      const br = el("div", "card brief full");
-      bl.forEach(([k, v, tab]) => { const b = el("button"); b.type = "button"; b.appendChild(el("span", "bk", k)); b.appendChild(el("span", "bv", v)); b.addEventListener("click", () => { showTab(tab); $("tab-" + tab).scrollIntoView({ behavior: "smooth", block: "start" }); }); br.appendChild(b); });
-      box.appendChild(br);
-    }
 
     // 2) 날씨 | 출퇴근 | 환율
     const hero = el("div", "card hero span2");
@@ -994,8 +1015,8 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     box.appendChild(marketCard(d.stocks));
     box.appendChild(headlinesCard(d.news));
 
-    // 4-2) 복권: 당첨번호 · 등수별 당첨금(세후) · 1등 판매점 · 다음 추첨 · 재미로 뽑은 번호
-    if (d.lottery) box.appendChild(lotteryCard(d.lottery));
+    // 4-2) 복권 한 줄: 최신 당첨번호 · 다음 추첨 D-day (자세한 건 복권 탭)
+    if (d.lottery) box.appendChild(lotteryMini(d.lottery));
 
     // 5) 오늘의 볼거리 (있을 때만)
     const picks = todayPicks(S.media);
@@ -1525,7 +1546,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   });
 
   // ---------- 탭 ----------
-  const TABS = ["weather", "stocks", "news", "movies", "books", "gas"];
+  const TABS = ["weather", "stocks", "news", "movies", "books", "gas", "lottery"];
   function showTab(name, focus) {
     if (!TABS.includes(name)) name = "weather";
     TABS.forEach(t => { const on = t === name; $("tab-" + t).setAttribute("aria-selected", on ? "true" : "false"); $("tab-" + t).tabIndex = on ? 0 : -1; $(t).hidden = !on; });
@@ -1535,10 +1556,15 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     { const bar = $("tab-" + name).parentElement, t = $("tab-" + name); if (t.offsetLeft < bar.scrollLeft || t.offsetLeft + t.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = t.offsetLeft - 16; }
     if (name === "weather" && lastW) drawHourly(lastW);
   }
+  function goTab(name, focus) {  // 탭 바꾸고 그 내용이 보이게 내려감 (탭 메뉴는 맨 위에 붙어 있음)
+    showTab(name, focus);
+    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("panels").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
   TABS.forEach((t, i) => {
-    $("tab-" + t).addEventListener("click", () => showTab(t));
+    $("tab-" + t).addEventListener("click", () => goTab(t));
     $("tab-" + t).addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); showTab(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length], true); }
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); goTab(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length], true); }
     });
   });
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h)) showTab(h); });
@@ -1557,6 +1583,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     renderMovies(S.media || null);
     renderBooks(S.books || null);
     renderGas(d.gas || null);
+    renderLottery(d.lottery || null);
   }
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (lastW && !$("weather").hidden) drawHourly(lastW); }, 150); });
   function fail(msg) { const l = $("loading"); l.hidden = false; l.textContent = msg; }
