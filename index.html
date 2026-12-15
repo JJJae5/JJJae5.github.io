@@ -70,6 +70,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .brief a:hover { color: var(--accent); text-decoration: underline; }
 .brief .up { color: var(--up); } .brief .down { color: var(--down); }
 .brief .fsel { font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.brief .qby { font-size: 12.5px; color: var(--muted); margin-left: 4px; white-space: nowrap; }
+.brief .qen { display: block; font-size: 12.5px; color: var(--faint); line-height: 1.45; margin-top: 1px; }
 .brief .fmore, .brief .fch { font: inherit; font-size: 12px; color: var(--faint); background: none; border: 0; padding: 0; margin-left: 6px; cursor: pointer; }
 .brief .fmore:hover, .brief .fch:hover { color: var(--accent); }
 .brief:not([hidden]) + .days { border-top: 1px solid var(--line); }
@@ -124,6 +126,13 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .hero .hci .hk svg { width: 16px; height: 16px; grid-row: auto; }
 .hero .hci .hv { font-size: 14.5px; font-weight: 700; line-height: 1.3; }
 .hero .hci .hd { font-size: 11.5px; color: var(--on-hero-2); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 일출·일몰·달 모양 (날씨 카드 안 작은 한 줄) */
+.hero .sm { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12.5px; color: var(--on-hero-2); margin-top: 2px; }
+.hero .sm span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.hero .sm svg { width: 14px; height: 14px; grid-row: auto; flex: none; }
+.hero .sm b { color: var(--on-hero); font-weight: 600; font-family: var(--mono); font-size: 12px; }
+.hero .hc.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1040px) { .hero .hc.six { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .hero .line { grid-column: 1 / -1; font-size: 14px; margin-top: 8px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--on-hero) 22%, transparent); }
 .fxcard { display: flex; flex-direction: column; }
 .fx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -542,7 +551,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     </div>
   </div>
   <footer>
-    <span>출처: 네이버 날씨(기상청 예보, 에어코리아 측정소), 네이버 증권, 네이버 뉴스, 알라딘, 오피넷 주유소 가격(네이버 검색).</span>
+    <span>출처: 네이버 날씨(기상청 예보, 에어코리아 측정소), 네이버 증권, 네이버 뉴스, 알라딘, 오피넷 주유소 가격(네이버 검색).
     <span>데이터는 매일 7시·12시·18시·22시 무렵 새로 모아 두고, 이 페이지를 열 때 가장 최근 것을 보여줘요.</span>
   </footer>
 </div>
@@ -585,6 +594,9 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     else if (kind === "mask") { P("M8 11c5-2 11-2 16 0v7c0 4-4 7-8 7s-8-3-8-7z"); P("M8 13H5c0 4 1 6 4 6M24 13h3c0 4-1 6-4 6M12 15h8M12 19h8"); }
     else if (kind === "wind") { P("M4 12h15a4 4 0 1 0-4-4M4 18h20a4 4 0 1 1-4 4M4 24h9"); }
     else if (kind === "shirt") { P("M11 5l-6 4 3 5 3-2v15h10V12l3 2 3-5-6-4a5 5 0 0 1-10 0z"); }
+    else if (kind === "sun") { s.appendChild(svgEl("circle", { cx: 16, cy: 16, r: 5.5 })); P("M16 3v3M16 26v3M3 16h3M26 16h3M6.8 6.8l2.1 2.1M23.1 23.1l2.1 2.1M6.8 25.2l2.1-2.1M23.1 8.9l2.1-2.1"); }
+    else if (kind === "health") { P("M13 19V6a3 3 0 0 1 6 0v13a5.5 5.5 0 1 1-6 0z"); P("M16 12v10"); }
+    else if (kind === "sunrise") { P("M5 24h22M9 24a7 7 0 0 1 14 0M16 6v6M12.5 9.5 16 6l3.5 3.5M6 17l2 1M26 17l-2 1"); }
     return s;
   }
 
@@ -618,6 +630,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   const addD = (s, n) => ks(new Date(kd(s).getTime() + n * 864e5));
   const dowOf = (s) => DOW[kd(s).getUTCDay()];
   const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8, 10)}(${dowOf(s)})`;
+  const mdLabel = md;  // 미디어 렌더 함수 안에서는 md 가 데이터 이름이라 따로 둠
   const todayKey = () => { const p = kstParts(new Date()); return `${p.year}-${p.month}-${p.day}`; };
   function specialDays(s) {
     const out = [];
@@ -743,6 +756,13 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     const box = $("brief"); if (!box) return; box.textContent = "";
     const line = (k, parts) => { const r = el("div", "bl"); r.appendChild(el("span", "bk", k)); const t = el("div"); parts.forEach(x => t.appendChild(typeof x === "string" ? document.createTextNode(x) : x)); r.appendChild(t); box.appendChild(r); };
     fortuneLine(d.fortune, line);
+    const q = d.quote;  // 오늘의 한 문장 (네이버 '오늘의 명언', 날짜가 오늘일 때만)
+    if (q && !q.error && q.kr && q.date === todayKey()) {
+      const parts = [`“${q.kr}”`];
+      if (q.by) parts.push(el("span", "qby", "— " + q.by));
+      if (q.en) parts.push(el("span", "qen", q.en));
+      line("명언", parts);
+    }
     const w = d.weather || {};
     if (w.now && !w.error) {
       const today = dayWeekly(w, ymdOf(new Date())), parts = [];
@@ -752,7 +772,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       if (f) { const day = f.ymdt.slice(0, 8) === ymdOf(new Date()) ? "오늘" : "내일"; parts.push(el("b", null, `${day} ${hourOf(f)}시쯤부터 ${snowH ? "눈" : "비"}`)); parts.push(" 소식이 있어요. "); }
       else parts.push("앞으로 24시간 비 소식은 없어요. ");
       const ck = checks(w), take = [];
-      ck.forEach(c => { if (c.ic === "umbrella" && c.level === "do") take.push("우산"); if (c.ic === "mask" && c.level !== "ok") take.push("마스크"); if (c.ic === "shirt" && c.level === "do") take.push(c.v.replace(/\s·\s/g, "·")); });
+      ck.forEach(c => { if (c.ic === "umbrella" && c.level === "do") take.push("우산"); if (c.ic === "mask" && c.level !== "ok") take.push("마스크"); if (c.ic === "shirt" && c.level === "do") take.push(c.v.replace(/\s·\s/g, "·")); if (c.ic === "sun" && c.level === "do") take.push("선크림"); });
       if (take.length) parts.push(`${take.join(", ")} 챙기세요.`);
       line("날씨", parts);
     }
@@ -1021,8 +1041,10 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       hero.appendChild(icon(c.text, true));
       const t = el("div", "t"); t.textContent = c.temp != null ? String(Math.round(c.temp * 10) / 10) : "–"; t.appendChild(el("small", null, "°C")); hero.appendChild(t);
       const s = el("div", "s"); s.appendChild(el("b", null, c.text || "")); s.appendChild(document.createTextNode(` · 체감 ${c.feels ?? "–"}°` + (today ? ` · 최저 ${today.min}° / 최고 ${today.max}°` : ""))); hero.appendChild(s);
-      const hc = el("div", "hc");
-      checks(w).forEach(it => {
+      hero.appendChild(sunMoonLine(w));
+      const hc = el("div", "hc"), cks = checks(w);
+      if (cks.length === 6) hc.classList.add("six");
+      cks.forEach(it => {
         const t = el("div", "hci " + it.level);
         const hk = el("div", "hk"); hk.appendChild(glyph(it.ic, "var(--on-hero-2)")); hk.appendChild(el("span", null, it.k));
         if (it.level !== "ok") hk.appendChild(el("span", "tag2", it.level === "do" ? "챙기기" : "주의"));
@@ -1087,6 +1109,35 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     if (tmr) parts.push(`내일은 ${tmr.amText === tmr.pmText ? tmr.amText : tmr.amText + " 뒤 " + tmr.pmText}, ${tmr.min}° ~ ${tmr.max}°`);
     return parts.join(" · ");
   }
+  // ---------- 일출·일몰·달 모양 ----------
+  // 달 나이: 2000-01-06 18:14 UTC 삭(新月) 기준 + 삭망월 29.53일 (하루 이내 오차)
+  const SYNODIC = 29.530588853;
+  function moonAge(d) { const a = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % SYNODIC; return a < 0 ? a + SYNODIC : a; }
+  function moonName(a) {
+    return a < 1.5 ? "삭 (달이 안 보여요)" : a < 6.4 ? "초승달" : a < 8.9 ? "상현달" : a < 13.8 ? "차오르는 달" : a < 15.8 ? "보름달"
+      : a < 20.6 ? "기우는 달" : a < 23.1 ? "하현달" : a < 28 ? "그믐달" : "삭 (달이 안 보여요)";
+  }
+  function moonIcon(a) {
+    const r = 6.5, cx = 8, cy = 8, k = Math.cos(2 * Math.PI * a / SYNODIC), rx = Math.abs(k) * r, wax = a < SYNODIC / 2;
+    const g = svgEl("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" });
+    g.appendChild(svgEl("circle", { cx, cy, r, fill: "color-mix(in srgb, var(--on-hero) 18%, transparent)", stroke: "color-mix(in srgb, var(--on-hero) 45%, transparent)", "stroke-width": ".8" }));
+    if (k < 0.995) { // 밝은 쪽: 차오를 땐 오른쪽, 기울 땐 왼쪽 (북반구)
+      const d = `M${cx} ${cy - r}A${r} ${r} 0 0 ${wax ? 1 : 0} ${cx} ${cy + r}A${rx} ${r} 0 0 ${(k > 0) === wax ? 0 : 1} ${cx} ${cy - r}z`;
+      g.appendChild(svgEl("path", { d, fill: "var(--on-hero)" }));
+    }
+    return g;
+  }
+  function sunMoonLine(w) {
+    const box = el("div", "sm"), ymd = ymdOf(new Date());
+    const sn = (w.sun || []).find(x => x.ymd === ymd);
+    if (sn && sn.rise) {
+      const a = el("span"); a.appendChild(glyph("sunrise", "var(--on-hero-2)")); a.appendChild(document.createTextNode("일출 ")); a.appendChild(el("b", null, sn.rise)); box.appendChild(a);
+      const b = el("span"); b.appendChild(document.createTextNode("일몰 ")); b.appendChild(el("b", null, sn.set)); box.appendChild(b);
+    }
+    const age = moonAge(new Date()), m = el("span"); m.appendChild(moonIcon(age)); m.appendChild(document.createTextNode(moonName(age)));
+    m.title = `달 나이 약 ${Math.round(age)}일 (음력 날짜와 하루쯤 다를 수 있어요)`; box.appendChild(m);
+    return box;
+  }
   function checks(w) {
     const out = [];
     if (!w || w.error) return out;
@@ -1109,6 +1160,20 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
 
     const fl = hrs.map(h => h.feels).filter(x => x != null);
     if (fl.length) { const lo = Math.min(...fl), hi = Math.max(...fl); out.push({ ic: "shirt", k: "옷차림", v: clothes(lo, hi), pill: `체감 ${lo}°`, level: lo <= 3 ? "do" : "ok", d: `체감 ${lo}° ~ ${hi}°` }); }
+
+    // 건강 지수 (기상청 생활기상지수 · 네이버 날씨): 자외선, 감기 + 꽃가루(4~6월·8~10월에만 나옴)
+    const life = (w.life || []).filter(x => x && x.name);
+    const uv = life.find(x => /자외선/.test(x.name)), cold = life.find(x => /감기/.test(x.name));
+    const pol = life.filter(x => /꽃가루/.test(x.name)).sort((a, b) => (b.grade || 0) - (a.grade || 0))[0];
+    if (uv && cold) {
+      const ug = uv.grade || 0;
+      out.push({ ic: "sun", k: "자외선", v: uv.label || "–", level: ug >= 3 ? "do" : "ok",
+        d: (uv.figure ? `지수 ${String(uv.figure).replace(/\.0$/, "")} · ` : "") + (ug >= 3 ? "선크림·모자 챙기세요" : ug === 2 ? "오래 있으면 선크림" : "걱정 없어요") });
+      const cg = cold.grade || 0, pg = pol ? (pol.grade || 0) : 0;
+      const polName = pol ? pol.name.replace(/농도위험지수|위험지수|지수/g, "").replace(/\s+/g, " ").trim() : "";
+      out.push({ ic: "health", k: "감기 · 꽃가루", v: `감기 ${cold.label || "–"}`, level: cg >= 3 || pg >= 3 ? "warn" : "ok",
+        d: pol ? `${polName || "꽃가루"} ${pol.label}` : "꽃가루 철 아님" });
+    }
     return out;
   }
 
@@ -1411,8 +1476,11 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   });
 
   // ---------- 미디어 (영화: 개봉중·개봉예정·OTT / 드라마: 순위·신규·OTT) ----------
-  const MVIEWS = { movie: ["now", "soon", "ott"], drama: ["drank", "dnew", "dott"] };
-  const MLABEL = { now: "개봉중", soon: "개봉예정", ott: "OTT", drank: "순위", dnew: "신규", dott: "OTT" };
+  const MVIEWS = { movie: ["now", "soon", "ott", "osoon"], drama: ["drank", "dnew", "dott", "dosoon"] };
+  const MLABEL = { now: "개봉중", soon: "개봉예정", ott: "OTT", drank: "순위", dnew: "신규", dott: "OTT", osoon: "OTT 공개예정", dosoon: "OTT 공개예정" };
+  // OTT 공개예정: 이 서비스들은 따로 고를 수 있게, 나머지(왓챠·애플tv 등)는 '그 밖'
+  const SOON_OTT = ["넷플릭스", "티빙", "쿠팡플레이", "디즈니+", "웨이브"];
+  let mSoonOtt = "all";
   let mCat = "movie", mView = { movie: "now", drama: "drank" }, mOtt = "netflix", lastMd = null;
   try { const v = JSON.parse(localStorage.getItem("briefing-media") || "null"); if (v) { if (MVIEWS[v.cat]) mCat = v.cat; if (MVIEWS.movie.includes(v.movie)) mView.movie = v.movie; if (MVIEWS.drama.includes(v.drama)) mView.drama = v.drama; if (typeof v.ott === "string") mOtt = v.ott; } } catch (e) {}
   const saveM = () => { try { localStorage.setItem("briefing-media", JSON.stringify({ cat: mCat, movie: mView.movie, drama: mView.drama, ott: mOtt })); } catch (e) {} };
@@ -1460,14 +1528,17 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       ["now", "soon"].forEach(v => sub.appendChild(chip("mv-" + v, MLABEL[v], view === v, pick(v))));
       sub.appendChild(el("span", "gsep"));
       sub.appendChild(chip("mv-ott", "OTT", view === "ott", pick("ott")));
+      sub.appendChild(chip("mv-osoon", MLABEL.osoon, view === "osoon", pick("osoon")));
     } else {
       ["drank", "dnew"].forEach(v => sub.appendChild(chip("mv-" + v, MLABEL[v], view === v, pick(v))));
       sub.appendChild(el("span", "gsep"));
       sub.appendChild(chip("mv-dott", "OTT", view === "dott", pick("dott")));
+      sub.appendChild(chip("mv-dosoon", MLABEL.dosoon, view === "dosoon", pick("dosoon")));
     }
-    const isOtt = view === "ott" || view === "dott";
-    const ottBar = $("m-ott"); ottBar.textContent = ""; ottBar.hidden = !isOtt;
-    $("mv-src").textContent = isOtt ? "쿠팡플레이 공식 TOP 20 · 키노라이츠 · 줄을 누르면 네이버 정보로 가요" : "네이버 영화·드라마 검색 · 줄을 누르면 네이버 정보로 가요";
+    const isOtt = view === "ott" || view === "dott", isSoon = view === "osoon" || view === "dosoon";
+    const ottBar = $("m-ott"); ottBar.textContent = ""; ottBar.hidden = !(isOtt || isSoon);
+    $("mv-src").textContent = isSoon ? "다음 검색 'OTT 공개예정' · 줄을 누르면 네이버 정보로 가요"
+      : isOtt ? "쿠팡플레이 공식 TOP 20 · 키노라이츠 · 줄을 누르면 네이버 정보로 가요" : "네이버 영화·드라마 검색 · 줄을 누르면 네이버 정보로 가요";
     const grid = $("mv-grid"); grid.textContent = "";
     const note = $("mv-note"); note.textContent = "";
     if (!md) { grid.appendChild(el("div", "empty", "다음 갱신 때부터 보여요.")); return; }
@@ -1490,6 +1561,23 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         meta: [sp(m.genre), sp(m.runtime), sp((m.cast || "").split(",").slice(0, 2).join(", "))],
         right: [bn(openLabel(m.open) || "미정", "txt")] }))));
       note.textContent = "곧 개봉하는 영화예요. 개봉일이 가까운 순이에요.";
+    } else if (isSoon) {
+      // 앞으로 7일 안에 OTT에 새로 올라오는 작품 (공개일 가까운 순). 영화 / 시리즈(드라마·예능 등)로 나눔
+      const today = todayKey(), until = addD(today, 7), kind = mCat === "movie" ? "movie" : "tv", kname = mCat === "movie" ? "영화" : "시리즈";
+      const all = (md.ottSoon || []).filter(x => x.kind === kind && x.date >= today && x.date <= until);
+      const has = (k) => k === "all" || all.some(x => k === "etc" ? (x.otts || []).some(o => !SOON_OTT.includes(o)) : (x.otts || []).includes(k));
+      const keys = ["all", ...SOON_OTT.filter(has), ...(has("etc") ? ["etc"] : [])];
+      if (!keys.includes(mSoonOtt)) mSoonOtt = "all";
+      keys.forEach(k => ottBar.appendChild(chip("osoon-" + k, k === "all" ? "전체" : k === "etc" ? "그 밖" : k, k === mSoonOtt, () => { mSoonOtt = k; renderMovies(lastMd); })));
+      const list = all.filter(x => mSoonOtt === "all" || (mSoonOtt === "etc" ? (x.otts || []).some(o => !SOON_OTT.includes(o)) : (x.otts || []).includes(mSoonOtt)));
+      note.textContent = `앞으로 7일 안에 OTT에 새로 공개되는 ${kname}${mCat === "movie" ? "" : "(드라마·예능 등)"}예요. 공개일이 가까운 순이에요.`;
+      if (!md.ottSoon) return empty("다음 갱신 때부터 보여요.");
+      if (!list.length) return empty(`앞으로 7일 안에 공개되는 ${kname}가 없어요.`);
+      grid.appendChild(mList(["", "", kname, "공개일"], list.slice(0, 30).map(m => {
+        const n = Math.round((kd(m.date) - kd(today)) / 864e5);
+        return { lead: n === 0 ? "오늘" : "D-" + n, leadCls: "badge", p: m.p, title: m.title, url: m.url,
+          meta: [sp((m.otts || []).join(", "))], right: [bn(mdLabel(m.date), "txt")] };
+      })));
     } else if (isOtt) {
       // OTT별 순위 (영화·드라마 같은 모양). 쿠팡플레이 = 공식 '이번 주 TOP 20', 나머지 = 키노라이츠 인기 순위
       const g = mCat === "movie" ? mv : dr, kind = mCat === "movie" ? "영화" : "드라마";

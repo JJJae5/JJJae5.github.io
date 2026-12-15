@@ -1162,7 +1162,7 @@ def fortune():
 # ---------------- 오늘의 한 문장 (명언) ----------------
 # 네이버 검색 '오늘의 명언' 결과판(명언 정보: 한국어 + 영어 원문 + 말한 사람). 브리핑 한 줄에 맞게 짧은 것만 고르고,
 # 하루 동안은 같은 문장이 보이도록 날짜로 하나를 고름 (하루 네 번 갱신해도 안 바뀜).
-def quote():
+def daily_quote():
     h = get("https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": "오늘의 명언"}))
     i = h.find('class="wise_sy')
     if i < 0:
@@ -1262,7 +1262,7 @@ def main():
     data["gas"] = safe(gas)  # 주유소는 다른 수집이 끝난 뒤 따로 (네이버 검색을 동시에 많이 부르면 목록이 빠짐)
     data["lottery"] = safe(lottery)  # 복권도 네이버 검색이라 따로
     data["fortune"] = safe(fortune)  # 띠별 운세도 네이버 검색 (12번, 하나씩)
-    data["quote"] = safe(quote)  # 오늘의 한 문장 (네이버 검색 '오늘의 명언')
+    data["quote"] = safe(daily_quote)  # 오늘의 한 문장 (네이버 검색 '오늘의 명언')
     old = prev_file("latest.json")
     if old:  # 이번에 실패한 부분(날씨·주식·뉴스)은 지난번 데이터로 채움
         try:
