@@ -705,7 +705,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   let fortunePick = false;
   function fortuneLine(ft, line) {
     if (!ft || ft.error) return;
-    const by = +(LS.get("briefing-birth") || 0);
+    const by = +(LS.get("briefing-birth") || 1990);  // 기본: JJ 90년생 말띠 (바꾸기로 기기마다 변경 가능)
     const parts = [];
     if (fortunePick || !by) {
       const sel = el("select", "fsel"); sel.setAttribute("aria-label", "태어난 해");
