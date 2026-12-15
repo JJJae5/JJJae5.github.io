@@ -169,9 +169,17 @@ def fx(code="FX_USDKRW", name="원/달러 환율"):
         return {"code": code, "name": name, "unit": d.get("fullName") or d.get("name"), "price": d.get("closePrice"),
                 "change": sign * abs(num(d.get("fluctuations")) or 0),
                 "rate": sign * abs(num(d.get("fluctuationsRatio")) or 0), "at": d.get("localTradedAt"),
-                "url": f"https://m.stock.naver.com/marketindex/exchange/{code}"}
+                "url": f"https://m.stock.naver.com/marketindex/exchange/{code}", "spark": fx_spark(code)}
     except Exception as e:
         return {"code": code, "name": name, "error": str(e)[:120]}
+
+
+def fx_spark(code):  # 최근 30일 고시 환율 (오래된 것 → 최신)
+    try:
+        p = get(f"https://api.stock.naver.com/marketindex/exchange/{code}/prices?page=1&pageSize=30", True)
+        return [num(x.get("closePrice")) for x in reversed(p) if num(x.get("closePrice")) is not None]
+    except Exception:
+        return []
 
 
 def stocks():
