@@ -990,6 +990,57 @@ def lot_stores(b):
     return sorted(merged.values(), key=lambda x: (-x["count"], x["name"]))
 
 
+# 복권 당첨금 세금 (소득세법 기준, 2023년부터): 한 장(게임) 당첨금 200만원 이하 비과세,
+# 넘으면 (당첨금 - 구입비 1,000원)에 3억까지 22%(소득세 20% + 지방소득세 2%), 3억 넘는 부분 33%.
+# 연금복권 연금식 당첨금은 매달 받는 금액마다 22%. 세법이 바뀌면 여기만 고치면 됨.
+def lot_after_tax(prize, cost=1000):
+    if prize is None:
+        return None
+    if prize <= 2_000_000:
+        return prize
+    base = max(0, prize - cost)
+    tax = min(base, 3e8) * 0.22 + max(0, base - 3e8) * 0.33
+    return int(prize - int(tax // 10 * 10))
+
+
+def lot_ranks(b):
+    """로또 '등수별 당첨금액' 표에서 1~3등 (1게임 당첨금·당첨 게임 수·세후) + 1등 자동/수동."""
+    out, how = [], None
+    for rk, body in re.findall(r'<th scope="row" rowspan="\d">(\d)등</th>(.*?)(?=<th scope="row"|</tbody>)', b, re.S):
+        cells = dict((text(k), text(v)) for k, v in re.findall(r'<td class="sub_title">(.*?)</td>\s*<td>(.*?)</td>', body, re.S))
+        if rk == "1" and cells.get("자동/수동/당첨여부"):
+            how = cells["자동/수동/당첨여부"]
+        if int(rk) <= 3:
+            each = num((cells.get("1개당 당첨금") or "").replace("원", ""))
+            cnt = num((cells.get("당첨게임 수") or "").replace("개", ""))
+            out.append({"rank": int(rk), "each": each, "count": int(cnt) if cnt is not None else None, "net": lot_after_tax(each)})
+    return out, how
+
+
+PENSION_UNITS = {"억": 100_000_000, "천만": 10_000_000, "백만": 1_000_000, "십만": 100_000, "만": 10_000, "천": 1_000}
+
+
+def pension_amount(t):
+    """'월 700만원 X 20년' → (월 금액, 년수), '1백만원' → (일시금, None)"""
+    t = re.sub(r"\s+", "", t or "")
+    m = re.match(r"(월)?(\d+)(억|천만|백만|십만|만|천)?원(?:[Xx×](\d+)년)?", t)
+    if not m:
+        return None, None
+    v = int(m.group(2)) * PENSION_UNITS.get(m.group(3) or "", 1)
+    return v, (int(m.group(4)) if m.group(4) else None)
+
+
+def pension_ranks(b):
+    out = []
+    for rk, amt, cnt in re.findall(r'<td class="sub_title">(\d)등</td>\s*<td[^>]*>([^<]+)</td>\s*<td[^>]*>\s*([\d,]+)\s*매', b):
+        if int(rk) > 3:
+            continue
+        v, years = pension_amount(amt)
+        net = None if v is None else (int(v * 0.78) if years else lot_after_tax(v, cost=0))
+        out.append({"rank": int(rk), "text": amt.strip(), "each": v, "years": years, "net": net, "count": int(num(cnt))})
+    return out
+
+
 def lotto645():
     b, rnd, date, url = lot_panel("로또 당첨번호", "lotto")
     win = re.findall(r'class="ball[^"]*">(\d+)<', re.search(r'class="winning_number">(.*?)</div>', b, re.S).group(1))
@@ -998,9 +1049,14 @@ def lotto645():
         raise RuntimeError(f"번호 개수 이상: {win} {bon}")
     wt = text((re.search(r'class="win_text">(.*?)</p>', b, re.S) or [None, ""])[1])
     prize = re.search(r"([\d,]+)원", wt); cnt = re.search(r"당첨게임 수\s*([\d,]+)", wt)
-    return {"round": rnd, "date": date, "nums": [int(x) for x in win], "bonus": int(bon[0]),
+    res = {"round": rnd, "date": date, "nums": [int(x) for x in win], "bonus": int(bon[0]),
             "prize": num(prize.group(1)) if prize else None, "winners": int(num(cnt.group(1))) if cnt else None, "url": url,
             "stores": safe_list(lambda: lot_stores(b))}
+    try:
+        res["ranks"], res["how"] = lot_ranks(b)
+    except Exception as e:
+        print("로또 등수별 당첨금 실패:", e)
+    return res
 
 
 def pension720():
@@ -1015,7 +1071,8 @@ def pension720():
     wt = text((re.search(r'class="win_text">(.*?)</p>', b, re.S) or [None, ""])[1])
     return {"round": rnd, "date": date, "group": int(win[0][1]), "nums": "".join(d for _, d in win[1:]),
             "bonus": bonus if re.fullmatch(r"\d{6}", bonus) else None, "prize": re.sub(r"^1등\s*|\s*지급$", "", wt), "url": url,
-            "winners": int(num(w1.group(1))) if w1 else None, "stores": safe_list(lambda: lot_stores(b))}
+            "winners": int(num(w1.group(1))) if w1 else None, "stores": safe_list(lambda: lot_stores(b)),
+            "ranks": safe_list(lambda: pension_ranks(b))}
 
 
 def safe_list(fn):
