@@ -163,6 +163,20 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .fxcard .fx svg { width: 100%; height: 38px; margin-top: 6px; display: block; }
 .fxcard .fx .rg { font-size: 11px; color: var(--faint); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fxcard .fx .c { white-space: nowrap; }
+.fxcard .fxs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 좁은 화면: 세 칸이 비좁으니 한 줄에 하나씩 (왼쪽 값 · 오른쪽 30일 그래프) */
+@media (max-width: 560px) {
+  .fxcard .fxs.three { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .fxcard .fxs.three .fx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "k g" "p g" "c r"; column-gap: 14px; row-gap: 2px; align-items: end; padding: 10px 0; }
+  .fxcard .fxs.three .fx + .fx { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
+  .fxcard .fxs.three .fx:first-child { padding-top: 2px; }
+  .fxcard .fxs.three .fx:last-child { padding-bottom: 0; }
+  .fxcard .fxs.three .fx .k { grid-area: k; }
+  .fxcard .fxs.three .fx .p { grid-area: p; }
+  .fxcard .fxs.three .fx .c { grid-area: c; }
+  .fxcard .fxs.three .fx svg { grid-area: g; margin-top: 0; height: 40px; align-self: end; }
+  .fxcard .fxs.three .fx .rg { grid-area: r; margin-top: 0; }
+}
 .lt .lt-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .lt .lt-r { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; text-decoration: none; color: inherit; }
 .lt .lt-h { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; text-decoration: none; color: inherit; }
@@ -464,7 +478,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
 
       <section class="tabpanel" id="today" role="tabpanel" aria-labelledby="tab-today">
         <div class="info" id="info"></div>
-        <div class="sh" style="margin:0"><span class="src">날씨·출퇴근은 앞으로 24시간 예보 기준 · 환율 그래프는 최근 30일</span><span class="src">네이버 날씨 · 네이버 증권 · 동행복권 (네이버 검색)</span></div>
+        <div class="sh" style="margin:0"><span class="src">날씨·출퇴근은 앞으로 24시간 예보 기준 · 환율·금 그래프는 최근 30일</span><span class="src">네이버 날씨 · 네이버 증권 · 동행복권 (네이버 검색)</span></div>
       </section>
 
       <section class="tabpanel" id="weather" role="tabpanel" aria-labelledby="tab-weather" hidden>
@@ -1021,19 +1035,28 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     box.appendChild(hero);
 
     const fc = el("div", "card fxcard span2");
-    const fch = el("div", "ch"); fch.appendChild(el("span", "k", "환율")); const fat = fxs.find(f => f.at);
-    if (fat) { const pp = kstParts(new Date(fat.at)); fch.appendChild(el("span", "src", `하나은행 고시 · ${+pp.month}/${+pp.day} ${pp.hour}:${pp.minute}`)); }
+    const gold = d.stocks && d.stocks.gold;
+    const fxRow = fxs.slice(0, 2).concat(gold ? [gold] : []);
+    const fch = el("div", "ch"); fch.appendChild(el("span", "k", gold ? "환율 · 금" : "환율"));
+    const fat = fxRow.filter(f => f.at && !f.error).map(f => new Date(f.at)).sort((a, b) => b - a)[0];
+    if (fat) { const pp = kstParts(fat); fch.appendChild(el("span", "src", `하나은행 고시${gold ? " · KRX 금시장" : ""} · ${+pp.month}/${+pp.day} ${pp.hour}:${pp.minute}`)); }
     fc.appendChild(fch);
-    if (!fxs.length) fc.appendChild(el("div", "empty", "환율 정보가 아직 없어요."));
-    const fg = el("div", "fxs"); fc.appendChild(fg);
-    fxs.slice(0, 2).forEach(f => {
+    if (!fxRow.length) fc.appendChild(el("div", "empty", "환율 정보가 아직 없어요."));
+    const fg = el("div", "fxs" + (fxRow.length > 2 ? " three" : "")); fc.appendChild(fg);
+    fxRow.forEach(f => {
+      const isGold = f === gold;
       const a = link(el("a", "fx"), f.url);
-      a.appendChild(el("div", "k", f.code === "FX_JPYKRW" ? "엔화 (100엔)" : "달러 (1달러)"));
+      a.appendChild(el("div", "k", isGold ? "금 (1돈)" : f.code === "FX_JPYKRW" ? "엔화 (100엔)" : "달러 (1달러)"));
       if (f.error) { a.appendChild(el("div", "c flat", "불러오기 실패")); fg.appendChild(a); return; }
-      const p = el("div", "p", f.price || "–"); p.appendChild(el("small", null, "원")); a.appendChild(p);
+      // 금은 네이버가 원/g 로 주니 1돈(3.75g)으로 바꿔 보여줌
+      const DON = 3.75, perG = isGold ? parseFloat(String(f.price || "").replace(/,/g, "")) : NaN;
+      const priceTxt = isGold ? (perG ? Math.round(perG * DON).toLocaleString("ko-KR") : "–") : (f.price || "–");
+      const p = el("div", "p", priceTxt); p.appendChild(el("small", null, "원")); a.appendChild(p);
       const dv = f.rate > 0 ? 1 : f.rate < 0 ? -1 : 0;
-      a.appendChild(el("div", "c " + (dv > 0 ? "up" : dv < 0 ? "down" : "flat"), `${dv > 0 ? "▲" : dv < 0 ? "▼" : "–"} ${Math.abs(f.change || 0).toFixed(2)} (${f.rate > 0 ? "+" : ""}${(f.rate || 0).toFixed(2)}%)`));
-      const sp = (f.spark || []).filter(v => typeof v === "number");
+      const chg = isGold ? Math.round(Math.abs(f.change || 0) * DON).toLocaleString("ko-KR") : Math.abs(f.change || 0).toFixed(2);
+      a.appendChild(el("div", "c " + (dv > 0 ? "up" : dv < 0 ? "down" : "flat"), `${dv > 0 ? "▲" : dv < 0 ? "▼" : "–"} ${chg} (${f.rate > 0 ? "+" : ""}${(f.rate || 0).toFixed(2)}%)`));
+      if (isGold && perG) a.title = `1돈 = 3.75g · 1g ${Math.round(perG).toLocaleString("ko-KR")}원 (KRX 금시장)`;
+      const sp = (f.spark || []).filter(v => typeof v === "number").map(v => isGold ? v * DON : v);
       if (sp.length >= 2) {
         const g = spark(sp, dv); g.setAttribute("aria-label", `최근 ${sp.length}일 그래프`); a.appendChild(g);
         const f0 = (v) => Math.round(v).toLocaleString("ko-KR");

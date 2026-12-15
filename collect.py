@@ -162,21 +162,23 @@ def quote(kind, code):
         return {"code": code, "error": str(e)[:120]}
 
 
-def fx(code="FX_USDKRW", name="원/달러 환율"):
+def fx(code="FX_USDKRW", name="원/달러 환율", category="exchange"):
+    # category: exchange(환율) / metals(금 등). 네이버 증권 시장지표 같은 API를 씀.
     try:
-        d = get(f"https://m.stock.naver.com/front-api/marketIndex/productDetail?category=exchange&reutersCode={code}", True)["result"]
+        d = get(f"https://m.stock.naver.com/front-api/marketIndex/productDetail?category={category}&reutersCode={code}", True)["result"]
         sign = -1 if d.get("fluctuationsType", {}).get("name") == "FALLING" else 1
-        return {"code": code, "name": name, "unit": d.get("fullName") or d.get("name"), "price": d.get("closePrice"),
+        return {"code": code, "name": name, "unit": d.get("unit") if category != "exchange" else (d.get("fullName") or d.get("name")),
+                "price": d.get("closePrice"),
                 "change": sign * abs(num(d.get("fluctuations")) or 0),
                 "rate": sign * abs(num(d.get("fluctuationsRatio")) or 0), "at": d.get("localTradedAt"),
-                "url": f"https://m.stock.naver.com/marketindex/exchange/{code}", "spark": fx_spark(code)}
+                "url": f"https://m.stock.naver.com/marketindex/{category}/{code}", "spark": fx_spark(code, category)}
     except Exception as e:
         return {"code": code, "name": name, "error": str(e)[:120]}
 
 
-def fx_spark(code):  # 최근 30일 고시 환율 (오래된 것 → 최신)
+def fx_spark(code, category="exchange"):  # 최근 30일 종가 (오래된 것 → 최신)
     try:
-        p = get(f"https://api.stock.naver.com/marketindex/exchange/{code}/prices?page=1&pageSize=30", True)
+        p = get(f"https://api.stock.naver.com/marketindex/{category}/{code}/prices?page=1&pageSize=30", True)
         return [num(x.get("closePrice")) for x in reversed(p) if num(x.get("closePrice")) is not None]
     except Exception:
         return []
@@ -193,6 +195,7 @@ def stocks():
         out[mkt]["indices" if typ == "index" else "stocks"].append(q)
     out["fx"] = fx()
     out["fxs"] = [out["fx"], fx("FX_JPYKRW", "원/엔 환율 (100엔)")]
+    out["gold"] = fx("M04020000", "국내 금 (KRX 금시장, 원/g)", "metals")
     return out
 
 
