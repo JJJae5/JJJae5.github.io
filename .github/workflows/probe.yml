@@ -9,7 +9,3 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 probe/kino.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: out
-          path: out
