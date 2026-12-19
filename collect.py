@@ -1339,15 +1339,20 @@ def main():
     data["quote"] = safe(daily_quote)  # 오늘의 한 문장 (네이버 검색 '오늘의 명언')
     data["wxRegions"] = [{"c": r[0], "n": r[1], "g": r[2], "lat": r[3], "lon": r[4]} for r in WX_REGIONS]
     data["wxHome"] = CONFIG["region"]
-    try:  # 위치 바꾸기용 다른 지역 날씨 → weather.json
-        old_wx = (json.loads(prev_file("weather.json")["payload"]) or {}).get("regions") or {}
-    except Exception:
-        old_wx = {}
-    wx = weather_regions(old_wx)
-    wp = json.dumps({"updatedAt": now, "regions": wx}, ensure_ascii=False, separators=(",", ":"))
-    with open(os.path.join(outdir, "weather.json"), "w", encoding="utf-8") as f:
-        json.dump({"payload": wp, "updatedAt": now}, f, ensure_ascii=False)
-    print("weather.json", len(wp.encode()), "bytes")
+    try:  # 위치 바꾸기용 다른 지역 날씨 → weather.json (여기서 무슨 일이 나도 나머지 데이터는 그대로 저장)
+        try:
+            old_wx = (json.loads(prev_file("weather.json")["payload"]) or {}).get("regions") or {}
+        except Exception:
+            old_wx = {}
+        wx = weather_regions(old_wx)
+        wp = json.dumps({"updatedAt": now, "regions": wx}, ensure_ascii=False, separators=(",", ":"))
+        with open(os.path.join(outdir, "weather.json"), "w", encoding="utf-8") as f:
+            json.dump({"payload": wp, "updatedAt": now}, f, ensure_ascii=False)
+        print("weather.json", len(wp.encode()), "bytes")
+    except Exception as e:
+        print("지역 날씨 실패:", e)
+        if prev_file("weather.json"):
+            json.dump(prev_file("weather.json"), open(os.path.join(outdir, "weather.json"), "w", encoding="utf-8"), ensure_ascii=False)
     old = prev_file("latest.json")
     if old:  # 이번에 실패한 부분(날씨·주식·뉴스)은 지난번 데이터로 채움
         try:
