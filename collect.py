@@ -598,13 +598,19 @@ def kino_rank(key):
     if i < 0:
         raise ValueError("키노라이츠 순위 데이터 없음: " + slug)
     obj, _ = json.JSONDecoder().raw_decode(s, i + len('"initialRankings":'))
-    out = []
-    for x in obj["data"]["contentRankingsV2"]:
+    out, rows = [], obj["data"]["contentRankingsV2"]
+    def deref(v):  # 앞 작품과 같은 값은 "$23:2:props:...:contentRankingsV2:6:content:vodOfferItems:0" 같은 참조로 옴 → 그 값을 찾아 씀
+        m = re.search(r"contentRankingsV2:(\d+):content:vodOfferItems:(\d+)$", v) if isinstance(v, str) else None
+        try:
+            return rows[int(m.group(1))]["content"]["vodOfferItems"][int(m.group(2))] if m else v
+        except Exception:
+            return v
+    for x in rows:
         # 작품마다 모양이 조금씩 다를 수 있음 (값 대신 글자가 오는 칸이 있으면 그 칸만 건너뜀)
         if not isinstance(x, dict) or not isinstance(x.get("content"), dict):
             continue
         c = x["content"]
-        offers = [v.get("monetizationType") for v in c.get("vodOfferItems") or [] if isinstance(v, dict) and v.get("providerId") == pid]
+        offers = [v.get("monetizationType") for v in map(deref, c.get("vodOfferItems") or []) if isinstance(v, dict) and v.get("providerId") == pid]
         if not c.get("id") or not c.get("titleKr"):
             continue
         pi = c.get("posterImage")
@@ -645,7 +651,7 @@ def coupang_top():
         imgs = x.get("images") if isinstance(x.get("images"), dict) else {}
         it = {"id": "cp-" + str(x.get("id", ""))[:8], "title": x.get("title") or "", "year": str(x.get("releaseYear") or x.get("release_year") or ""),
               "genres": tags[:3], "img": imgs.get("poster_url") or imgs.get("poster") or "", "sub": True}
-        if not it["title"]:
+        if not it["title"] or "몰아보기" in it["title"]:  # 몰아보기 같은 편집본은 순위에서 뺌
             continue
         if x.get("sub_type") == "MOVIE":
             movies.append(it)
@@ -721,11 +727,19 @@ def media():
             return "data:image/jpeg;base64," + base64.b64encode(b).decode() if len(b) < 12000 else ""
         except Exception:
             return ""
-    def page(q):
-        try:
-            return get("https://search.naver.com/search.naver?where=nexearch&query=" + urllib.parse.quote(q))
-        except Exception:
-            return ""
+    def page(q, mark=None):
+        # 네이버 검색이 가끔(다른 수집과 겹칠 때) 결과판 없는 화면을 줌 → 필요한 상자가 없으면 잠깐 쉬고 다시 (최대 3번)
+        h = ""
+        for i in range(3):
+            try:
+                h = get("https://search.naver.com/search.naver?where=nexearch&query=" + urllib.parse.quote(q))
+            except Exception:
+                h = ""
+            if h and (not mark or mark in h):
+                return h
+            time.sleep(3 * (i + 1))
+        print("네이버 검색 결과판 없음:", q)
+        return h
     def link(q, os_id=None):
         u = "https://search.naver.com/search.naver?where=nexearch&query=" + urllib.parse.quote(q)
         return u + (f"&os={os_id}&pkid=68" if os_id else "")
@@ -787,12 +801,14 @@ def media():
         return out
 
     queries = {"box": "박스오피스", "cur": "현재상영영화", "up": "개봉예정영화", "drank": "드라마 순위", "dsoon": "방영예정 드라마"}
+    marks = {"box": "_panel_popular", "cur": "card_item", "up": "card_item", "drank": "어때요?", "dsoon": "_info_box_57"}
     for key, name, _ in OTT:
         queries["new_" + key] = name + " 신작 드라마"
+        marks["new_" + key] = "어때요?"
     with ThreadPoolExecutor(6) as ex:
         charts = ex.submit(safe, ott_charts)
         soon = ex.submit(safe, ott_soon)
-        pages = dict(zip(queries, ex.map(page, queries.values())))
+        pages = dict(zip(queries, ex.map(lambda k: page(queries[k], marks[k]), queries)))
     charts = charts.result()
     soon = soon.result()
     if not isinstance(soon, list):
@@ -1005,7 +1021,7 @@ def books():
 GAS_BRAND = r"^(SK엔크린|SK에너지|S-OIL|S-Oil|HD현대오일뱅크|현대오일뱅크|GS칼텍스|EX-OIL|NH-OIL|알뜰)\s+"
 
 
-def gas_search(q, tries=3):
+def gas_search(q, tries=4):
     import time
     for i in range(tries):  # 다른 수집과 겹치면 네이버가 주유소 목록 없는 화면을 줄 때가 있어 잠깐 쉬고 다시
         h = get("https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": q}))
@@ -1013,7 +1029,7 @@ def gas_search(q, tries=3):
         if m and "gasOilInfo" in m.group(1):
             break
         print("주유소 검색 다시:", q, len(h), (re.findall(r"<title>(.*?)</title>", h) or [""])[0][:60])
-        time.sleep(4 * (i + 1))
+        time.sleep(5 * (i + 1))
     else:
         return []
     st = json.loads(m.group(1))
@@ -1072,9 +1088,14 @@ def gas():
 # ---------------- 복권 (로또 6/45 · 연금복권720+ 최신 회차) ----------------
 # 네이버 검색 '로또 당첨번호' / '연금복권720 당첨번호' 결과 안의 당첨번호 상자(동행복권 자료)를 읽음. 키 필요 없음.
 # 로또는 토요일 20:35, 연금복권은 목요일 19:05 추첨 → 그날 21:52 갱신부터 새 회차가 보임.
-def lot_panel(q, kind):
-    h = get("https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": q}))
-    i = h.find(f"win_area type_{kind}")
+def lot_panel(q, kind, tries=3):
+    for n in range(tries):  # 네이버가 가끔 당첨번호 상자 없는 화면을 줌 → 잠깐 쉬고 다시
+        h = get("https://search.naver.com/search.naver?" + urllib.parse.urlencode({"query": q}))
+        i = h.find(f"win_area type_{kind}")
+        if i >= 0:
+            break
+        print("복권 검색 다시:", q, len(h))
+        time.sleep(5 * (n + 1))
     if i < 0:
         raise RuntimeError("당첨번호 상자 없음")
     rd = re.search(r">(\d+)회차 \((\d{4})\.(\d{1,2})\.(\d{1,2})\.?\)<", h[:i])
@@ -1408,6 +1429,15 @@ def main():
                     for x in cur["ott"][k]:
                         if x.get("p") and x["p"] in (old_med.get("posters") or {}):
                             med["posters"].setdefault(x["p"], old_med["posters"][x["p"]])
+        # 박스오피스·개봉예정·드라마 순위·신규 중 이번에 비어 있는 목록도 지난번 것으로
+        for cat_key, k in (("movies", "boxoffice"), ("movies", "upcoming"), ("drama", "rank"), ("drama", "new")):
+            ol = (old_med.get(cat_key) or {}).get(k)
+            if not med[cat_key].get(k) and ol:
+                print(cat_key, k, "비어 있음 → 지난 데이터 사용")
+                med[cat_key][k] = ol
+                for x in ol:
+                    if x.get("p") in (old_med.get("posters") or {}):
+                        med["posters"].setdefault(x["p"], old_med["posters"][x["p"]])
         if not med.get("ottSoon") and old_med.get("ottSoon"):  # OTT 공개예정을 못 가져오면 지난번 것 (지난 날짜는 화면에서 걸러짐)
             print("OTT 공개예정 실패 → 지난 데이터 사용")
             med["ottSoon"] = old_med["ottSoon"]

@@ -12,9 +12,8 @@ jobs:
         run: |
           mkdir -p prev
           for f in latest.json catalog.json media.json books.json weather.json; do curl -fsSL --max-time 60 "https://jjjae5.github.io/data/$f" -o "prev/$f" || rm -f "prev/$f"; done
-      - name: fresh
+      - name: collect
         env: {TZ: Asia/Seoul}
-        run: echo skip
-      - name: probe
-        env: {TZ: Asia/Seoul}
+        run: python3 collect.py out watchlist.json prev
+      - name: compare
         run: python3 probe.py
