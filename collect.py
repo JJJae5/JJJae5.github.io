@@ -600,12 +600,16 @@ def kino_rank(key):
     obj, _ = json.JSONDecoder().raw_decode(s, i + len('"initialRankings":'))
     out = []
     for x in obj["data"]["contentRankingsV2"]:
-        c = x.get("content") or {}
-        offers = [v.get("monetizationType") for v in c.get("vodOfferItems") or [] if v.get("providerId") == pid]
+        # 작품마다 모양이 조금씩 다를 수 있음 (값 대신 글자가 오는 칸이 있으면 그 칸만 건너뜀)
+        if not isinstance(x, dict) or not isinstance(x.get("content"), dict):
+            continue
+        c = x["content"]
+        offers = [v.get("monetizationType") for v in c.get("vodOfferItems") or [] if isinstance(v, dict) and v.get("providerId") == pid]
         if not c.get("id") or not c.get("titleKr"):
             continue
+        pi = c.get("posterImage")
         out.append({"id": str(c["id"]), "title": c["titleKr"], "sub": "streaming" in offers or not offers,
-                    "img": ((c.get("posterImage") or {}).get("pathUrl") or ""), "isNew": bool(x.get("isNew"))})
+                    "img": (pi.get("pathUrl") if isinstance(pi, dict) else "") or "", "isNew": bool(x.get("isNew"))})
     return out
 
 
@@ -628,13 +632,19 @@ def kino_kind(cid):
 def coupang_top():
     """쿠팡플레이 공식 '이번 주 TOP 20' (홈페이지에 공개된 목록)"""
     h = get("https://www.coupangplay.com/")
-    m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', h, re.S)
+    m = re.search(r'<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)</script>', h, re.S)  # 속성 순서·추가 속성이 바뀌어도 찾음
+    if not m:
+        raise ValueError("쿠팡플레이 페이지 데이터(__NEXT_DATA__) 없음")
     rail = json.loads(m.group(1))["props"]["pageProps"]["top20Rail"]
     movies, dramas = [], []
     for x in rail.get("data") or []:
-        tags = [t.get("label") or t.get("tag") for t in x.get("tags") or [] if isinstance(t, dict)]
-        it = {"id": "cp-" + str(x.get("id", ""))[:8], "title": x.get("title") or "", "year": str(x.get("releaseYear") or ""),
-              "genres": [t for t in tags if t][:3], "img": (x.get("images") or {}).get("poster_url") or "", "sub": True}
+        if not isinstance(x, dict):
+            continue
+        tags = [(t.get("label") or t.get("tag")) if isinstance(t, dict) else t for t in x.get("tags") or []]
+        tags = [t for t in tags if isinstance(t, str) and t]
+        imgs = x.get("images") if isinstance(x.get("images"), dict) else {}
+        it = {"id": "cp-" + str(x.get("id", ""))[:8], "title": x.get("title") or "", "year": str(x.get("releaseYear") or x.get("release_year") or ""),
+              "genres": tags[:3], "img": imgs.get("poster_url") or imgs.get("poster") or "", "sub": True}
         if not it["title"]:
             continue
         if x.get("sub_type") == "MOVIE":
