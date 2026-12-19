@@ -109,8 +109,16 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .hero .s { font-size: 14px; color: var(--on-hero-2); }
 .hero .s b { color: var(--on-hero); font-weight: 600; }
 .hero { position: relative; }
-.hero .loc { position: absolute; top: 14px; right: 16px; display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--on-hero-2); max-width: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero .loc { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--on-hero-2); max-width: 55%; white-space: nowrap; padding: 3px 8px 3px 7px; border-radius: 99px; background: color-mix(in srgb, var(--on-hero) 12%, transparent); cursor: pointer; }
+.hero .loc:hover { background: color-mix(in srgb, var(--on-hero) 20%, transparent); color: var(--on-hero); }
+.hero .loc:focus-within { outline: 2px solid var(--on-hero); outline-offset: 1px; }
+.hero .loc span { overflow: hidden; text-overflow: ellipsis; }
 .hero .loc svg { width: 13px; height: 13px; grid-row: auto; flex: none; }
+.hero .loc .cv { flex: none; font-size: 10px; opacity: .8; }
+.hero .loc select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; border: 0; }
+.hero .loc.busy { opacity: .7; }
+@media (max-width: 560px) { .hero .loc, .hero .locmsg { position: relative; top: auto; right: auto; grid-column: 1 / -1; justify-self: end; max-width: 100%; margin: -4px -6px 2px 0; } .hero .locmsg { order: 0; margin-top: -2px; } }
+.hero .locmsg { position: absolute; top: 38px; right: 12px; font-size: 11.5px; color: var(--on-hero-2); max-width: 60%; text-align: right; }
 .hero .hci .tag2 { margin-left: auto; font-size: 10.5px; font-weight: 700; color: var(--hero-a); background: var(--on-hero); border-radius: 99px; padding: 0 6px; }
 .hero .hci.warn .tag2, .hero .hci.alert .tag2 { background: #ffb347; color: #3a2400; }
 .hero .hc { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
@@ -762,11 +770,13 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   // ---------- 맨 위 오늘 브리핑 (문장 몇 줄) ----------
   function renderBrief(d) {
     const box = $("brief"); if (!box) return; box.textContent = "";
+    d = view(d);
     const line = (k, parts) => box.appendChild(row(k, parts));
     renderReads(d);
     const w = d.weather || {};
     if (w.now && !w.error) {
       const today = dayWeekly(w, ymdOf(new Date())), parts = [];
+      if (wxAway(d)) parts.push(el("b", null, wxLabel(w, d) + " "));
       parts.push(`지금 ${Math.round(w.now.temp)}° ${w.now.text || ""}` + (today ? `, 오늘 ${today.min}°~${today.max}°예요. ` : "이에요. "));
       const hrs = next24(w.hourly);
       const snowH = hrs.find(h => amount(h.snow) > 0 || /눈/.test(h.text || "")), rainH = hrs.find(h => amount(h.rain) > 0 || (h.rainProb ?? 0) >= 60), f = snowH || rainH;
@@ -1021,8 +1031,85 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     ((md.drama || {}).new || []).forEach(m => { if (m.kind === "soon" && (m.start || "").startsWith(today)) out.push({ kind: "오늘 첫 방송", title: m.title, sub: [m.channel, m.when].filter(Boolean).join(" "), url: m.url }); });
     return out;
   }
+  // ---------- 날씨 위치 (오늘 탭 날씨 카드의 📍 를 눌러 바꿈, 기기별 저장) ----------
+  // 기본 위치(수지구)는 latest.json 의 weather, 다른 곳은 data/weather.json 에서 꺼내 씀
+  const WX = { sel: null, data: null, loading: null, msg: "", busy: false };
+  try { const v = LS.get("briefing-wx"); if (typeof v === "string" && /^\d{8}$/.test(v)) WX.sel = v; } catch (e) {}
+  function wxLoad() {
+    if (!WX.loading) WX.loading = getJSON("weather.json").then(d => { WX.data = (JSON.parse(d.payload) || {}).regions || {}; })
+      .catch(() => { WX.data = null; WX.loading = null; });
+    return WX.loading;
+  }
+  function wxAway(d) { return !!(WX.sel && d && WX.sel !== d.wxHome && (d.wxRegions || []).some(r => r.c === WX.sel)); }
+  function wxOf(d) {  // 지금 보여 줄 날씨: 고른 곳이 있고 그 데이터가 있으면 그것, 아니면 기본 위치
+    if (!d) return null;
+    if (!wxAway(d)) return d.weather;
+    const w = WX.data && WX.data[WX.sel];
+    return w && !w.error && w.now ? w : d.weather;
+  }
+  function view(d) { if (!d || d.__wx) return d; return Object.assign({}, d, { weather: wxOf(d), __wx: true }); }
+  function wxLabel(w, d) {  // "서울 강남구 삼성동" (기본 위치는 예전처럼 "용인시 수지구 풍덕천1동")
+    const r = (d.wxRegions || []).find(x => x.c === w.regionCode);
+    const dong = String(w.region || "").split(/\s+/).pop();
+    return r && w.regionCode !== d.wxHome ? `${r.n} ${dong}` : String(w.region || "").replace(/^경기도\s*/, "");
+  }
+  function rerenderWx() { if (!S.snap) return; renderBrief(S.snap); renderInfo(S.snap); renderWeather(wxOf(S.snap)); }
+  async function setWx(code) {
+    WX.msg = "";
+    WX.sel = code || null; LS.set("briefing-wx", WX.sel);
+    if (wxAway(S.snap) && !WX.data) {
+      WX.busy = true; rerenderWx();
+      await wxLoad(); WX.busy = false;
+      if (!WX.data) WX.msg = "다른 지역 날씨를 불러오지 못했어요. 잠시 후 다시 골라 주세요.";
+    }
+    if (wxAway(S.snap) && WX.data && (!WX.data[WX.sel] || WX.data[WX.sel].error)) WX.msg = "이 지역 날씨는 다음 갱신 때부터 보여요.";
+    rerenderWx();
+  }
+  function wxNear(lat, lon, regs) {  // 가장 가까운 곳 (km)
+    const rad = Math.PI / 180;
+    let best = null;
+    regs.forEach(r => {
+      const dLa = (r.lat - lat) * rad, dLo = (r.lon - lon) * rad;
+      const a = Math.sin(dLa / 2) ** 2 + Math.cos(lat * rad) * Math.cos(r.lat * rad) * Math.sin(dLo / 2) ** 2;
+      const km = 12742 * Math.asin(Math.sqrt(a));
+      if (!best || km < best.km) best = { r, km };
+    });
+    return best;
+  }
+  function wxPicker(w, d) {
+    const regs = d.wxRegions || [];
+    const loc = el("label", "loc" + (WX.busy ? " busy" : "")); loc.title = regs.length ? `${w.region} · 눌러서 위치 바꾸기` : w.region;
+    const pin = svgEl("svg", { viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "aria-hidden": "true" });
+    pin.appendChild(svgEl("path", { d: "M8 14.5s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8z" })); pin.appendChild(svgEl("circle", { cx: 8, cy: 6.5, r: 1.6 }));
+    loc.appendChild(pin); loc.appendChild(el("span", null, WX.busy ? "불러오는 중…" : wxLabel(w, d)));
+    if (!regs.length) return loc;  // 지역 목록이 아직 없으면(다음 갱신 전) 이름만
+    loc.appendChild(el("span", "cv", "▼"));
+    const sel = el("select"); sel.setAttribute("aria-label", "날씨 위치 바꾸기");
+    const opt = (v, t, parent) => { const o = el("option", null, t); o.value = v; (parent || sel).appendChild(o); return o; };
+    const home = regs.find(r => r.c === d.wxHome);
+    opt("home", `기본 위치 · ${home ? home.n : "용인 수지구"}`);
+    if (navigator.geolocation) opt("geo", "📍 지금 있는 곳에서 가까운 곳");
+    const groups = [];
+    regs.forEach(r => { if (r.c === d.wxHome) return; let g = groups.find(x => x.n === r.g); if (!g) { g = { n: r.g, el: el("optgroup") }; g.el.label = r.g; groups.push(g); sel.appendChild(g.el); } opt(r.c, r.n, g.el); });
+    sel.value = wxAway(d) ? WX.sel : "home";
+    sel.addEventListener("change", () => {
+      const v = sel.value;
+      if (v === "home") return setWx(null);
+      if (v !== "geo") return setWx(v);
+      WX.busy = true; WX.msg = ""; rerenderWx();
+      navigator.geolocation.getCurrentPosition(pos => {
+        WX.busy = false;
+        const b = wxNear(pos.coords.latitude, pos.coords.longitude, regs);
+        if (!b) return rerenderWx();
+        setWx(b.r.c === d.wxHome ? null : b.r.c).then(() => { if (b.km > 30) { WX.msg = `가장 가까운 곳이 ${Math.round(b.km)}km 떨어져 있어요.`; rerenderWx(); } });
+      }, () => { WX.busy = false; WX.msg = "위치를 알 수 없어요. 브라우저의 위치 권한을 확인해 주세요."; rerenderWx(); }, { timeout: 10000, maximumAge: 600000 });
+    });
+    loc.appendChild(sel);
+    return loc;
+  }
   function renderInfo(d) {
     if (!d) return;
+    d = view(d);
     const box = $("info"); box.textContent = "";
     const w = d.weather || {};
     const fxs = (d.stocks && (d.stocks.fxs || (d.stocks.fx ? [d.stocks.fx] : []))) || [];
@@ -1032,13 +1119,8 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     if (w.error || !w.now) { hero.appendChild(el("div", null, "날씨 데이터를 가져오지 못했어요.")); }
     else {
       const c = w.now, today = dayWeekly(w, ymdOf(new Date()));
-      if (w.region) {
-        const loc = el("div", "loc"); loc.title = w.region;
-        const pin = svgEl("svg", { viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "aria-hidden": "true" });
-        pin.appendChild(svgEl("path", { d: "M8 14.5s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8z" })); pin.appendChild(svgEl("circle", { cx: 8, cy: 6.5, r: 1.6 }));
-        loc.appendChild(pin); loc.appendChild(el("span", null, w.region.replace(/^경기도\s*/, "")));
-        hero.appendChild(loc);
-      }
+      if (w.region) hero.appendChild(wxPicker(w, d));
+      if (WX.msg) hero.appendChild(el("div", "locmsg", WX.msg));
       hero.appendChild(icon(c.text, true));
       const t = el("div", "t"); t.textContent = c.temp != null ? String(Math.round(c.temp * 10) / 10) : "–"; t.appendChild(el("small", null, "°C")); hero.appendChild(t);
       const s = el("div", "s"); s.appendChild(el("b", null, c.text || "")); s.appendChild(document.createTextNode(` · 체감 ${c.feels ?? "–"}°` + (today ? ` · 최저 ${today.min}° / 최고 ${today.max}°` : ""))); hero.appendChild(s);
@@ -1182,7 +1264,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   function renderWeather(w) {
     const trio = $("wx-trio"); trio.textContent = "";
     if (!w || w.error) { trio.appendChild(el("div", "err", "날씨 데이터를 가져오지 못했어요.")); return; }
-    const src = $("wx-src"); src.textContent = ""; src.appendChild(link(el("a", null, "네이버 날씨에서 자세히 보기 ↗"), w.source));
+    const src = $("wx-src"); src.textContent = ""; if (w.region) src.appendChild(document.createTextNode(w.region + " · ")); src.appendChild(link(el("a", null, "네이버 날씨에서 자세히 보기 ↗"), w.source));
     const todayYmd = ymdOf(new Date()), tmrYmd = ymdOf(new Date(Date.now() + 864e5));
     const c = w.now || {}, a = w.air || {};
     const n24 = next24(w.hourly); const cur = n24.find(h => h.rainProb != null) || {};
@@ -1720,7 +1802,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     renderBrief(d);
     S.snap = d;
     renderInfo(d);
-    renderWeather(d.weather);
+    renderWeather(wxOf(d));
     renderStocks();
     renderNews(d.news);
     renderMovies(S.media || null);
@@ -1755,11 +1837,14 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       try { S.books = d && d.payload ? JSON.parse(d.payload) : null; } catch (e) { S.books = { error: "parse" }; }
       if (S.snap) renderBooks(S.books);
     }).catch(() => { S.books = null; if (S.snap) renderBooks(S.books); });
+    const wxP = WX.sel ? wxLoad() : null;  // 다른 위치를 골라 두었으면 그 날씨도 같이 받아 둠 (최대 4초 기다림)
     try {
       const d = await getJSON("latest.json");
+      if (wxP) await Promise.race([wxP, new Promise(r => setTimeout(r, 4000))]);
       clearTimeout(timer);
       if (!d || !d.payload) { fail("아직 모아 둔 데이터가 없어요."); return; }
       render(JSON.parse(d.payload));
+      if (wxP && !WX.data) wxP.then(() => { if (WX.data) rerenderWx(); });
     } catch (e) { clearTimeout(timer); fail("데이터를 읽지 못했어요: " + (e && e.message || e)); }
   }
   renderDays();
