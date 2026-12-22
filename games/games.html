@@ -1,0 +1,2336 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>오목·체스·장기·지뢰찾기 게임방</title>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}[hidden]{display:none!important}</style>
+<script>
+// 하루 브리핑의 '컨텐츠 > 게임' 탭 안에서 열렸을 때(iframe 이름 briefing-game): 게임 고르는 탭은 숨기고, 화면 밝기 설정과 높이를 바깥 페이지와 맞춤
+if (window.name === "briefing-game" && window.parent !== window) {
+  document.documentElement.classList.add("embed");
+  try { const t = parent.document.documentElement.dataset.theme; if (t) document.documentElement.dataset.theme = t; } catch (_) {}
+  addEventListener("DOMContentLoaded", () => {
+    const app = document.querySelector(".app"), send = () => { const h = app.offsetHeight; if (h) parent.postMessage({ briefingGameHeight: h }, "*"); };
+    new ResizeObserver(send).observe(app); send();
+  });
+}
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%E2%99%94%E2%99%95%E2%99%96%E2%99%97%E2%99%98%E2%99%99%E2%99%9A%E2%99%9B%E2%99%9C%E2%99%9D%E2%99%9E%E2%99%9F&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&text=%E6%BC%A2%E6%A5%9A%E8%BB%8A%E5%8C%85%E9%A6%AC%E8%B1%A1%E5%A3%AB%E5%85%B5%E5%8D%92&display=swap">
+<style>
+/* Layout: difficulty tabs, three-figure status strip + message line, survey board (scrolls sideways only when wider than screen), rules */
+:root {
+  --bg: #e9eef0;
+  --fg: #1d2a30;
+  --muted: #5b6c73;
+  --tile: #7fa08f;
+  --tile-hi: #93b3a2;
+  --tile-edge: #6a8b7a;
+  --tile-open: #f6f8f7;
+  --line: #c9d3d6;
+  --chip: #dbe3e5;
+  --accent: #d9822b;
+  --danger: #c43d3d;
+  --good: #2f8a4c;
+  --n1: #2f6fb3; --n2: #2f8a4c; --n3: #c43d3d; --n4: #4b3a9e;
+  --n5: #8a3b1e; --n6: #13858a; --n7: #333; --n8: #777;
+  --display: "Space Grotesk", "IBM Plex Sans KR", system-ui, sans-serif;
+  --body: "IBM Plex Sans KR", system-ui, -apple-system, sans-serif;
+  --cell: 40px;
+  --gc: 32px;
+  --wood: #e8bf6f;
+  --wood-line: #7a5b2e;
+  --wood-edge: #b27c40;
+  --wood-edge-dark: #8c6233;
+  --wood-shade: rgb(0 0 0 / 0);
+  --grid: rgb(22 12 2 / .82);
+  --gold: #f2c14e;
+  --sb0: radial-gradient(circle at 38% 33%, #4b5056, #0b0c0d 70%, #000); --sb1: var(--sb0); --sb2: var(--sb0);
+  --sw0: radial-gradient(circle at 38% 33%, #fffefb, #ece8de 60%, #c9c1b0); --sw1: var(--sw0); --sw2: var(--sw0); --sw3: var(--sw0); --sw4: var(--sw0); --sw5: var(--sw0);
+  --stone-b: #1b1d1f;
+  --stone-w: #fbfbf8;
+  --mark: #d23c3c;
+  --mine-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath fill-rule='evenodd' d='M12 5.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13zM10 8.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2z'/%3E%3C/svg%3E");
+  --flag-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3v16M4.5 21h10' stroke='black' stroke-width='2.3' stroke-linecap='round'/%3E%3Cpath d='M9 3.2l11 4.6-11 4.6z'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141b1f; --fg: #e3eaec; --muted: #93a3a9;
+  --tile: #4c6b5d; --tile-hi: #5c7d6e; --tile-edge: #3d594c; --tile-open: #1f2a2f; --line: #2c393f; --chip: #222d32;
+  --accent: #f0a24f; --danger: #ef6b6b; --good: #7ed49a;
+  --wood: #c79a5c; --wood-line: #3e2e14; --wood-edge: #8a5f30; --wood-edge-dark: #5e3f1d; --wood-shade: rgb(10 6 0 / .1); --grid: rgb(30 18 4 / .85); --gold: #f5c862; --mark: #ff6b6b;
+    --n1: #7fb2ff; --n2: #7ed49a; --n3: #ff8a8a; --n4: #b7a6ff;
+  --n5: #ffb38a; --n6: #6fd8dc; --n7: #e3eaec; --n8: #a0aeb3;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141b1f; --fg: #e3eaec; --muted: #93a3a9;
+  --tile: #4c6b5d; --tile-hi: #5c7d6e; --tile-edge: #3d594c; --tile-open: #1f2a2f; --line: #2c393f; --chip: #222d32;
+  --accent: #f0a24f; --danger: #ef6b6b; --good: #7ed49a;
+  --wood: #c79a5c; --wood-line: #3e2e14; --wood-edge: #8a5f30; --wood-edge-dark: #5e3f1d; --wood-shade: rgb(10 6 0 / .1); --grid: rgb(30 18 4 / .85); --gold: #f5c862; --mark: #ff6b6b;
+    --n1: #7fb2ff; --n2: #7ed49a; --n3: #ff8a8a; --n4: #b7a6ff;
+  --n5: #ffb38a; --n6: #6fd8dc; --n7: #e3eaec; --n8: #a0aeb3;
+  color-scheme: dark }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px;
+}
+main.view { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.top { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-family: var(--display); font-size: 1.6rem; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin: 4px 0 0; font-size: 0.9rem; }
+.levels { display: flex; gap: 6px; flex-wrap: wrap; }
+.levels button {
+  font: 600 0.85rem var(--body); color: var(--fg); background: var(--chip);
+  border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer;
+}
+.levels button small { font-weight: 400; color: var(--muted); margin-left: 4px; font-family: var(--display); }
+.levels button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.levels button[aria-pressed="true"] small { color: var(--bg); opacity: .7; }
+.status { display: flex; align-items: flex-end; gap: 20px; font-family: var(--display); font-variant-numeric: tabular-nums; }
+.stat { display: flex; flex-direction: column; }
+.stat small { font-family: var(--body); color: var(--muted); font-size: 0.72rem; letter-spacing: 0.06em; }
+.stat b { font-size: 1.3rem; }
+.stat.best b { color: var(--muted); }
+.status .restart { margin-left: auto; }
+#msg, #gmsg { font-weight: 600; min-height: 1.5em; line-height: 1.5; margin: 0; }
+#msg.win { color: var(--good); }
+#msg.lose { color: var(--danger); }
+button.restart {
+  font: 600 0.9rem var(--body); color: var(--bg); background: var(--fg);
+  border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer;
+}
+button:focus-visible, .cell:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.scroller { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 4px; box-sizing: border-box; }
+#board {
+  display: grid; gap: 3px; padding: 6px; background: var(--line); border-radius: 8px;
+  width: max-content;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  transition: box-shadow .3s;
+}
+#board.won { box-shadow: 0 0 0 3px var(--good); }
+#board.lost { animation: shake .35s; }
+@keyframes shake { 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 100% { transform: none; } }
+.cell {
+  width: var(--cell); height: var(--cell);
+  border: 0; border-radius: 4px; padding: 0; margin: 0;
+  background: var(--tile); box-shadow: inset 0 -3px 0 var(--tile-edge);
+  cursor: pointer;
+  font: 700 calc(var(--cell) * 0.5) var(--display);
+  display: grid; place-items: center; color: var(--fg);
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { #board:not(.won):not(.lost) .cell:not(.open):not(.flag):hover { background: var(--tile-hi); } }
+.cell.open { background: var(--tile-open); box-shadow: none; cursor: default; animation: reveal .16s ease-out; }
+.cell.open[data-n] { cursor: pointer; }
+@keyframes reveal { from { transform: scale(.82); opacity: .3; } }
+.cell::after { content: ""; width: 62%; height: 62%; background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; display: none; }
+.cell.flag::after { --icon: var(--flag-svg); display: block; background: var(--accent); }
+.cell.flag { animation: plant .18s ease-out; }
+@keyframes plant { from { transform: translateY(-3px); } }
+.cell.mine::after, .cell.wrong::after { --icon: var(--mine-svg); display: block; background: var(--fg); }
+.cell.mine { background: var(--tile-open); box-shadow: none; }
+.cell.boom { background: var(--danger); }
+.cell.boom::after { background: var(--bg); }
+.cell.wrong { background: var(--tile-open); box-shadow: none; position: relative; }
+.cell.wrong::after { opacity: .35; }
+.cell.wrong::before { content: ""; position: absolute; inset: 20%; background:
+  linear-gradient(45deg, transparent 45%, var(--danger) 45% 55%, transparent 55%),
+  linear-gradient(-45deg, transparent 45%, var(--danger) 45% 55%, transparent 55%); }
+.cell[data-n="1"] { color: var(--n1); } .cell[data-n="2"] { color: var(--n2); }
+.cell[data-n="3"] { color: var(--n3); } .cell[data-n="4"] { color: var(--n4); }
+.cell[data-n="5"] { color: var(--n5); } .cell[data-n="6"] { color: var(--n6); }
+.cell[data-n="7"] { color: var(--n7); } .cell[data-n="8"] { color: var(--n8); }
+.rules { color: var(--muted); font-size: 0.85rem; line-height: 1.6; margin: 0; padding-left: 1.1em; width: 100%; max-width: 560px; box-sizing: border-box; }
+/* top tabs */
+.app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--chip); border-radius: 10px; }
+.tabs a { font: 600 0.95rem var(--body); color: var(--muted); text-decoration: none; padding: 8px 18px; border-radius: 7px; }
+.tabs a[aria-current="page"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+.tabs a:focus-visible { outline: 3px solid var(--accent); }
+main.view { width: 100%; }
+main.view[hidden] { display: none; }
+/* gomoku: board column (title, turn bar, board, rules) + settings panel; panel moves beside the board on wide screens */
+.gomoku { display: grid; gap: 28px; justify-content: center; align-items: start; width: 100%; }
+.gmain { display: grid; gap: 14px; width: fit-content; max-width: 100%; min-width: 0; margin: 0 auto; }
+.gmain .sub { max-width: 60ch; }
+.gbar { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: var(--chip); border-radius: 10px;
+  font-variant-numeric: tabular-nums; }
+.gturn { font-weight: 600; white-space: nowrap; display: flex; align-items: center; }
+.gclock { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gclock[hidden] { display: none; }
+.gclock-track { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.gclock-fill { height: 100%; width: 100%; background: var(--fg); transform-origin: left; }
+.gclock.low .gclock-fill { background: var(--danger); }
+.gclock-txt { font: 700 1rem var(--display); min-width: 3.2ch; text-align: right; }
+.gclock.low .gclock-txt { color: var(--danger); }
+.gspacer { flex: 1; }
+.gcount { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.gcount b { font-family: var(--display); color: var(--fg); }
+#gmsg.win { color: var(--good); } #gmsg.lose { color: var(--danger); }
+.gmain .rules { max-width: none; }
+.ghead { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.gsetbtn { display: inline-flex; align-items: center; gap: 8px; font: 600 .85rem var(--body); color: var(--fg); background: var(--chip);
+  border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; max-width: 100%; }
+.gsetbtn .gsetsum { color: var(--muted); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.gsetbtn .chev { font-size: .75rem; color: var(--muted); transition: transform .15s; }
+.gsetbtn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.gpanel { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 20px; padding: 16px; background: var(--chip); border-radius: 12px; }
+.gpanel[hidden] { display: none; }
+.gpanel .seg { background: var(--bg); }
+.gpanel .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); box-shadow: none; }
+.gpanel .wide { grid-column: 1 / -1; }
+.gbar .ghost, .gbar .restart { padding: 7px 12px; font-size: .85rem; white-space: nowrap; }
+.gbar .ghost { background: var(--bg); }
+.gpanel h2 { font: 600 .75rem var(--body); letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+.seg { display: flex; gap: 3px; padding: 3px; background: var(--chip); border-radius: 9px; }
+.seg button { flex: 1; min-width: 0; font: 600 .85rem var(--body); color: var(--muted); background: transparent; border: 0; border-radius: 6px; padding: 7px 4px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+.seg.lv button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; }
+.seg.lv button b { font: 700 1rem var(--display); }
+.seg.lv button span { font-size: .7rem; font-weight: 400; }
+.hint { color: var(--muted); font-size: .8rem; margin: 6px 0 0; }
+.gpanel section[hidden] { display: none; }
+.gstats { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.gstats th { text-align: left; font-weight: 400; color: var(--muted); font-size: .75rem; padding: 0 6px 6px; }
+.gstats td { padding: 6px; border-top: 1px solid var(--line); }
+.gstats th:not(:first-child), .gstats td:not(:first-child) { text-align: right; }
+.gstats tr.cur td { font-weight: 600; }
+.gstats tr.cur td:first-child::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 2px; }
+.rate { font-family: var(--display); font-weight: 700; }
+.linkbtn { background: none; border: 0; padding: 4px 0; margin-top: 6px; font: .8rem var(--body); color: var(--muted); text-decoration: underline; cursor: pointer; }
+.linkbtn.armed { color: var(--danger); }
+/* Board: straight-grain (masame) kaya block. Top face and front end-grain are textures drawn in script; lines are thin black lacquer. */
+#gboard { position: relative; display: grid; grid-template-columns: repeat(15, var(--gc));
+  padding: calc(var(--gc) * 0.35); border-radius: 3px; width: max-content;
+  background: linear-gradient(var(--wood-shade), var(--wood-shade)), var(--wood-tex, none) center / cover, var(--wood);
+  box-shadow: inset 0 1px 0 rgb(255 248 225 / .7), inset 0 0 0 1px rgb(110 70 20 / .35), inset 0 -1px 0 rgb(90 55 15 / .4);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+/* Front face of the block, so the board reads as a thick goban */
+#gboard::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: calc(var(--gc) * 0.62);
+  background: linear-gradient(rgb(255 240 210 / .35), transparent 12%, transparent 70%, rgb(40 20 0 / .35)), var(--edge-tex, none) center / cover, var(--wood-edge);
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 2px 0 rgb(40 22 5 / .55), 0 calc(var(--gc) * .45) calc(var(--gc) * .7) calc(var(--gc) * -.1) rgb(20 10 0 / .55), 0 calc(var(--gc) * .15) calc(var(--gc) * .25) rgb(20 10 0 / .3);
+  pointer-events: none; }
+/* Lacquer sheen across the top face */
+#gboard::before { content: ""; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 0;
+  background: linear-gradient(125deg, rgb(255 255 255 / .16) 0%, rgb(255 255 255 / 0) 35%, rgb(255 255 255 / 0) 70%, rgb(255 250 230 / .08) 100%); }
+.gmain .scroller { padding: 6px 6px calc(var(--gc) * 0.62 + 30px); }
+#gboard .lines { position: absolute; left: calc(var(--gc) * 0.85); top: calc(var(--gc) * 0.85); width: calc(var(--gc) * 14); height: calc(var(--gc) * 14);
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / var(--gc) var(--gc),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / var(--gc) var(--gc);
+  outline: 1.5px solid var(--grid); box-sizing: border-box; z-index: 0;
+  border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); pointer-events: none; }
+.pt { position: relative; z-index: 1; width: var(--gc); height: var(--gc); border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; }
+.pt.star::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--gc) * .17); height: calc(var(--gc) * .17); transform: translate(-50%, -50%); border-radius: 50%; background: var(--grid); }
+.pt::after { content: ""; position: absolute; inset: 3%; border-radius: 50%; display: none; z-index: 1;
+  background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+.pt.b::after, .pt.w::after { display: block; animation: drop .2s cubic-bezier(.2,.8,.3,1.15); }
+/* Stones: images drawn in script (slate black, clamshell white with its own stripes per stone); gradients are the fallback */
+.pt.b::after { background-image: var(--sb0); box-shadow: calc(var(--gc) * .05) calc(var(--gc) * .09) calc(var(--gc) * .12) rgb(25 12 0 / .55), 0 1px 1px rgb(0 0 0 / .5); }
+.pt.w::after { background-image: var(--sw0); box-shadow: calc(var(--gc) * .05) calc(var(--gc) * .09) calc(var(--gc) * .12) rgb(25 12 0 / .42), 0 1px 1px rgb(0 0 0 / .35); }
+.pt.b[data-v="1"]::after, .pt.b[data-v="4"]::after { background-image: var(--sb1); }
+.pt.b[data-v="2"]::after, .pt.b[data-v="5"]::after { background-image: var(--sb2); }
+.pt.w[data-v="1"]::after { background-image: var(--sw1); } .pt.w[data-v="2"]::after { background-image: var(--sw2); }
+.pt.w[data-v="3"]::after { background-image: var(--sw3); } .pt.w[data-v="4"]::after { background-image: var(--sw4); }
+.pt.w[data-v="5"]::after { background-image: var(--sw5); }
+.stone-b { background: var(--sb0) center / 100% no-repeat; } .stone-w { background: var(--sw0) center / 100% no-repeat; }
+.pt.b, .pt.w { cursor: default; }
+@media (hover: hover) {
+  #gboard:not(.over):not(.wait) .pt:not(.b):not(.w):not(.ban):hover::after { display: block; background-image: var(--sb0); opacity: .45; box-shadow: none; }
+  #gboard.white-turn:not(.over):not(.wait) .pt:not(.b):not(.w):not(.ban):hover::after { background-image: var(--sw0); opacity: .75; } }
+.pt.last::before { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--mark); z-index: 2;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / .35); }
+.pt.w.last::before { box-shadow: 0 0 0 1.5px rgb(0 0 0 / .12); }
+.pt.win::after { box-shadow: 0 0 0 2.5px var(--gold), 0 0 14px 3px var(--gold), calc(var(--gc) * .05) calc(var(--gc) * .09) calc(var(--gc) * .12) rgb(25 12 0 / .5); }
+.pt.ban { cursor: not-allowed; }
+.pt.ban::before { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; width: auto; height: auto; margin: 0; border-radius: 0;
+  background: none; color: var(--mark); font: 700 calc(var(--gc) * .5) var(--display); opacity: .8; }
+.pt.denied::before { animation: deny .35s; }
+@keyframes deny { 30% { transform: scale(1.5); } }
+.pt:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 50%; }
+@keyframes drop { from { transform: scale(1.18) translateY(-3px); opacity: .5; box-shadow: 4px 10px 12px rgb(0 0 0 / .15); } }
+.turn-dot { display: inline-block; width: 1em; height: 1em; border-radius: 50%; margin-right: 8px; box-shadow: inset 0 0 0 1px var(--muted); }
+.turn-dot.b, .turn-dot.w { box-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+button.ghost { font: 600 0.9rem var(--body); color: var(--fg); background: var(--chip); border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+button.ghost:disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .pt.b::after, .pt.w::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cell, .cell.open, .cell.flag, #board.lost { animation: none; } }
+/* chess: walnut frame with coordinates, maple/walnut inlaid squares, thick front edge like the goban */
+#cmsg { font-weight: 600; min-height: 1.5em; line-height: 1.5; margin: 0; }
+#cmsg.win { color: var(--good); } #cmsg.lose { color: var(--danger); }
+.cscroller { padding: 6px 6px calc(var(--cc) * 0.36 + 30px) !important; }
+.cframe { position: relative; display: grid; width: max-content;
+  grid-template-columns: calc(var(--cc) * .42) calc(var(--cc) * 8) calc(var(--cc) * .42);
+  grid-template-rows: calc(var(--cc) * .42) calc(var(--cc) * 8) calc(var(--cc) * .42);
+  background: linear-gradient(var(--wood-shade), var(--wood-shade)), var(--walnut-tex, none) center / cover, #5a3a22;
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgb(255 230 190 / .35), inset 0 0 0 1px rgb(20 10 0 / .5);
+  user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.cframe::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: calc(var(--cc) * .36);
+  background: linear-gradient(rgb(255 220 170 / .25), transparent 15%, transparent 65%, rgb(10 5 0 / .4)), var(--walnut-edge, none) center / cover, #4a2e1a;
+  border-radius: 0 0 5px 5px;
+  box-shadow: 0 2px 0 rgb(15 8 0 / .6), 0 calc(var(--cc) * .3) calc(var(--cc) * .5) calc(var(--cc) * -.06) rgb(15 8 0 / .55);
+  pointer-events: none; }
+.cfiles, .cranks { display: grid; color: #e9cf9c; font: 600 calc(var(--cc) * .2) var(--display); opacity: .85; }
+.cfiles { grid-template-columns: repeat(8, var(--cc)); grid-column: 2; align-items: center; justify-items: center; }
+.cfiles.top { grid-row: 1; gap: 0; max-width: none; }  /* .top 의 간격이 섞여 글자가 칸과 어긋나던 것 */ .cfiles.bottom { grid-row: 3; }
+.cranks { grid-template-rows: repeat(8, var(--cc)); grid-row: 2; align-items: center; justify-items: center; }
+.cranks.left { grid-column: 1; } .cranks.right { grid-column: 3; }
+#cboard { grid-row: 2; grid-column: 2; display: grid; grid-template-columns: repeat(8, var(--cc)); grid-template-rows: repeat(8, var(--cc));
+  box-shadow: 0 0 0 2px rgb(25 12 2 / .8), 0 0 0 3px rgb(233 207 156 / .35); }
+.sq { position: relative; width: var(--cc); height: var(--cc); border: 0; padding: 0; margin: 0; cursor: pointer;
+  display: grid; place-items: center; -webkit-tap-highlight-color: transparent; background-size: 400% 400%; }
+.sq.l { background-color: #ecd3a5; background-image: var(--maple-tex, none); }
+.sq.d { background-color: #8a5a35; background-image: var(--walnut-sq, none); }
+.sq::before { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.sq.last::before { background: rgb(240 200 80 / .38); }
+.sq.sel::before { background: rgb(240 200 80 / .55); box-shadow: inset 0 0 0 3px rgb(255 225 120 / .9); }
+.sq.check::before { background: radial-gradient(circle, rgb(230 40 30 / .85) 0, rgb(230 40 30 / .45) 45%, transparent 72%); }
+.sq.mv::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgb(30 20 5 / .32); pointer-events: none; z-index: 2; }
+.sq.cap::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--cc) * .07) rgb(30 20 5 / .35); pointer-events: none; z-index: 2; }
+.pc { position: relative; z-index: 1; font-family: "Noto Sans Symbols 2", "Segoe UI Symbol", "DejaVu Sans", "Apple Symbols", serif;
+  font-size: calc(var(--cc) * .8); line-height: 1; transform: translateY(-2%); pointer-events: none; }
+.pc.w { color: #fbf6ea; -webkit-text-stroke: calc(var(--cc) * .022) #3b2a17;
+  text-shadow: 0 calc(var(--cc) * .04) calc(var(--cc) * .06) rgb(20 10 0 / .55), 0 0 1px #3b2a17; }
+.pc.b { color: #1b1916; -webkit-text-stroke: calc(var(--cc) * .012) #000;
+  text-shadow: 0 1px 0 rgb(255 255 255 / .18), 0 calc(var(--cc) * .04) calc(var(--cc) * .06) rgb(10 5 0 / .6); }
+.sq.drop .pc { animation: cdrop .18s cubic-bezier(.2,.8,.3,1.15); }
+@keyframes cdrop { from { transform: translateY(-10%) scale(1.08); } }
+.sq:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+#cboard.wait .sq, #cboard.over .sq { cursor: default; }
+.cpromo { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; z-index: 5;
+  background: rgb(15 8 0 / .55); border-radius: 4px; }
+.cpromo[hidden] { display: none; }
+.cpromo p { margin: 0; color: #fbf6ea; font-weight: 600; }
+.cpromo-row { display: flex; gap: 8px; }
+.cpromo-row button { width: calc(var(--cc) * 1.2); height: calc(var(--cc) * 1.2); border: 0; border-radius: 10px; cursor: pointer;
+  background: #ecd3a5; box-shadow: 0 3px 0 #8a5a35, 0 6px 14px rgb(0 0 0 / .4); display: grid; place-items: center; }
+.cpromo-row button:hover { background: #f5e2bd; }
+@media (prefers-reduced-motion: reduce) { .sq.drop .pc { animation: none; } }
+/* janggi: kaya board with palace diagonals drawn in SVG, octagonal wooden pieces sized by rank */
+#jmsg { font-weight: 600; min-height: 1.5em; line-height: 1.5; margin: 0; }
+#jmsg.win { color: var(--good); } #jmsg.lose { color: var(--danger); }
+.jscroller { padding: 6px 6px calc(var(--jc) * .5 + 30px) !important; }
+.jframe { position: relative; width: max-content; margin: 0 auto; padding: calc(var(--jc) * .3);
+  background: linear-gradient(var(--wood-shade), var(--wood-shade)), var(--wood-tex, none) center / cover, var(--wood);
+  border-radius: 3px; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  box-shadow: inset 0 1px 0 rgb(255 248 225 / .7), inset 0 0 0 1px rgb(110 70 20 / .35), inset 0 -1px 0 rgb(90 55 15 / .4); }
+.jframe::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: calc(var(--jc) * .5);
+  background: linear-gradient(rgb(255 240 210 / .35), transparent 12%, transparent 70%, rgb(40 20 0 / .35)), var(--edge-tex, none) center / cover, var(--wood-edge);
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 2px 0 rgb(40 22 5 / .55), 0 calc(var(--jc) * .35) calc(var(--jc) * .6) calc(var(--jc) * -.08) rgb(20 10 0 / .55);
+  pointer-events: none; }
+.jlines { position: absolute; left: calc(var(--jc) * .3); top: calc(var(--jc) * .3); width: calc(var(--jc) * 9); height: calc(var(--jc) * 10); pointer-events: none; }
+.jlines path { stroke: var(--grid); fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.jlines path.edge { stroke-width: 2.2; }
+#jboard { position: relative; display: grid; grid-template-columns: repeat(9, var(--jc)); grid-template-rows: repeat(10, var(--jc)); }
+.jpt { position: relative; width: var(--jc); height: var(--jc); border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer;
+  display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.jpt::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; pointer-events: none; }
+.jpt.last::before { background: rgb(240 190 60 / .45); }
+.jpt.from::before { background: rgb(240 190 60 / .25); box-shadow: inset 0 0 0 2px rgb(200 140 30 / .5); }
+.jpt.mv::after { content: ""; position: absolute; left: 50%; top: 50%; width: 26%; height: 26%; transform: translate(-50%, -50%); border-radius: 50%;
+  background: rgb(30 90 200 / .55); box-shadow: 0 0 0 2px rgb(255 255 255 / .5); pointer-events: none; z-index: 3; }
+.jpt.cap::after { content: ""; position: absolute; inset: 2%; border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--jc) * .07) rgb(30 90 200 / .6); pointer-events: none; z-index: 3; }
+.jp { --s: .78; position: relative; z-index: 1; width: calc(var(--jc) * var(--s)); height: calc(var(--jc) * var(--s)); pointer-events: none;
+  filter: drop-shadow(calc(var(--jc) * .03) calc(var(--jc) * .06) calc(var(--jc) * .05) rgb(30 15 0 / .55)); }
+.jp.k { --s: .96; } .jp.a, .jp.p { --s: .62; }
+.jp i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; background: var(--ink);
+  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%); }
+.jp i::before { content: ""; position: absolute; inset: 7%; background: linear-gradient(160deg, #fbefd2, #ecd29e 55%, #d9b779);
+  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%); }
+.jp b { position: relative; color: var(--ink); font: 700 calc(var(--jc) * var(--s) * .6) / 1 "Noto Serif KR", "Nanum Myeongjo", "Batang", "Songti SC", serif; }
+.jp.cho { --ink: #17663c; } .jp.han { --ink: #bd2129; }
+.jpt.sel .jp { filter: drop-shadow(0 0 calc(var(--jc) * .08) rgb(255 205 60)) drop-shadow(0 0 2px rgb(255 205 60)); transform: translateY(-4%) scale(1.06); }
+.jpt.check .jp { filter: drop-shadow(0 0 calc(var(--jc) * .1) rgb(235 40 30)) drop-shadow(0 0 3px rgb(235 40 30)); }
+.jpt.drop .jp { animation: jdrop .18s cubic-bezier(.2,.8,.3,1.15); }
+@keyframes jdrop { from { transform: translateY(-8%) scale(1.08); } }
+.jpt:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 50%; }
+#jboard.wait .jpt, #jboard.over .jpt { cursor: default; }
+.turn-dot.cho { background: #17663c; } .turn-dot.han { background: #bd2129; }
+@media (prefers-reduced-motion: reduce) { .jpt.drop .jp { animation: none; } }
+/* 하루 브리핑 안에 들어갔을 때 */
+.embed { padding: 0; overflow: hidden; }
+.embed body { padding: 0; }
+.embed .tabs, .embed h1, .embed .sub { display: none; }  /* 게임 이름은 바깥 페이지에 있음 */
+.embed .view > .top { gap: 10px; }
+.embed .gmain { gap: 8px; }
+.embed .app { padding-block: 4px 20px; }
+.embed:root { --bg: #eef1f4; }
+@media (prefers-color-scheme: dark) { .embed:root:not([data-theme="light"]) { --bg: #0e1318; } }
+.embed:root[data-theme="dark"] { --bg: #0e1318; }
+</style></head><body>
+
+<div class="app">
+<nav class="tabs" aria-label="게임 선택">
+  <a href="#gomoku" data-view="gomoku">오목</a>
+  <a href="#chess" data-view="chess">체스</a>
+  <a href="#janggi" data-view="janggi">장기</a>
+  <a href="#minesweeper" data-view="minesweeper">지뢰찾기</a>
+</nav>
+<main class="view" id="view-minesweeper" hidden>
+  <div class="top">
+    <header>
+      <h1>지뢰밭 탐사</h1>
+      <p class="sub" id="sub">9 × 9 들판에 지뢰 10개가 묻혀 있어요.</p>
+    </header>
+
+    <div class="levels" role="group" aria-label="난이도">
+      <button type="button" data-level="easy" aria-pressed="true">초급<small>9×9 · 10</small></button>
+      <button type="button" data-level="mid" aria-pressed="false">중급<small>16×16 · 40</small></button>
+      <button type="button" data-level="hard" aria-pressed="false">고급<small>30×16 · 99</small></button>
+    </div>
+
+    <div class="status">
+      <div class="stat"><small>남은 지뢰</small><b id="left">10</b></div>
+      <div class="stat"><small>시간</small><b id="time">0.0</b></div>
+      <div class="stat best"><small>최고 기록</small><b id="best">-</b></div>
+      <button class="restart" id="restart" type="button">새 판</button>
+    </div>
+    <p id="msg" aria-live="polite">아무 칸이나 눌러 탐사를 시작하세요.</p>
+  </div>
+
+  <div class="scroller"><div id="board" role="grid" aria-label="지뢰밭"></div></div>
+
+  <ul class="rules">
+    <li>칸을 누르면 열려요. 숫자는 주변 8칸에 있는 지뢰 수예요.</li>
+    <li>깃발은 PC에서는 오른쪽 클릭, 휴대폰에서는 칸을 길게 누르면 꽂혀요.</li>
+    <li>숫자만큼 주변에 깃발을 꽂았다면, 그 숫자를 눌러 나머지 칸을 한 번에 열 수 있어요.</li>
+    <li>타이머는 첫 칸을 여는 순간 시작해요. 첫 클릭은 항상 안전해요.</li>
+  </ul>
+</main>
+
+<main class="view" id="view-gomoku">
+ <div class="gomoku">
+  <div class="gmain">
+    <header class="ghead">
+      <div>
+        <h1>오목</h1>
+        <p class="sub">가로, 세로, 대각선으로 다섯 알을 먼저 잇는 쪽이 이겨요.</p>
+      </div>
+      <button type="button" class="gsetbtn" id="gsetbtn" aria-expanded="false" aria-controls="gpanel">
+        <span class="gsetlabel">설정</span><span class="gsetsum" id="gsetsum">중급 · 일반 룰</span><span class="chev" aria-hidden="true">▾</span>
+      </button>
+    </header>
+
+    <div class="gpanel" id="gpanel" hidden>
+      <section>
+        <h2>대전 방식</h2>
+        <div class="seg" role="group" aria-label="대전 방식">
+          <button type="button" data-mode="ai" aria-pressed="true">컴퓨터와 (내가 흑)</button>
+          <button type="button" data-mode="pvp" aria-pressed="false">둘이서</button>
+        </div>
+      </section>
+      <section id="glevelsec">
+        <h2>컴퓨터 난이도</h2>
+        <div class="seg lv" role="group" aria-label="컴퓨터 난이도">
+          <button type="button" data-ai="1" aria-pressed="false"><b>1</b><span>입문</span></button>
+          <button type="button" data-ai="2" aria-pressed="false"><b>2</b><span>초급</span></button>
+          <button type="button" data-ai="3" aria-pressed="true"><b>3</b><span>중급</span></button>
+          <button type="button" data-ai="4" aria-pressed="false"><b>4</b><span>고급</span></button>
+          <button type="button" data-ai="5" aria-pressed="false"><b>5</b><span>고수</span></button>
+        </div>
+        <p class="hint" id="glevelhint"></p>
+      </section>
+      <section>
+        <h2>룰</h2>
+        <div class="seg" role="group" aria-label="룰">
+          <button type="button" data-rule="free" aria-pressed="false">자유</button>
+          <button type="button" data-rule="normal" aria-pressed="true">일반</button>
+          <button type="button" data-rule="renju" aria-pressed="false">렌주</button>
+        </div>
+        <p class="hint" id="grulehint"></p>
+      </section>
+      <section>
+        <h2>한 수 시간 제한</h2>
+        <div class="seg" role="group" aria-label="한 수 시간 제한">
+          <button type="button" data-limit="0" aria-pressed="true">없음</button>
+          <button type="button" data-limit="10" aria-pressed="false">10초</button>
+          <button type="button" data-limit="20" aria-pressed="false">20초</button>
+          <button type="button" data-limit="30" aria-pressed="false">30초</button>
+          <button type="button" data-limit="60" aria-pressed="false">60초</button>
+        </div>
+      </section>
+      <section id="gstatsec" class="wide">
+        <h2 id="gstatstitle">난이도별 전적</h2>
+        <table class="gstats">
+          <thead><tr><th>난이도</th><th>승</th><th>패</th><th>승률</th></tr></thead>
+          <tbody id="gstatsbody"></tbody>
+        </table>
+        <button type="button" class="linkbtn" id="gclear">전적 지우기</button>
+      </section>
+    </div>
+
+    <p id="gmsg" aria-live="polite">내가 흑이에요. 원하는 자리를 누르세요.</p>
+    <div class="gbar">
+      <div class="gturn" id="gturn"><span class="turn-dot b stone-b"></span>흑 차례</div>
+      <span class="gcount"><b id="gcount">0</b>수</span>
+      <div class="gclock" id="gclock" hidden>
+        <div class="gclock-track"><div class="gclock-fill" id="gclockfill"></div></div>
+        <span class="gclock-txt" id="gclocktxt">20</span>
+      </div>
+      <div class="gspacer" id="gspacer"></div>
+      <button class="ghost" id="gundo" type="button" disabled>무르기</button>
+      <button class="restart" id="grestart" type="button">새 판</button>
+    </div>
+    <div class="scroller"><div id="gboard" role="grid" aria-label="오목판"><div class="lines"></div></div></div>
+    <ul class="rules">
+      <li>다섯 알을 한 줄로 이으면 승리예요. 룰 때문에 둘 수 없는 자리에는 ✕가 표시돼요.</li>
+      <li>시간 제한을 켜면 한 수마다 정해진 시간 안에 둬야 해요. 시간이 다 되면 그 쪽이 져요.</li>
+      <li>컴퓨터와 끝까지 둔 판만 전적에 기록돼요. 결과가 나온 판은 무를 수 없어요.</li>
+    </ul>
+  </div>
+ </div>
+</main>
+<main class="view" id="view-janggi" hidden>
+ <div class="gomoku">
+  <div class="gmain">
+    <header class="ghead">
+      <div>
+        <h1>장기</h1>
+        <p class="sub">상대 궁을 외통으로 몰면 이겨요. 초가 먼저 둬요.</p>
+      </div>
+      <button type="button" class="gsetbtn" id="jsetbtn" aria-expanded="false" aria-controls="jpanel">
+        <span class="gsetlabel">설정</span><span class="gsetsum" id="jsetsum">중급 컴퓨터</span><span class="chev" aria-hidden="true">▾</span>
+      </button>
+    </header>
+
+    <div class="gpanel" id="jpanel" hidden>
+      <section>
+        <h2>대전 방식</h2>
+        <div class="seg" role="group" aria-label="대전 방식">
+          <button type="button" data-jmode="ai" aria-pressed="true">컴퓨터와</button>
+          <button type="button" data-jmode="pvp" aria-pressed="false">둘이서</button>
+        </div>
+      </section>
+      <section id="jsidesec">
+        <h2>내 진영</h2>
+        <div class="seg" role="group" aria-label="내 진영">
+          <button type="button" data-jside="1" aria-pressed="true">초 (먼저 둠)</button>
+          <button type="button" data-jside="2" aria-pressed="false">한</button>
+        </div>
+      </section>
+      <section id="jlevelsec">
+        <h2>컴퓨터 난이도</h2>
+        <div class="seg lv" role="group" aria-label="컴퓨터 난이도">
+          <button type="button" data-jlevel="1" aria-pressed="false"><b>1</b><span>입문</span></button>
+          <button type="button" data-jlevel="2" aria-pressed="false"><b>2</b><span>초급</span></button>
+          <button type="button" data-jlevel="3" aria-pressed="true"><b>3</b><span>중급</span></button>
+          <button type="button" data-jlevel="4" aria-pressed="false"><b>4</b><span>고급</span></button>
+          <button type="button" data-jlevel="5" aria-pressed="false"><b>5</b><span>고수</span></button>
+        </div>
+        <p class="hint" id="jlevelhint"></p>
+      </section>
+      <section>
+        <h2>상차림 (양쪽 같게)</h2>
+        <div class="seg" role="group" aria-label="상차림">
+          <button type="button" data-jsetup="mssm" aria-pressed="true">마상상마</button>
+          <button type="button" data-jsetup="smsm" aria-pressed="false">상마상마</button>
+          <button type="button" data-jsetup="msms" aria-pressed="false">마상마상</button>
+          <button type="button" data-jsetup="smms" aria-pressed="false">상마마상</button>
+        </div>
+      </section>
+      <section>
+        <h2>한 수 시간 제한</h2>
+        <div class="seg" role="group" aria-label="한 수 시간 제한">
+          <button type="button" data-jlimit="0" aria-pressed="true">없음</button>
+          <button type="button" data-jlimit="30" aria-pressed="false">30초</button>
+          <button type="button" data-jlimit="60" aria-pressed="false">1분</button>
+          <button type="button" data-jlimit="180" aria-pressed="false">3분</button>
+        </div>
+      </section>
+      <section class="wide">
+        <h2>난이도별 전적</h2>
+        <table class="gstats">
+          <thead><tr><th>난이도</th><th>승</th><th>패</th><th>승률</th></tr></thead>
+          <tbody id="jstatsbody"></tbody>
+        </table>
+        <button type="button" class="linkbtn" id="jclear">전적 지우기</button>
+      </section>
+    </div>
+
+    <p id="jmsg" aria-live="polite"></p>
+    <div class="gbar">
+      <div class="gturn" id="jturn">초 차례</div>
+      <span class="gcount"><b id="jcount">0</b>수</span>
+      <div class="gclock" id="jclock" hidden>
+        <div class="gclock-track"><div class="gclock-fill" id="jclockfill"></div></div>
+        <span class="gclock-txt" id="jclocktxt">60</span>
+      </div>
+      <div class="gspacer" id="jspacer"></div>
+      <button class="ghost" id="jundo" type="button" disabled>무르기</button>
+      <button class="restart" id="jrestart" type="button">새 판</button>
+    </div>
+    <div class="scroller jscroller">
+      <div class="jframe">
+        <svg class="jlines" viewBox="0 0 9 10" preserveAspectRatio="none" aria-hidden="true">
+          <path class="edge" d="M.5 .5H8.5V9.5H.5Z"/>
+          <path d="M.5 1.5H8.5M.5 2.5H8.5M.5 3.5H8.5M.5 4.5H8.5M.5 5.5H8.5M.5 6.5H8.5M.5 7.5H8.5M.5 8.5H8.5M1.5 .5V9.5M2.5 .5V9.5M3.5 .5V9.5M4.5 .5V9.5M5.5 .5V9.5M6.5 .5V9.5M7.5 .5V9.5"/>
+          <path d="M3.5 .5L5.5 2.5M5.5 .5L3.5 2.5M3.5 7.5L5.5 9.5M5.5 7.5L3.5 9.5"/>
+        </svg>
+        <div id="jboard" role="grid" aria-label="장기판"></div>
+      </div>
+    </div>
+    <ul class="rules">
+      <li>기물을 누르면 갈 수 있는 자리에 점이, 잡을 수 있는 기물에는 고리가 표시돼요.</li>
+      <li>궁과 사는 궁성 밖으로 못 나가고, 궁성 안에서는 대각선 줄을 따라 움직일 수 있어요. 차·포·졸도 궁성 대각선을 써요.</li>
+      <li>포는 다른 기물 하나를 뛰어넘어야 움직이고, 포끼리는 넘거나 잡을 수 없어요. 마와 상은 길목이 막히면 못 가요.</li>
+      <li>내 궁이 장군을 받게 되는 수는 둘 수 없어요. 200수가 되면 남은 기물 점수로 승부를 가려요 (한에 덤 1.5점).</li>
+      <li>컴퓨터와 끝까지 둔 판만 전적에 기록돼요. 결과가 나온 판은 무를 수 없어요.</li>
+    </ul>
+  </div>
+ </div>
+</main>
+<main class="view" id="view-chess" hidden>
+ <div class="gomoku">
+  <div class="gmain">
+    <header class="ghead">
+      <div>
+        <h1>체스</h1>
+        <p class="sub">상대 킹을 체크메이트하면 이겨요.</p>
+      </div>
+      <button type="button" class="gsetbtn" id="csetbtn" aria-expanded="false" aria-controls="cpanel">
+        <span class="gsetlabel">설정</span><span class="gsetsum" id="csetsum">중급 컴퓨터</span><span class="chev" aria-hidden="true">▾</span>
+      </button>
+    </header>
+
+    <div class="gpanel" id="cpanel" hidden>
+      <section>
+        <h2>대전 방식</h2>
+        <div class="seg" role="group" aria-label="대전 방식">
+          <button type="button" data-cmode="ai" aria-pressed="true">컴퓨터와</button>
+          <button type="button" data-cmode="pvp" aria-pressed="false">둘이서</button>
+        </div>
+      </section>
+      <section id="ccolorsec">
+        <h2>내 색</h2>
+        <div class="seg" role="group" aria-label="내 색">
+          <button type="button" data-ccolor="w" aria-pressed="true">백 (먼저 둠)</button>
+          <button type="button" data-ccolor="b" aria-pressed="false">흑</button>
+        </div>
+      </section>
+      <section id="clevelsec">
+        <h2>컴퓨터 난이도</h2>
+        <div class="seg lv" role="group" aria-label="컴퓨터 난이도">
+          <button type="button" data-clevel="1" aria-pressed="false"><b>1</b><span>입문</span></button>
+          <button type="button" data-clevel="2" aria-pressed="false"><b>2</b><span>초급</span></button>
+          <button type="button" data-clevel="3" aria-pressed="true"><b>3</b><span>중급</span></button>
+          <button type="button" data-clevel="4" aria-pressed="false"><b>4</b><span>고급</span></button>
+          <button type="button" data-clevel="5" aria-pressed="false"><b>5</b><span>고수</span></button>
+        </div>
+        <p class="hint" id="clevelhint"></p>
+      </section>
+      <section>
+        <h2>한 수 시간 제한</h2>
+        <div class="seg" role="group" aria-label="한 수 시간 제한">
+          <button type="button" data-climit="0" aria-pressed="true">없음</button>
+          <button type="button" data-climit="30" aria-pressed="false">30초</button>
+          <button type="button" data-climit="60" aria-pressed="false">1분</button>
+          <button type="button" data-climit="180" aria-pressed="false">3분</button>
+        </div>
+      </section>
+      <section class="wide">
+        <h2>난이도별 전적</h2>
+        <table class="gstats">
+          <thead><tr><th>난이도</th><th>승</th><th>패</th><th>무</th><th>승률</th></tr></thead>
+          <tbody id="cstatsbody"></tbody>
+        </table>
+        <button type="button" class="linkbtn" id="cclear">전적 지우기</button>
+      </section>
+    </div>
+
+    <p id="cmsg" aria-live="polite">내가 백이에요. 움직일 기물을 누르세요.</p>
+    <div class="gbar">
+      <div class="gturn" id="cturn">백 차례</div>
+      <span class="gcount"><b id="ccount">1</b>수째</span>
+      <div class="gclock" id="cclock" hidden>
+        <div class="gclock-track"><div class="gclock-fill" id="cclockfill"></div></div>
+        <span class="gclock-txt" id="cclocktxt">60</span>
+      </div>
+      <div class="gspacer" id="cspacer"></div>
+      <button class="ghost" id="cundo" type="button" disabled>무르기</button>
+      <button class="restart" id="crestart" type="button">새 판</button>
+    </div>
+    <div class="scroller cscroller">
+      <div class="cframe" id="cframe">
+        <div class="cfiles top" aria-hidden="true"></div>
+        <div class="cranks left" aria-hidden="true"></div>
+        <div id="cboard" role="grid" aria-label="체스판"></div>
+        <div class="cranks right" aria-hidden="true"></div>
+        <div class="cfiles bottom" aria-hidden="true"></div>
+        <div class="cpromo" id="cpromo" hidden>
+          <p>승진할 기물을 고르세요</p>
+          <div class="cpromo-row" id="cpromorow"></div>
+        </div>
+      </div>
+    </div>
+    <ul class="rules">
+      <li>기물을 누르면 갈 수 있는 칸에 점이 표시되고, 잡을 수 있는 기물에는 고리가 표시돼요.</li>
+      <li>캐슬링, 앙파상, 폰 승진, 스테일메이트, 3회 반복, 50수 규칙, 기물 부족 무승부를 모두 지원해요.</li>
+      <li>컴퓨터와 끝까지 둔 판만 전적에 기록돼요. 결과가 나온 판은 무를 수 없어요.</li>
+    </ul>
+  </div>
+ </div>
+</main>
+</div>
+
+<script>
+(() => {
+  const LEVELS = {
+    easy: { w: 9,  h: 9,  mines: 10 },
+    mid:  { w: 16, h: 16, mines: 40 },
+    hard: { w: 30, h: 16, mines: 99 },
+  };
+  const $ = id => document.getElementById(id);
+  const boardEl = $('board'), leftEl = $('left'), timeEl = $('time'), bestEl = $('best'), msgEl = $('msg'), subEl = $('sub');
+  let level = 'easy', W, H, MINES;
+  let cells, started, over, opened, flags, t0, tick;
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+  };
+  const bestKey = () => 'jiroebat-best-' + level;
+  const showBest = () => { const b = store.get(bestKey()); bestEl.textContent = b ? Number(b).toFixed(1) : '-'; };
+
+  const idx = (x, y) => y * W + x;
+  const neighbors = (i) => {
+    const x = i % W, y = (i / W) | 0, out = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && nx < W && ny >= 0 && ny < H) out.push(idx(nx, ny));
+    }
+    return out;
+  };
+
+  function sizeCells() {
+    const avail = Math.min(document.querySelector('.app').clientWidth, 1240) - 20;
+    const fit = Math.floor((avail - 3 * (W - 1)) / W);
+    const size = Math.max(28, Math.min(40, fit));
+    document.documentElement.style.setProperty('--cell', size + 'px');
+  }
+
+  function stopTimer() { clearInterval(tick); tick = null; }
+  function elapsed() { return (performance.now() - t0) / 1000; }
+  function showTime() { timeEl.textContent = elapsed().toFixed(1); }
+
+  function setMsg(text, cls = '') { msgEl.textContent = text; msgEl.className = cls; }
+
+  function reset() {
+    stopTimer();
+    ({ w: W, h: H, mines: MINES } = LEVELS[level]);
+    started = false; over = false; opened = 0; flags = 0;
+    cells = Array.from({ length: W * H }, () => ({ mine: false, n: 0, open: false, flag: false }));
+    boardEl.className = '';
+    boardEl.style.gridTemplateColumns = `repeat(${W}, var(--cell))`;
+    boardEl.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    cells.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'cell'; b.dataset.i = i;
+      b.setAttribute('aria-label', `${(i % W) + 1}열 ${((i / W) | 0) + 1}행`);
+      c.el = b; frag.appendChild(b);
+    });
+    boardEl.appendChild(frag);
+    sizeCells();
+    setMsg('아무 칸이나 눌러 탐사를 시작하세요.');
+    leftEl.textContent = MINES;
+    timeEl.textContent = '0.0';
+    subEl.textContent = `${W} × ${H} 들판에 지뢰 ${MINES}개가 묻혀 있어요.`;
+    showBest();
+  }
+
+  function placeMines(safe) {
+    const banned = new Set([safe, ...neighbors(safe)]);
+    const pool = cells.map((_, i) => i).filter(i => !banned.has(i));
+    for (let k = 0; k < MINES; k++) {
+      const r = k + Math.floor(Math.random() * (pool.length - k));
+      [pool[k], pool[r]] = [pool[r], pool[k]];
+      cells[pool[k]].mine = true;
+    }
+    cells.forEach((c, i) => { c.n = neighbors(i).filter(j => cells[j].mine).length; });
+  }
+
+  // Returns false if a mine was hit.
+  function reveal(i) {
+    const c = cells[i];
+    if (c.open || c.flag) return true;
+    if (c.mine) { lose(i); return false; }
+    const stack = [i];
+    while (stack.length) {
+      const j = stack.pop(), d = cells[j];
+      if (d.open || d.flag) continue;
+      d.open = true; opened++;
+      d.el.classList.add('open');
+      d.el.setAttribute('aria-label', d.el.getAttribute('aria-label') + (d.n ? `, ${d.n}` : ', 빈 칸'));
+      if (d.n) { d.el.textContent = d.n; d.el.dataset.n = d.n; }
+      else neighbors(j).forEach(k => { if (!cells[k].open && !cells[k].mine) stack.push(k); });
+    }
+    return true;
+  }
+
+  function press(i) {
+    if (over) return;
+    const c = cells[i];
+    if (c.flag) return;
+    if (!started) {
+      placeMines(i); started = true;
+      t0 = performance.now(); tick = setInterval(showTime, 100);
+      setMsg('');
+    }
+    if (c.open) {
+      // Open all unflagged neighbors when the flag count matches the number.
+      if (!c.n) return;
+      const ns = neighbors(i);
+      if (ns.filter(j => cells[j].flag).length !== c.n) return;
+      for (const j of ns) if (!reveal(j)) return;
+    } else if (!reveal(i)) return;
+    if (opened === W * H - MINES) win();
+  }
+
+  function toggleFlag(i) {
+    if (over || !started) return;
+    const c = cells[i];
+    if (c.open) return;
+    c.flag = !c.flag; flags += c.flag ? 1 : -1;
+    c.el.classList.toggle('flag', c.flag);
+    leftEl.textContent = MINES - flags;
+  }
+
+  function lose(i) {
+    over = true; showTime(); stopTimer();
+    cells.forEach(c => {
+      if (c.mine && !c.flag) c.el.classList.add('mine');
+      if (!c.mine && c.flag) { c.el.classList.remove('flag'); c.el.classList.add('wrong'); }
+    });
+    cells[i].el.classList.add('boom');
+    boardEl.classList.add('lost');
+    setMsg('펑! 지뢰를 밟았어요. 새 판으로 다시 도전하세요.', 'lose');
+  }
+
+  function win() {
+    over = true; stopTimer();
+    const t = elapsed(); timeEl.textContent = t.toFixed(1);
+    cells.forEach(c => { if (c.mine && !c.flag) { c.flag = true; c.el.classList.add('flag'); } });
+    leftEl.textContent = 0;
+    boardEl.classList.add('won');
+    const prev = Number(store.get(bestKey()));
+    if (!prev || t < prev) {
+      store.set(bestKey(), t.toFixed(1));
+      setMsg(`탐사 성공! ${t.toFixed(1)}초, 새 최고 기록이에요.`, 'win');
+    } else {
+      setMsg(`탐사 성공! ${t.toFixed(1)}초`, 'win');
+    }
+    showBest();
+  }
+
+  // Long-press on touch screens places a flag; the click that follows is ignored.
+  let pressTimer = null, suppressClick = false, startXY = null;
+  boardEl.addEventListener('touchstart', e => {
+    const b = e.target.closest('.cell'); if (!b) return;
+    suppressClick = false;
+    const t = e.touches[0]; startXY = [t.clientX, t.clientY];
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      const c = cells[+b.dataset.i];
+      if (over || c.open || !started) return;
+      suppressClick = true; toggleFlag(+b.dataset.i);
+      if (navigator.vibrate) try { navigator.vibrate(20); } catch (_) {}
+    }, 400);
+  }, { passive: true });
+  boardEl.addEventListener('touchmove', e => {
+    if (!pressTimer) return;
+    const t = e.touches[0];
+    if (Math.hypot(t.clientX - startXY[0], t.clientY - startXY[1]) > 10) { clearTimeout(pressTimer); pressTimer = null; }
+  }, { passive: true });
+  const endPress = () => { clearTimeout(pressTimer); pressTimer = null; };
+  boardEl.addEventListener('touchend', endPress);
+  boardEl.addEventListener('touchcancel', endPress);
+
+  boardEl.addEventListener('click', e => {
+    const b = e.target.closest('.cell'); if (!b) return;
+    if (suppressClick) { suppressClick = false; return; }
+    press(+b.dataset.i);
+  });
+  boardEl.addEventListener('contextmenu', e => {
+    const b = e.target.closest('.cell'); if (!b) return;
+    e.preventDefault();
+    if (suppressClick) return; // long-press already handled it
+    toggleFlag(+b.dataset.i);
+  });
+
+  document.querySelectorAll('.levels button[data-level]').forEach(btn => btn.addEventListener('click', () => {
+    level = btn.dataset.level;
+    document.querySelectorAll('.levels button[data-level]').forEach(x => x.setAttribute('aria-pressed', x === btn));
+    reset();
+  }));
+  $('restart').addEventListener('click', reset);
+  window.addEventListener('resize', () => sizeCells());
+  reset();
+})();
+</script>
+
+<script>
+(() => {
+  const N = 15;
+  const $ = id => document.getElementById(id);
+  const boardEl = $('gboard'), turnEl = $('gturn'), countEl = $('gcount'), msgEl = $('gmsg'), undoBtn = $('gundo');
+  const clockEl = $('gclock'), clockFill = $('gclockfill'), clockTxt = $('gclocktxt'), spacer = $('gspacer');
+  const STARS = new Set([3, 7, 11].flatMap(r => [3, 7, 11].map(c => r * N + c)));
+  const DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
+  const LEVEL_NAMES = { 1: '입문', 2: '초급', 3: '중급', 4: '고급', 5: '고수' };
+  const LEVEL_HINTS = {
+    1: '실수가 많고 막기를 자주 놓쳐요. 처음 해보는 분께 맞아요.',
+    2: '대체로 막지만 가끔 큰 실수를 해요.',
+    3: '눈앞의 위협은 잘 막아요. 수 읽기는 하지 않아요.',
+    4: '내 수와 상대의 다음 수까지 두 수 앞을 읽어요.',
+    5: '네 수 앞까지 읽어요. 쌍삼, 사삼 공격도 노려요.',
+  };
+  const AI = {
+    1: { def: 0.15, noise: 8000, wild: 0.25 },
+    2: { def: 0.6, noise: 800 },
+    3: { def: 1, noise: 2 },
+    4: { def: 1, noise: 1, depth: 2, width: 12 },
+    5: { def: 1, noise: 1, depth: 4, width: 8 },
+  };
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+  };
+  const RULE_NAMES = { free: '자유 룰', normal: '일반 룰', renju: '렌주 룰' };
+  const RULE_HINTS = {
+    free: '금지 수가 없어요. 다섯 알 이상 이으면 이겨요. 먼저 두는 흑이 유리해요.',
+    normal: '흑백 모두 쌍삼(열린 3을 동시에 두 개 만드는 수)을 둘 수 없어요.',
+    renju: '흑만 쌍삼, 쌍사, 6목 이상을 둘 수 없고, 흑은 정확히 다섯 알이어야 이겨요. 백은 제한이 없어요.',
+  };
+  // Stats are kept per rule; older records (made before rules existed) count as free rule.
+  let stats = {};
+  try { stats = JSON.parse(store.get('gomoku-stats2') || 'null'); } catch (_) { stats = null; }
+  if (!stats || typeof stats !== 'object') {
+    let old = {};
+    try { old = JSON.parse(store.get('gomoku-stats') || '{}') || {}; } catch (_) {}
+    stats = { free: old, normal: {}, renju: {} };
+  }
+
+  let g, turn, over, hist, mode = 'ai', level = 3, limit = 0, rule = 'normal', thinking = false, recorded = false, pts = [];
+  let clockLeft = 0, clockLast = 0, clockTimer = null;
+
+
+  // ---- board and stone artwork (drawn once in script; plain colors remain if canvas is unavailable) ----
+  const root = document.documentElement.style;
+  function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+  (function boardArt() {
+    try {
+      // Top face: golden kaya with straight, tightly packed grain running top to bottom.
+      const W = 1200, H = 1200, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d'), r = rng(11);
+      const base = x.createLinearGradient(0, 0, W, 0);
+      base.addColorStop(0, '#e7bd6c'); base.addColorStop(.3, '#efc87a'); base.addColorStop(.55, '#e9bf6e'); base.addColorStop(.8, '#f1cb7e'); base.addColorStop(1, '#e5b866');
+      x.fillStyle = base; x.fillRect(0, 0, W, H);
+      // wider growth bands
+      for (let px = 0; px < W;) {
+        const w = 6 + r() * 26;
+        x.fillStyle = r() < .5 ? `rgba(255,236,190,${.05 + r() * .08})` : `rgba(170,110,40,${.03 + r() * .07})`;
+        x.fillRect(px, 0, w, H); px += w;
+      }
+      // fine straight grain lines with a faint wave
+      for (let px = 0; px < W; px += 1.2 + r() * 4.5) {
+        const a = .05 + r() * .16, ph = r() * 6.28, amp = .4 + r() * 1.4, f = .002 + r() * .004;
+        x.strokeStyle = `rgba(${130 + r() * 40 | 0},${78 + r() * 30 | 0},${22 + r() * 18 | 0},${a})`;
+        x.lineWidth = .35 + r() * 1.1;
+        x.beginPath();
+        for (let py = 0; py <= H; py += 12) { const xx = px + Math.sin(py * f + ph) * amp; py ? x.lineTo(xx, py) : x.moveTo(xx, py); }
+        x.stroke();
+      }
+      // pores: tiny dark dashes along the grain
+      for (let k = 0; k < 2600; k++) {
+        x.fillStyle = `rgba(110,65,20,${.05 + r() * .1})`;
+        x.fillRect(r() * W, r() * H, .8, 2 + r() * 6);
+      }
+      // warm light from the upper left, slight darkening toward the edges (like a lacquered finish)
+      let g = x.createRadialGradient(W * .3, H * .25, 0, W * .3, H * .25, W * .9);
+      g.addColorStop(0, 'rgba(255,248,220,.22)'); g.addColorStop(1, 'rgba(255,248,220,0)');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      g = x.createRadialGradient(W / 2, H / 2, W * .45, W / 2, H / 2, W * .75);
+      g.addColorStop(0, 'rgba(120,70,15,0)'); g.addColorStop(1, 'rgba(120,70,15,.18)');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      root.setProperty('--wood-tex', `url(${c.toDataURL('image/jpeg', .9)})`);
+
+      // Front face: end grain with gentle growth-ring arcs.
+      const E = document.createElement('canvas'); E.width = 1200; E.height = 90;
+      const e = E.getContext('2d'), r2 = rng(5);
+      const eg = e.createLinearGradient(0, 0, 0, 90);
+      eg.addColorStop(0, '#c99450'); eg.addColorStop(1, '#a4703a');
+      e.fillStyle = eg; e.fillRect(0, 0, 1200, 90);
+      for (let rad = 300; rad < 2200; rad += 3 + r2() * 9) {
+        e.strokeStyle = `rgba(95,55,18,${.08 + r2() * .16})`; e.lineWidth = .6 + r2() * 1.4;
+        e.beginPath(); e.arc(600 + Math.sin(rad) * 40, 1800, rad, Math.PI * 1.05, Math.PI * 1.95); e.stroke();
+      }
+      root.setProperty('--edge-tex', `url(${E.toDataURL('image/jpeg', .88)})`);
+    } catch (_) { /* plain wood color stays */ }
+  })();
+
+  // Stones are drawn at the current cell size (times screen density) so they stay crisp.
+  let stoneSize = 0;
+  function drawStone(white, px, seed) {
+    const c = document.createElement('canvas'); c.width = c.height = px;
+    const x = c.getContext('2d'), R = px / 2, r = rng(seed * 97 + 13);
+    x.save(); x.beginPath(); x.arc(R, R, R - .5, 0, Math.PI * 2); x.clip();
+    if (!white) {
+      // Slate black: deep, slightly matte body with a broad soft highlight and a cool rim.
+      let g = x.createRadialGradient(R * .62, R * .55, R * .05, R, R, R);
+      g.addColorStop(0, '#45484c'); g.addColorStop(.35, '#1c1e21'); g.addColorStop(.75, '#0b0c0d'); g.addColorStop(1, '#030303');
+      x.fillStyle = g; x.fillRect(0, 0, px, px);
+      for (let k = 0; k < px * px * .35; k++) { x.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '0,0,0'},${.025 + r() * .03})`; x.fillRect(r() * px, r() * px, 1, 1); }
+      g = x.createRadialGradient(R * 1.25, R * 1.3, R * .5, R, R, R);
+      g.addColorStop(0, 'rgba(140,155,170,0)'); g.addColorStop(.8, 'rgba(140,155,170,0)'); g.addColorStop(1, 'rgba(150,165,180,.28)');
+      x.fillStyle = g; x.fillRect(0, 0, px, px);
+      g = x.createRadialGradient(R * .62, R * .52, 0, R * .62, R * .52, R * .55);
+      g.addColorStop(0, 'rgba(255,255,255,.30)'); g.addColorStop(.5, 'rgba(255,255,255,.07)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.fillRect(0, 0, px, px);
+      g = x.createRadialGradient(R * .6, R * .48, 0, R * .6, R * .48, R * .13);
+      g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.fillRect(0, 0, px, px);
+    } else {
+      // Clamshell white: ivory body, fine growth stripes at a different angle on each stone.
+      let g = x.createRadialGradient(R * .65, R * .58, R * .05, R, R, R);
+      g.addColorStop(0, '#fffefb'); g.addColorStop(.45, '#f6f3ec'); g.addColorStop(.82, '#e3ddd0'); g.addColorStop(1, '#c9c1b0');
+      x.fillStyle = g; x.fillRect(0, 0, px, px);
+      x.save(); x.translate(R, R); x.rotate(-0.5 + r() * 1.0 + (seed % 2 ? Math.PI : 0)); x.translate(-R, -R);
+      const cy = px * (2.2 + r() * .8);
+      for (let rad = cy - px * 1.1; rad < cy + px * .1; rad += px * (.022 + r() * .03)) {
+        x.strokeStyle = `rgba(${150 + r() * 30 | 0},${135 + r() * 25 | 0},${105 + r() * 25 | 0},${.07 + r() * .14})`;
+        x.lineWidth = px * (.006 + r() * .016);
+        x.beginPath(); x.arc(R + (r() - .5) * px * .05, cy, rad, Math.PI * 1.3, Math.PI * 1.7); x.stroke();
+      }
+      x.restore();
+      g = x.createRadialGradient(R * .62, R * .55, 0, R * .62, R * .55, R * .7);
+      g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.6, 'rgba(255,255,255,.15)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.fillRect(0, 0, px, px);
+      g = x.createRadialGradient(R, R, R * .78, R, R, R);
+      g.addColorStop(0, 'rgba(120,105,80,0)'); g.addColorStop(1, 'rgba(120,105,80,.28)');
+      x.fillStyle = g; x.fillRect(0, 0, px, px);
+    }
+    x.restore();
+    return c.toDataURL('image/png');
+  }
+  function makeStones(cell) {
+    const px = Math.round(cell * 0.94 * Math.min(3, Math.max(1, window.devicePixelRatio || 1)));
+    if (px === stoneSize) return;
+    stoneSize = px;
+    try {
+      for (let v = 0; v < 3; v++) root.setProperty(`--sb${v}`, `url(${drawStone(false, px, v + 1)})`);
+      for (let v = 0; v < 6; v++) root.setProperty(`--sw${v}`, `url(${drawStone(true, px, v + 1)})`);
+    } catch (_) {}
+  }
+  for (let i = 0; i < N * N; i++) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pt' + (STARS.has(i) ? ' star' : ''); b.dataset.i = i;
+    b.setAttribute('aria-label', `${(i % N) + 1}열 ${((i / N) | 0) + 1}행`);
+    pts.push(b); boardEl.appendChild(b);
+  }
+
+  function sizeBoard() {
+    const app = document.querySelector('.app').clientWidth;
+    const wide = window.matchMedia('(min-width: 1040px)').matches;
+    const single = true;
+    const availW = (wide && !single ? app - 300 - 28 : app) - 4;
+    const byWidth = Math.floor(availW / (N + 0.7));
+    const byHeight = wide ? Math.floor((window.innerHeight - 330) / (N + 1.3)) : 99;
+    const c = Math.max(17, Math.min(42, byWidth, Math.max(30, byHeight)));
+    document.documentElement.style.setProperty('--gc', c + 'px');
+    makeStones(c);
+  }
+
+  const name = p => p === 1 ? '흑' : '백';
+  const humanTurn = () => !over && (mode === 'pvp' || turn === 1);
+  function setMsg(t, cls = '') { msgEl.textContent = t; msgEl.className = cls; }
+
+  function showTurn() {
+    const who = mode === 'ai' ? (turn === 1 ? '내 차례' : '컴퓨터 차례') : `${name(turn)} 차례`;
+    turnEl.innerHTML = `<span class="turn-dot ${turn === 1 ? 'b stone-b' : 'w stone-w'}"></span>${over ? '대국 종료' : who}`;
+    boardEl.classList.toggle('white-turn', turn === 2);
+    boardEl.classList.toggle('wait', thinking);
+    countEl.textContent = hist.length;
+    undoBtn.disabled = !hist.length || thinking || (over && recorded);
+    markBans();
+  }
+
+  // ---- per-move clock ----
+  function stopClock() { clearInterval(clockTimer); clockTimer = null; }
+  function drawClock() {
+    const s = Math.max(0, clockLeft / 1000);
+    clockTxt.textContent = s >= 10 ? Math.ceil(s) : s.toFixed(1);
+    clockFill.style.transform = `scaleX(${limit ? Math.max(0, clockLeft / (limit * 1000)) : 0})`;
+    clockEl.classList.toggle('low', s <= 5);
+  }
+  function startClock() {
+    stopClock();
+    clockEl.hidden = !limit; spacer.hidden = !!limit;
+    if (!limit) return;
+    clockLeft = limit * 1000; drawClock();
+    // The clock waits for the first stone, and only runs on a person's turn.
+    if (over || !hist.length || !humanTurn()) return;
+    clockLast = performance.now();
+    clockTimer = setInterval(() => {
+      const now = performance.now();
+      if (!document.getElementById('view-gomoku').hidden && !document.hidden) clockLeft -= now - clockLast;
+      clockLast = now;
+      drawClock();
+      if (clockLeft <= 0) timeout();
+    }, 100);
+  }
+  function timeout() {
+    stopClock();
+    over = true; boardEl.classList.add('over');
+    if (mode === 'ai') { setMsg('시간 초과! 컴퓨터가 이겼어요.', 'lose'); record('l'); }
+    else setMsg(`${name(turn)} 시간 초과! ${name(3 - turn)} 승리!`, 'win');
+    showTurn();
+  }
+
+  // ---- stats ----
+  function record(r) {
+    if (mode !== 'ai' || recorded) return;
+    recorded = true;
+    const box = stats[rule] || (stats[rule] = {});
+    const s = box[level] || { w: 0, l: 0, d: 0 };
+    s[r]++; box[level] = s;
+    store.set('gomoku-stats2', JSON.stringify(stats));
+    renderStats();
+  }
+  function renderStats() {
+    $('gstatsbody').innerHTML = [1, 2, 3, 4, 5].map(lv => {
+      const s = (stats[rule] || {})[lv] || { w: 0, l: 0, d: 0 };
+      const n = s.w + s.l + s.d;
+      const rate = n ? Math.round(s.w / n * 100) + '%' : '-';
+      return `<tr class="${lv === level && mode === 'ai' ? 'cur' : ''}"><td>${lv} ${LEVEL_NAMES[lv]}</td><td>${s.w}</td><td>${s.l}</td><td class="rate">${rate}</td></tr>`;
+    }).join('');
+    $('gstatstitle').textContent = `난이도별 전적 · ${RULE_NAMES[rule]}`;
+  }
+
+  function reset() {
+    stopClock();
+    g = new Array(N * N).fill(0); turn = 1; over = false; hist = []; thinking = false; recorded = false;
+    pts.forEach(p => p.classList.remove('b', 'w', 'last', 'win'));
+    boardEl.classList.remove('over');
+    setMsg(mode === 'ai' ? `내가 흑이에요. ${RULE_NAMES[rule]}, ${level}단계 ${LEVEL_NAMES[level]} 컴퓨터와 대국을 시작해요.` : `${RULE_NAMES[rule]}이에요. 흑이 먼저 둬요.`);
+    $('glevelsec').hidden = mode !== 'ai';
+    $('glevelhint').textContent = LEVEL_HINTS[level];
+    $('grulehint').textContent = RULE_HINTS[rule];
+    $('gsetsum').textContent = [mode === 'ai' ? `${LEVEL_NAMES[level]} 컴퓨터` : '둘이서', RULE_NAMES[rule], limit ? `${limit}초` : ''].filter(Boolean).join(' · ');
+    renderStats(); showTurn(); startClock();
+  }
+
+  function line(i, dx, dy, p) {
+    const x = i % N, y = (i / N) | 0, out = [i];
+    for (const s of [1, -1]) {
+      let nx = x + dx * s, ny = y + dy * s;
+      while (nx >= 0 && nx < N && ny >= 0 && ny < N && g[ny * N + nx] === p) { out.push(ny * N + nx); nx += dx * s; ny += dy * s; }
+    }
+    return out;
+  }
+  // Renju: black wins only with exactly five. Other cases: five or more.
+  const exact = p => rule === 'renju' && p === 1;
+  function fiveAt(i, p) {
+    for (const [dx, dy] of DIRS) { const n = line(i, dx, dy, p).length; if (exact(p) ? n === 5 : n >= 5) return true; }
+    return false;
+  }
+
+  // ---- forbidden moves ----
+  // One direction through i as an 11-cell string: 'x' = p (i itself included), '_' = empty, 'o' = other or edge.
+  function lineStr(i, dx, dy, p) {
+    const x = i % N, y = (i / N) | 0, a = [];
+    for (let k = -5; k <= 5; k++) {
+      const nx = x + dx * k, ny = y + dy * k;
+      if (k === 0) a.push('x');
+      else if (nx < 0 || nx >= N || ny < 0 || ny >= N) a.push('o');
+      else { const v = g[ny * N + nx]; a.push(v === p ? 'x' : v === 0 ? '_' : 'o'); }
+    }
+    return a;
+  }
+  // Length of the run of 'x' through index c, with its two end indexes.
+  function runAt(a, c) { let l = c, r = c; while (l > 0 && a[l - 1] === 'x') l--; while (r < 10 && a[r + 1] === 'x') r++; return [r - l + 1, l, r]; }
+  // How many single empty points complete a five through i (counts a "four").
+  function fours(a, ex) {
+    let n = 0;
+    for (let k = 0; k <= 10; k++) {
+      if (a[k] !== '_') continue;
+      a[k] = 'x'; const [len, l, r] = runAt(a, 5); a[k] = '_';
+      if ((ex ? len === 5 : len >= 5) && l <= k && k <= r) n++;
+    }
+    return n;
+  }
+  // An open three: one more stone makes a straight four (_xxxx_) through i.
+  function openThree(a, ex) {
+    for (let k = 0; k <= 10; k++) {
+      if (a[k] !== '_') continue;
+      a[k] = 'x'; const [len, l, r] = runAt(a, 5);
+      let ok = len === 4 && l <= k && k <= r && l > 0 && r < 10 && a[l - 1] === '_' && a[r + 1] === '_';
+      // In renju, a "four" that can only finish as six doesn't count for black.
+      if (ok && ex) ok = (l - 2 < 0 || a[l - 2] !== 'x') || (r + 2 > 10 || a[r + 2] !== 'x');
+      a[k] = '_';
+      if (ok) return true;
+    }
+    return false;
+  }
+  // Returns why player p may not play at i, or '' if the move is allowed.
+  function banReason(i, p) {
+    if (rule === 'free' || g[i]) return '';
+    if (rule === 'renju' && p === 2) return '';
+    const ex = exact(p);
+    g[i] = p;
+    let why = '';
+    if (!fiveAt(i, p)) {
+      let threes = 0, fourN = 0, over6 = false;
+      for (const [dx, dy] of DIRS) {
+        if (ex && line(i, dx, dy, p).length >= 6) over6 = true;
+        const a = lineStr(i, dx, dy, p);
+        let f = fours(a, ex);
+        if (f >= 2) {
+          // A straight four (_xxxx_) has two finishing points but is still one four.
+          const [len, l, r] = runAt(a, 5);
+          if (len === 4 && l > 0 && r < 10 && a[l - 1] === '_' && a[r + 1] === '_') f = 1;
+        }
+        fourN += f;
+        if (!f && openThree(a, ex)) threes++;
+      }
+      if (rule === 'renju' && over6) why = '6목 이상은 흑에게 금지예요';
+      else if (rule === 'renju' && fourN >= 2) why = '쌍사는 흑에게 금지예요';
+      else if (threes >= 2) why = rule === 'renju' ? '쌍삼은 흑에게 금지예요' : '쌍삼 자리라 둘 수 없어요';
+    }
+    g[i] = 0;
+    return why;
+  }
+  function markBans() {
+    const show = !over && !thinking && humanTurn() && rule !== 'free';
+    for (let i = 0; i < N * N; i++) {
+      const ban = show && !g[i] && !!banReason(i, turn);
+      pts[i].classList.toggle('ban', ban);
+      if (ban) pts[i].setAttribute('aria-label', `${(i % N) + 1}열 ${((i / N) | 0) + 1}행, 둘 수 없음`);
+    }
+  }
+
+  function place(i) {
+    if (over || g[i]) return false;
+    const why = banReason(i, turn);
+    if (why) {
+      setMsg(why + '. 다른 자리에 두세요.', 'lose');
+      pts[i].classList.remove('denied'); void pts[i].offsetWidth; pts[i].classList.add('denied');
+      return false;
+    }
+    g[i] = turn; hist.push(i);
+    pts[i].classList.remove('ban');
+    pts.forEach(p => p.classList.remove('last'));
+    pts[i].dataset.v = (i * 7 + hist.length * 5) % 6;
+    pts[i].classList.add(turn === 1 ? 'b' : 'w', 'last');
+    for (const [dx, dy] of DIRS) {
+      const l = line(i, dx, dy, turn);
+      if (exact(turn) ? l.length === 5 : l.length >= 5) {
+        over = true; stopClock(); boardEl.classList.add('over');
+        l.forEach(j => pts[j].classList.add('win'));
+        if (mode === 'ai') {
+          if (turn === 1) { setMsg(`승리! ${LEVEL_NAMES[level]} 컴퓨터를 이겼어요.`, 'win'); record('w'); }
+          else { setMsg('컴퓨터가 이겼어요. 다시 도전!', 'lose'); record('l'); }
+        } else setMsg(`${name(turn)} 승리!`, 'win');
+        showTurn(); return true;
+      }
+    }
+    if (hist.length === N * N) { over = true; stopClock(); boardEl.classList.add('over'); setMsg('판이 가득 찼어요. 무승부예요.'); record('d'); showTurn(); return true; }
+    turn = 3 - turn;
+    setMsg('');
+    showTurn(); startClock();
+    return true;
+  }
+
+  // ---- computer player ----
+  // Pattern scores for one direction; 'x' = the player's stones (including the point itself), '_' = empty, 'o' = blocked.
+  const PAT = [
+    ['xxxxx', 1e6], ['_xxxx_', 1e5],
+    ['xxxx_', 1e4], ['_xxxx', 1e4], ['xxx_x', 1e4], ['xx_xx', 1e4], ['x_xxx', 1e4],
+    ['_xxx_', 5e3], ['_xx_x_', 5e3], ['_x_xx_', 5e3],
+    ['xxx_', 400], ['_xxx', 400], ['xx_x', 400], ['x_xx', 400],
+    ['_xx_', 200], ['_x_x_', 120],
+    ['xx_', 30], ['_xx', 30], ['_x_', 8],
+  ];
+  function dirScore(i, dx, dy, p) {
+    const x = i % N, y = (i / N) | 0; let s = '';
+    for (let k = -5; k <= 5; k++) {
+      const nx = x + dx * k, ny = y + dy * k;
+      if (k === 0) s += 'x';
+      else if (nx < 0 || nx >= N || ny < 0 || ny >= N) s += 'o';
+      else { const v = g[ny * N + nx]; s += v === p ? 'x' : v === 0 ? '_' : 'o'; }
+    }
+    for (const [pat, sc] of PAT) {
+      let from = 0, at;
+      while ((at = s.indexOf(pat, from)) !== -1) {
+        if (at <= 5 && at + pat.length > 5) return sc;
+        from = at + 1;
+      }
+    }
+    return 0;
+  }
+  function evalPoint(i, p) {
+    let total = 0, threats = 0, top = 0;
+    for (const [dx, dy] of DIRS) {
+      const sc = dirScore(i, dx, dy, p);
+      total += sc; if (sc >= 5e3) threats++; if (sc > top) top = sc;
+    }
+    if (threats >= 2 && top < 1e5) total += 5e4; // double threat such as 4-3 or 3-3
+    return total;
+  }
+  function candidates() {
+    const out = [];
+    for (let i = 0; i < N * N; i++) {
+      if (g[i]) continue;
+      const x = i % N, y = (i / N) | 0; let near = false;
+      for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < N && ny >= 0 && ny < N && g[ny * N + nx]) { near = true; break; }
+      }
+      if (near) out.push(i);
+    }
+    return out;
+  }
+  function ordered(me, width) {
+    const opp = 3 - me;
+    const all = candidates().map(i => [i, evalPoint(i, me) * 1.1 + evalPoint(i, opp)]).sort((a, b) => b[1] - a[1]);
+    const out = [];
+    for (const m of all) { if (!banReason(m[0], me)) out.push(m); if (out.length >= width) break; }
+    return out;
+  }
+  // Whole-board evaluation: count stone patterns on every line for each player.
+  const LINES = [];
+  (() => {
+    const add = (x, y, dx, dy) => { const l = []; while (x >= 0 && x < N && y >= 0 && y < N) { l.push(y * N + x); x += dx; y += dy; } if (l.length >= 5) LINES.push(l); };
+    for (let k = 0; k < N; k++) { add(0, k, 1, 0); add(k, 0, 0, 1); }
+    for (let k = 0; k < N; k++) { add(k, 0, 1, 1); if (k) add(0, k, 1, 1); add(k, 0, -1, 1); if (k) add(N - 1, k, -1, 1); }
+  })();
+  const BPAT = [
+    ['xxxxx', 1e7], ['_xxxx_', 2e5],
+    ['xxxx_', 1e4], ['_xxxx', 1e4], ['xxx_x', 1e4], ['xx_xx', 1e4], ['x_xxx', 1e4],
+    ['_xxx_', 3e3], ['_xx_x_', 3e3], ['_x_xx_', 3e3],
+    ['oxxx__', 300], ['__xxxo', 300], ['oxx_x_', 300], ['_x_xxo', 300],
+    ['__xx__', 200], ['_x_x_', 80], ['oxx__', 20], ['__xxo', 20],
+  ];
+  function boardScore(p) {
+    let total = 0;
+    for (const l of LINES) {
+      let s = 'o', any = false;
+      for (const i of l) { const v = g[i]; if (v === p) { s += 'x'; any = true; } else s += v === 0 ? '_' : 'o'; }
+      if (!any) continue;
+      s += 'o';
+      for (const [pat, sc] of BPAT) { let at = -1; while ((at = s.indexOf(pat, at + 1)) !== -1) total += sc; }
+    }
+    return total;
+  }
+  // Score for the side about to move: its threats count a little more.
+  const evalFor = me => boardScore(me) * 1.2 - boardScore(3 - me);
+  function negamax(me, depth, alpha, beta, width) {
+    let best = -Infinity;
+    for (const [i] of ordered(me, width)) {
+      g[i] = me; let v;
+      if (fiveAt(i, me)) v = 1e9 + depth;
+      else if (depth === 1) v = -evalFor(3 - me);
+      else v = -negamax(3 - me, depth - 1, -beta, -alpha, width);
+      g[i] = 0;
+      if (v > best) best = v;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best === -Infinity ? 0 : best;
+  }
+  function aiMove() {
+    if (!hist.length) return 7 * N + 7;
+    const me = 2, opp = 1, cfg = AI[level], cand = candidates().filter(i => !banReason(i, me));
+    // Always take a win; from level 2 up, always stop the opponent's five.
+    for (const i of cand) { g[i] = me; const w = fiveAt(i, me); g[i] = 0; if (w) return i; }
+    if (level >= 2) for (const i of candidates()) { if (banReason(i, me)) continue; g[i] = opp; const w = fiveAt(i, opp); g[i] = 0; if (w) return i; }
+    if (cfg.depth) {
+      let best = -1, bestV = -Infinity;
+      for (const [i] of ordered(me, cfg.width)) {
+        g[i] = me;
+        const v = fiveAt(i, me) ? 1e9 : -negamax(opp, cfg.depth - 1, -Infinity, -bestV, cfg.width);
+        g[i] = 0;
+        if (v > bestV) { bestV = v; best = i; }
+      }
+      if (best < 0) best = g.findIndex((v, i) => !v && !banReason(i, me));
+      return best;
+    }
+    if (cfg.wild && cand.length && Math.random() < cfg.wild) return cand[Math.floor(Math.random() * cand.length)];
+    let best = -1, bestScore = -Infinity;
+    for (const i of cand) {
+      const x = i % N, y = (i / N) | 0;
+      const score = evalPoint(i, me) * 1.1 + evalPoint(i, opp) * cfg.def - (Math.abs(x - 7) + Math.abs(y - 7)) + Math.random() * cfg.noise;
+      if (score > bestScore) { bestScore = score; best = i; }
+    }
+    if (best < 0) best = g.findIndex((v, i) => !v && !banReason(i, me));
+    return best;
+  }
+
+  boardEl.addEventListener('click', e => {
+    const b = e.target.closest('.pt'); if (!b || thinking) return;
+    if (mode === 'ai' && turn === 2) return;
+    if (!place(+b.dataset.i)) return;
+    if (mode === 'ai' && !over && turn === 2) {
+      thinking = true; showTurn(); setMsg('컴퓨터가 생각 중이에요…');
+      const started = performance.now();
+      setTimeout(() => {
+        const mv = aiMove();
+        const wait = Math.max(0, 300 - (performance.now() - started));
+        setTimeout(() => { thinking = false; if (mv >= 0) place(mv); else { over = true; setMsg('더 둘 곳이 없어요. 무승부예요.'); record('d'); showTurn(); } }, wait);
+      }, 30);
+    }
+  });
+
+  undoBtn.addEventListener('click', () => {
+    if (!hist.length || thinking || (over && recorded)) return;
+    const steps = mode === 'ai' && hist.length >= 2 && g[hist[hist.length - 1]] === 2 ? 2 : 1;
+    for (let k = 0; k < steps; k++) {
+      const i = hist.pop(); g[i] = 0; pts[i].classList.remove('b', 'w', 'last');
+    }
+    pts.forEach(p => p.classList.remove('win', 'last'));
+    if (hist.length) pts[hist[hist.length - 1]].classList.add('last');
+    turn = hist.length % 2 === 0 ? 1 : 2;
+    over = false; boardEl.classList.remove('over');
+    setMsg('한 수 물렀어요.');
+    showTurn(); startClock();
+  });
+
+  function bindSeg(attr, onPick) {
+    const btns = document.querySelectorAll(`[data-${attr}]`);
+    btns.forEach(btn => btn.addEventListener('click', () => {
+      btns.forEach(x => x.setAttribute('aria-pressed', x === btn));
+      onPick(btn.dataset[attr]);
+      reset();
+    }));
+  }
+  bindSeg('mode', v => { mode = v; });
+  bindSeg('ai', v => { level = +v; });
+  bindSeg('limit', v => { limit = +v; });
+  bindSeg('rule', v => { rule = v; });
+  const setBtn = $('gsetbtn'), panel = $('gpanel');
+  setBtn.addEventListener('click', () => {
+    const open = panel.hidden;
+    panel.hidden = !open; setBtn.setAttribute('aria-expanded', open);
+  });
+  $('grestart').addEventListener('click', reset);
+
+  const clearBtn = $('gclear');
+  clearBtn.addEventListener('click', () => {
+    if (!clearBtn.classList.contains('armed')) {
+      clearBtn.classList.add('armed'); clearBtn.textContent = '한 번 더 누르면 전적이 모두 지워져요';
+      setTimeout(() => { clearBtn.classList.remove('armed'); clearBtn.textContent = '전적 지우기'; }, 4000);
+      return;
+    }
+    stats = { free: {}, normal: {}, renju: {} }; store.set('gomoku-stats2', JSON.stringify(stats)); renderStats();
+    clearBtn.classList.remove('armed'); clearBtn.textContent = '전적을 지웠어요';
+  });
+
+  window.addEventListener('resize', sizeBoard);
+  sizeBoard(); reset();
+
+  // Top tabs, routed on the link's #hash. Gomoku is the main game.
+  function route() {
+    const v = ['#minesweeper', '#chess', '#janggi'].includes(location.hash) ? location.hash.slice(1) : 'gomoku';
+    document.querySelectorAll('main.view').forEach(m => { m.hidden = m.id !== 'view-' + v; });
+    document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    window.dispatchEvent(new Event('resize'));
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+<script>
+// Janggi: own rules engine (no library). Board is 10 rows x 9 columns of points, row 0 = Han's back rank, Cho moves first from the bottom.
+(() => {
+  const $ = id => document.getElementById(id);
+  const boardEl = $('jboard'), msgEl = $('jmsg'), turnEl = $('jturn'), countEl = $('jcount'), undoBtn = $('jundo');
+  const clockEl = $('jclock'), clockFill = $('jclockfill'), clockTxt = $('jclocktxt'), spacer = $('jspacer');
+  const CHO = 1, HAN = 2;
+  const K = 1, A = 2, E = 3, H = 4, R = 5, C = 6, P = 7;
+  const SNAME = { 1: '초', 2: '한' };
+  const TNAME = { 1: '궁', 2: '사', 3: '상', 4: '마', 5: '차', 6: '포', 7: '졸' };
+  const GLYPH = { 2: '士', 3: '象', 4: '馬', 5: '車', 6: '包' };
+  const TCLS = { 1: 'k', 2: 'a', 3: 'e', 4: 'h', 5: 'r', 6: 'c', 7: 'p' };
+  const glyph = p => (p & 7) === K ? (p >> 3 === CHO ? '楚' : '漢') : (p & 7) === P ? (p >> 3 === CHO ? '卒' : '兵') : GLYPH[p & 7];
+  const pname = p => (p & 7) === P && p >> 3 === HAN ? '병' : TNAME[p & 7];
+  const SCORE = [0, 0, 3, 3, 5, 13, 7, 2];
+  const LEVEL_NAMES = { 1: '입문', 2: '초급', 3: '중급', 4: '고급', 5: '고수' };
+  const LEVEL_HINTS = {
+    1: '거의 아무 수나 둬요. 기물 움직임을 익히기 좋아요.',
+    2: '한 수 앞만 봐요. 공짜 기물은 잘 잡지만 함정에 잘 빠져요.',
+    3: '두 수 앞을 읽어요. 쉽게 기물을 내주지 않아요.',
+    4: '세 수 앞까지 읽고 주고받는 교환을 끝까지 계산해요.',
+    5: '시간이 허락하는 만큼 깊게 읽어요. 한 수에 몇 초 걸릴 수 있어요.',
+  };
+  const AI = {
+    1: { random: 0.7, depth: 1, noise: 300 },
+    2: { depth: 1, noise: 60 },
+    3: { depth: 2, noise: 15 },
+    4: { depth: 3, noise: 0, qs: true, time: 1500 },
+    5: { depth: 6, noise: 0, qs: true, time: 3000 },
+  };
+  const MAX_PLY = 200;
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+  };
+  let stats = {};
+  try { stats = JSON.parse(store.get('janggi-stats') || '{}') || {}; } catch (_) { stats = {}; }
+
+  let mode = 'ai', level = 3, mySide = CHO, limit = 0, setupKey = 'mssm';
+  const bd = new Int8Array(90);
+  let turn = CHO, hist = [];
+  let sel = -1, targets = [], over = false, recorded = false, thinking = false;
+  let clockLeft = 0, clockLast = 0, clockTimer = null, aiToken = 0;
+
+  // ---- geometry ----
+  const inB = (r, c) => r >= 0 && r < 10 && c >= 0 && c < 9;
+  const palaceOf = (r, c) => (c >= 3 && c <= 5) ? (r <= 2 ? HAN : r >= 7 ? CHO : 0) : 0;
+  const ORTH = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const ALLD = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  // Diagonal steps allowed along the palace lines from each point.
+  const PD = [];
+  for (let i = 0; i < 90; i++) {
+    const r = (i / 9) | 0, c = i % 9, pal = palaceOf(r, c);
+    if (!pal) { PD.push([]); continue; }
+    const pr = pal === HAN ? 1 : 8;
+    if (r === pr && c === 4) PD.push(ALLD);
+    else if (Math.abs(r - pr) === 1 && Math.abs(c - 4) === 1) PD.push([[pr - r, 4 - c]]);
+    else PD.push([]);
+  }
+
+  function setup() {
+    bd.fill(0);
+    const put = (side, r, c, t) => { bd[r * 9 + c] = side * 8 + t; };
+    const seq = [...setupKey].map(ch => ch === 'm' ? H : E);
+    for (const side of [CHO, HAN]) {
+      const back = side === CHO ? 9 : 0, kr = side === CHO ? 8 : 1, cr = side === CHO ? 7 : 2, pr = side === CHO ? 6 : 3;
+      put(side, back, 0, R); put(side, back, 8, R); put(side, back, 3, A); put(side, back, 5, A); put(side, kr, 4, K);
+      put(side, cr, 1, C); put(side, cr, 7, C);
+      for (const c of [0, 2, 4, 6, 8]) put(side, pr, c, P);
+      // Order is read from each player's own left: Han sits across the board, so its left is column 8.
+      (side === CHO ? [1, 2, 6, 7] : [7, 6, 2, 1]).forEach((c, k) => put(side, back, c, seq[k]));
+    }
+    turn = CHO; hist = [];
+  }
+
+  // Pseudo-legal moves for one side, encoded from << 7 | to.
+  function gen(side, out) {
+    for (let i = 0; i < 90; i++) {
+      const p = bd[i];
+      if (!p || p >> 3 !== side) continue;
+      const r = (i / 9) | 0, c = i % 9, t = p & 7;
+      const add = to => { const q = bd[to]; if (!q || q >> 3 !== side) out.push(i << 7 | to); };
+      if (t === K || t === A) {
+        for (const [dr, dc] of ORTH) { const nr = r + dr, nc = c + dc; if (inB(nr, nc) && palaceOf(nr, nc) === side) add(nr * 9 + nc); }
+        for (const [dr, dc] of PD[i]) add((r + dr) * 9 + c + dc);
+      } else if (t === H || t === E) {
+        for (const [dr, dc] of ORTH) {
+          if (!inB(r + dr, c + dc) || bd[(r + dr) * 9 + c + dc]) continue;
+          for (const s of [-1, 1]) {
+            const pr = dr ? 0 : s, pc = dr ? s : 0;
+            let nr = r + 2 * dr + pr, nc = c + 2 * dc + pc;
+            if (!inB(nr, nc)) continue;
+            if (t === E) {
+              if (bd[nr * 9 + nc]) continue;
+              nr += dr + pr; nc += dc + pc;
+              if (!inB(nr, nc)) continue;
+            }
+            add(nr * 9 + nc);
+          }
+        }
+      } else if (t === R) {
+        for (const [dr, dc] of ORTH) {
+          let nr = r + dr, nc = c + dc;
+          while (inB(nr, nc)) { const to = nr * 9 + nc; add(to); if (bd[to]) break; nr += dr; nc += dc; }
+        }
+        const pal = palaceOf(r, c);
+        for (const [dr, dc] of PD[i]) {
+          let nr = r + dr, nc = c + dc;
+          while (inB(nr, nc) && palaceOf(nr, nc) === pal) { const to = nr * 9 + nc; add(to); if (bd[to]) break; nr += dr; nc += dc; }
+        }
+      } else if (t === C) {
+        for (const [dr, dc] of ORTH) {
+          let nr = r + dr, nc = c + dc;
+          while (inB(nr, nc) && !bd[nr * 9 + nc]) { nr += dr; nc += dc; }
+          if (!inB(nr, nc) || (bd[nr * 9 + nc] & 7) === C) continue; // needs a screen, and it can't be a cannon
+          nr += dr; nc += dc;
+          while (inB(nr, nc)) {
+            const q = bd[nr * 9 + nc];
+            if (!q) out.push(i << 7 | (nr * 9 + nc));
+            else { if (q >> 3 !== side && (q & 7) !== C) out.push(i << 7 | (nr * 9 + nc)); break; }
+            nr += dr; nc += dc;
+          }
+        }
+        const pal = palaceOf(r, c);
+        for (const [dr, dc] of PD[i]) {
+          const mr = r + dr, mc = c + dc, er = r + 2 * dr, ec = c + 2 * dc;
+          if (!inB(er, ec) || palaceOf(er, ec) !== pal) continue;
+          const mid = bd[mr * 9 + mc], q = bd[er * 9 + ec];
+          if (mid && (mid & 7) !== C && (!q || (q >> 3 !== side && (q & 7) !== C))) out.push(i << 7 | (er * 9 + ec));
+        }
+      } else if (t === P) {
+        const f = side === CHO ? -1 : 1;
+        if (inB(r + f, c)) add((r + f) * 9 + c);
+        if (c > 0) add(i - 1);
+        if (c < 8) add(i + 1);
+        for (const [dr, dc] of PD[i]) if (dr === f) add((r + dr) * 9 + c + dc);
+      }
+    }
+    return out;
+  }
+
+  function kingSq(side) { const k = side * 8 + K; for (let i = 0; i < 90; i++) if (bd[i] === k) return i; return -1; }
+  function attacked(sq, by) { const ms = gen(by, []); for (const m of ms) if ((m & 127) === sq) return true; return false; }
+  function inCheck(side) { const k = kingSq(side); return k < 0 || attacked(k, 3 - side); }
+  function make(m) { const f = m >> 7, t = m & 127, cap = bd[t]; bd[t] = bd[f]; bd[f] = 0; turn = 3 - turn; return cap; }
+  function unmake(m, cap) { const f = m >> 7, t = m & 127; bd[f] = bd[t]; bd[t] = cap; turn = 3 - turn; }
+  function legal(side) {
+    const out = [];
+    for (const m of gen(side, [])) {
+      const cap = make(m);
+      if (!inCheck(side)) out.push(m);
+      unmake(m, cap);
+    }
+    return out;
+  }
+  function materialScore(side) { let s = side === HAN ? 1.5 : 0; for (let i = 0; i < 90; i++) if (bd[i] && bd[i] >> 3 === side) s += SCORE[bd[i] & 7]; return s; }
+
+  // ---- board points ----
+  const cells = [];
+  for (let i = 0; i < 90; i++) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'jpt';
+    cells.push(b); boardEl.appendChild(b);
+  }
+  const flipped = () => mode === 'ai' && mySide === HAN;
+  const sqAt = i => flipped() ? 89 - i : i;
+
+  function sizeBoard() {
+    const app = document.querySelector('.app').clientWidth;
+    const wide = window.matchMedia('(min-width: 1040px)').matches;
+    const byWidth = Math.floor((app - 16) / 9.75);
+    const byHeight = wide ? Math.floor((window.innerHeight - 330) / 11.1) : 999;
+    const jc = Math.max(30, Math.min(68, byWidth, Math.max(50, byHeight)));
+    document.documentElement.style.setProperty('--jc', jc + 'px');
+  }
+
+  const humanTurn = () => !over && (mode === 'pvp' || turn === mySide);
+  function setMsg(t, cls = '') { msgEl.textContent = t; msgEl.className = cls; }
+
+  function render(dropSq = -1) {
+    const last = hist[hist.length - 1];
+    const checkSq = inCheck(turn) ? kingSq(turn) : -1;
+    const tset = new Set(targets.map(m => m & 127));
+    cells.forEach((el, i) => {
+      const sq = sqAt(i), p = bd[sq];
+      let cls = 'jpt';
+      if (last && (last.m & 127) === sq) cls += ' last';
+      if (last && last.m >> 7 === sq) cls += ' from';
+      if (sel === sq) cls += ' sel';
+      if (checkSq === sq) cls += ' check';
+      if (tset.has(sq)) cls += p ? ' cap' : ' mv';
+      if (dropSq === sq) cls += ' drop';
+      el.className = cls;
+      el.innerHTML = p ? `<span class="jp ${TCLS[p & 7]} ${p >> 3 === CHO ? 'cho' : 'han'}"><i><b>${glyph(p)}</b></i></span>` : '';
+      el.setAttribute('aria-label', `${(sq % 9) + 1}열 ${((sq / 9) | 0) + 1}행` + (p ? ` ${SNAME[p >> 3]} ${pname(p)}` : ''));
+    });
+    const who = over ? '대국 종료' : mode === 'ai' ? (turn === mySide ? `내 차례 (${SNAME[turn]})` : '컴퓨터 차례') : `${SNAME[turn]} 차례`;
+    turnEl.innerHTML = `<span class="turn-dot ${turn === CHO ? 'cho' : 'han'}"></span>${who}`;
+    countEl.textContent = hist.length;
+    boardEl.classList.toggle('wait', thinking);
+    boardEl.classList.toggle('over', over);
+    undoBtn.disabled = !hist.length || thinking || (over && recorded);
+  }
+
+  // ---- clock (per move, people only) ----
+  function stopClock() { clearInterval(clockTimer); clockTimer = null; }
+  function drawClock() {
+    const s = Math.max(0, clockLeft / 1000);
+    clockTxt.textContent = s >= 10 ? Math.ceil(s) : s.toFixed(1);
+    clockFill.style.transform = `scaleX(${limit ? Math.max(0, clockLeft / (limit * 1000)) : 0})`;
+    clockEl.classList.toggle('low', s <= 10);
+  }
+  function startClock() {
+    stopClock();
+    clockEl.hidden = !limit; spacer.hidden = !!limit;
+    if (!limit) return;
+    clockLeft = limit * 1000; drawClock();
+    if (over || !humanTurn() || !hist.length) return;
+    clockLast = performance.now();
+    clockTimer = setInterval(() => {
+      const now = performance.now();
+      if (!$('view-janggi').hidden && !document.hidden) clockLeft -= now - clockLast;
+      clockLast = now; drawClock();
+      if (clockLeft <= 0) {
+        stopClock(); over = true; sel = -1; targets = [];
+        if (mode === 'ai') { setMsg('시간 초과! 컴퓨터가 이겼어요.', 'lose'); record('l'); }
+        else setMsg(`${SNAME[turn]} 시간 초과! ${SNAME[3 - turn]} 승리!`, 'win');
+        render();
+      }
+    }, 100);
+  }
+
+  // ---- stats ----
+  function record(r) {
+    if (mode !== 'ai' || recorded) return;
+    recorded = true;
+    const s = stats[level] || { w: 0, l: 0 };
+    s[r]++; stats[level] = s;
+    store.set('janggi-stats', JSON.stringify(stats));
+    renderStats();
+  }
+  function renderStats() {
+    $('jstatsbody').innerHTML = [1, 2, 3, 4, 5].map(lv => {
+      const s = stats[lv] || { w: 0, l: 0 };
+      const n = s.w + s.l;
+      return `<tr class="${lv === level && mode === 'ai' ? 'cur' : ''}"><td>${lv} ${LEVEL_NAMES[lv]}</td><td>${s.w}</td><td>${s.l}</td><td class="rate">${n ? Math.round(s.w / n * 100) + '%' : '-'}</td></tr>`;
+    }).join('');
+  }
+
+  function finish(winner, text) {
+    over = true; stopClock(); sel = -1; targets = [];
+    if (mode === 'ai') {
+      if (winner === mySide) { setMsg(`${text} ${LEVEL_NAMES[level]} 컴퓨터를 이겼어요.`, 'win'); record('w'); }
+      else { setMsg(`${text} 컴퓨터가 이겼어요.`, 'lose'); record('l'); }
+    } else setMsg(`${text} ${SNAME[winner]} 승리!`, 'win');
+  }
+  function checkEnd() {
+    if (!legal(turn).length) {
+      finish(3 - turn, inCheck(turn) ? '외통수!' : `${SNAME[turn]}이 둘 수 있는 수가 없어요.`);
+      return true;
+    }
+    if (hist.length >= MAX_PLY) {
+      const c = materialScore(CHO), h = materialScore(HAN);
+      finish(c > h ? CHO : HAN, `${MAX_PLY}수 점수 판정 (초 ${c} : 한 ${h}).`);
+      return true;
+    }
+    return false;
+  }
+
+  function afterMove(dropSq) {
+    sel = -1; targets = [];
+    const ended = checkEnd();
+    if (!ended) setMsg(inCheck(turn) ? '장군!' : '');
+    render(dropSq);
+    if (!ended) { startClock(); maybeAI(); }
+  }
+  function doMove(m) {
+    const cap = make(m);
+    hist.push({ m, cap });
+    afterMove(m & 127);
+  }
+
+  boardEl.addEventListener('click', e => {
+    const el = e.target.closest('.jpt'); if (!el || thinking || over || !humanTurn()) return;
+    const sq = sqAt(cells.indexOf(el));
+    const hit = targets.find(m => (m & 127) === sq);
+    if (sel >= 0 && hit !== undefined) return doMove(hit);
+    const p = bd[sq];
+    if (p && p >> 3 === turn && sel !== sq) {
+      sel = sq; targets = legal(turn).filter(m => m >> 7 === sq);
+      if (!targets.length) setMsg(inCheck(turn) ? `장군이에요! 그 ${pname(p)}(으)로는 막을 수 없어요.` : `그 ${pname(p)}은(는) 지금 움직일 수 없어요.`);
+      else if (!inCheck(turn)) setMsg('');
+    } else { sel = -1; targets = []; }
+    render();
+  });
+
+  // ---- computer player ----
+  const VAL = [0, 0, 300, 300, 500, 1300, 700, 200];
+  function posBonus(p, i) {
+    const r = (i / 9) | 0, c = i % 9, t = p & 7, side = p >> 3;
+    const adv = side === CHO ? 9 - r : r; // rows from own back rank
+    if (t === P) return adv >= 4 ? (adv - 3) * 12 + (c >= 2 && c <= 6 ? 8 : 0) : 0;
+    if (t === H) return 20 - Math.abs(c - 4) * 5 - Math.abs(r - 4.5) * 3;
+    if (t === R) return adv >= 6 && c >= 3 && c <= 5 ? 20 : 0;
+    if (t === C) return (c >= 3 && c <= 5 ? 10 : 0);
+    return 0;
+  }
+  // Score from the side to move's point of view.
+  function evaluate() {
+    let s = 0, cho = 0, han = 0;
+    for (let i = 0; i < 90; i++) {
+      const p = bd[i]; if (!p) continue;
+      if (p >> 3 === CHO) cho++; else han++;
+    }
+    for (let i = 0; i < 90; i++) {
+      const p = bd[i]; if (!p) continue;
+      let v = VAL[p & 7] + posBonus(p, i);
+      if ((p & 7) === C) v -= (16 - ((p >> 3) === CHO ? han : cho)) * 18; // cannons weaken as screens disappear
+      s += p >> 3 === CHO ? v : -v;
+    }
+    s -= 150; // Han's 1.5 point komi
+    return turn === CHO ? s : -s;
+  }
+  const MATE = 100000;
+  function orderMoves(ms) {
+    return ms.map(m => { const q = bd[m & 127]; return [m, q ? 10 * VAL[q & 7] - VAL[bd[m >> 7] & 7] + 1000 : 0]; })
+      .sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  }
+  let deadline = Infinity, nodes = 0;
+  const TIMEOUT = {};
+  function quiesce(alpha, beta, depth) {
+    if ((++nodes & 255) === 0 && performance.now() > deadline) throw TIMEOUT;
+    const stand = evaluate();
+    if (stand >= beta) return beta;
+    if (stand > alpha) alpha = stand;
+    if (depth <= 0) return alpha;
+    const side = turn;
+    for (const m of orderMoves(gen(side, []).filter(m => bd[m & 127]))) {
+      const cap = make(m);
+      if (inCheck(side)) { unmake(m, cap); continue; }
+      let v;
+      try { v = (cap & 7) === K ? MATE : -quiesce(-beta, -alpha, depth - 1); } finally { unmake(m, cap); } // also when time runs out mid-search
+      if (v >= beta) return beta;
+      if (v > alpha) alpha = v;
+    }
+    return alpha;
+  }
+  function search(depth, alpha, beta, ply, cfg) {
+    if ((++nodes & 255) === 0 && performance.now() > deadline) throw TIMEOUT;
+    if (depth === 0) return cfg.qs ? quiesce(alpha, beta, 4) : evaluate();
+    const side = turn;
+    let any = false;
+    for (const m of orderMoves(gen(side, []))) {
+      const cap = make(m);
+      if (inCheck(side)) { unmake(m, cap); continue; }
+      any = true;
+      let v;
+      try { v = -search(depth - 1, -beta, -alpha, ply + 1, cfg); }
+      finally { unmake(m, cap); }
+      if (v >= beta) return beta;
+      if (v > alpha) alpha = v;
+    }
+    return any ? alpha : -MATE + ply;
+  }
+  function chooseMove() {
+    const cfg = AI[level];
+    const ms = legal(turn);
+    if (cfg.random && Math.random() < cfg.random) {
+      const caps = ms.filter(m => bd[m & 127]);
+      const pool = caps.length && Math.random() < .5 ? caps : ms;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    deadline = cfg.time ? performance.now() + cfg.time : Infinity; nodes = 0;
+    let rootOrder = orderMoves(ms), best = rootOrder[0];
+    for (let d = 1; d <= cfg.depth; d++) {
+      try {
+        let alpha = -Infinity, bestHere = null; const scored = [];
+        for (const m of rootOrder) {
+          const cap = make(m);
+          let v;
+          try { v = -search(d - 1, -Infinity, cfg.noise ? Infinity : -alpha, 1, cfg); } // full window when noise is added, so bounds are never mistaken for scores
+          finally { unmake(m, cap); }
+          v += cfg.noise ? Math.random() * cfg.noise : 0;
+          scored.push([m, v]);
+          if (v > alpha) { alpha = v; bestHere = m; }
+        }
+        if (bestHere !== null) best = bestHere;
+        rootOrder = scored.sort((a, b) => b[1] - a[1]).map(x => x[0]);
+        if (alpha >= MATE - 100) break;
+      } catch (err) { if (err !== TIMEOUT) throw err; break; }
+    }
+    return best;
+  }
+
+  function maybeAI() {
+    if (mode !== 'ai' || over || turn === mySide) return;
+    thinking = true; render(); setMsg(inCheck(turn) ? '장군! 컴퓨터가 생각 중이에요…' : '컴퓨터가 생각 중이에요…');
+    const token = ++aiToken, started = performance.now();
+    setTimeout(() => {
+      if (token !== aiToken) return;
+      const m = chooseMove();
+      const wait = Math.max(0, 350 - (performance.now() - started));
+      setTimeout(() => {
+        if (token !== aiToken) return;
+        thinking = false;
+        doMove(m);
+      }, wait);
+    }, 40);
+  }
+
+  undoBtn.addEventListener('click', () => {
+    if (thinking || (over && recorded) || !hist.length) return;
+    let steps = mode === 'ai' ? (turn === mySide ? 2 : 1) : 1;
+    for (let k = 0; k < steps && hist.length; k++) { const h = hist.pop(); unmake(h.m, h.cap); }
+    over = false; sel = -1; targets = [];
+    setMsg('한 수 물렀어요.');
+    render(); startClock(); maybeAI();
+  });
+
+  function updateSummary() {
+    const names = { mssm: '마상상마', smsm: '상마상마', msms: '마상마상', smms: '상마마상' };
+    $('jsetsum').textContent = [mode === 'ai' ? `${LEVEL_NAMES[level]} 컴퓨터 · 내가 ${SNAME[mySide]}` : '둘이서', names[setupKey], limit ? (limit >= 60 ? `${limit / 60}분` : `${limit}초`) : ''].filter(Boolean).join(' · ');
+    $('jlevelsec').hidden = mode !== 'ai'; $('jsidesec').hidden = mode !== 'ai';
+    $('jlevelhint').textContent = LEVEL_HINTS[level];
+  }
+
+  function reset() {
+    aiToken++; stopClock();
+    setup(); over = false; recorded = false; thinking = false; sel = -1; targets = [];
+    updateSummary(); renderStats();
+    setMsg(mode === 'ai' ? (mySide === CHO ? `내가 초예요. ${LEVEL_NAMES[level]} 컴퓨터와 대국을 시작해요.` : '내가 한이에요. 컴퓨터(초)가 먼저 둬요.') : '초가 먼저 둬요. 움직일 기물을 누르세요.');
+    render(); startClock(); maybeAI();
+  }
+
+  function bindSeg(attr, onPick) {
+    const btns = document.querySelectorAll(`[data-${attr}]`);
+    btns.forEach(btn => btn.addEventListener('click', () => {
+      btns.forEach(x => x.setAttribute('aria-pressed', x === btn));
+      onPick(btn.dataset[attr]); reset();
+    }));
+  }
+  bindSeg('jmode', v => { mode = v; });
+  bindSeg('jlevel', v => { level = +v; });
+  bindSeg('jside', v => { mySide = +v; });
+  bindSeg('jsetup', v => { setupKey = v; });
+  bindSeg('jlimit', v => { limit = +v; });
+  $('jrestart').addEventListener('click', reset);
+  const setBtn = $('jsetbtn'), panel = $('jpanel');
+  setBtn.addEventListener('click', () => { const open = panel.hidden; panel.hidden = !open; setBtn.setAttribute('aria-expanded', open); });
+  const clearBtn = $('jclear');
+  clearBtn.addEventListener('click', () => {
+    if (!clearBtn.classList.contains('armed')) {
+      clearBtn.classList.add('armed'); clearBtn.textContent = '한 번 더 누르면 전적이 모두 지워져요';
+      setTimeout(() => { clearBtn.classList.remove('armed'); clearBtn.textContent = '전적 지우기'; }, 4000);
+      return;
+    }
+    stats = {}; store.set('janggi-stats', '{}'); renderStats();
+    clearBtn.classList.remove('armed'); clearBtn.textContent = '전적을 지웠어요';
+  });
+
+  window.addEventListener('resize', sizeBoard);
+  sizeBoard(); reset();
+})();
+</script>
+<script src="chess.js"></script>  <!-- chess.js 0.10.3 (BSD-2-Clause, 저작권 고지는 파일 맨 위) -->
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const msgEl = $('cmsg');
+  if (typeof window.Chess !== 'function') {
+    msgEl.textContent = '체스 엔진을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.';
+    msgEl.className = 'lose';
+    return;
+  }
+  const game = new window.Chess();
+  const boardEl = $('cboard'), turnEl = $('cturn'), countEl = $('ccount'), undoBtn = $('cundo');
+  const clockEl = $('cclock'), clockFill = $('cclockfill'), clockTxt = $('cclocktxt'), spacer = $('cspacer');
+  const promoEl = $('cpromo'), promoRow = $('cpromorow');
+  const FILES = 'abcdefgh';
+  const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+  const PNAME = { k: '킹', q: '퀸', r: '룩', b: '비숍', n: '나이트', p: '폰' };
+  const CNAME = { w: '백', b: '흑' };
+  const LEVEL_NAMES = { 1: '입문', 2: '초급', 3: '중급', 4: '고급', 5: '고수' };
+  const LEVEL_HINTS = {
+    1: '거의 아무 수나 둬요. 기물 움직임을 익히기 좋아요.',
+    2: '한 수 앞만 봐요. 공짜 기물은 잘 잡지만 함정에 잘 빠져요.',
+    3: '두 수 앞을 읽어요. 쉽게 기물을 내주지 않아요.',
+    4: '세 수 앞까지 읽고 잡고 잡히는 교환을 끝까지 계산해요.',
+    5: '시간이 허락하는 만큼 깊게 읽어요. 한 수에 몇 초 걸릴 수 있어요.',
+  };
+  const AI = {
+    1: { random: 0.7, depth: 1, noise: 300 },
+    2: { depth: 1, noise: 60, quiet: true },
+    3: { depth: 2, noise: 10 },
+    4: { depth: 3, noise: 0, qs: true, time: 1500 },
+    5: { depth: 5, noise: 0, qs: true, time: 3000 },
+  };
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+  };
+  let stats = {};
+  try { stats = JSON.parse(store.get('chess-stats') || '{}') || {}; } catch (_) { stats = {}; }
+
+  let mode = 'ai', level = 3, myColor = 'w', limit = 0;
+  let sel = null, targets = [], over = false, recorded = false, thinking = false, pending = null, endText = '';
+  let clockLeft = 0, clockLast = 0, clockTimer = null, aiToken = 0;
+
+  // ---- textures for squares and frame ----
+  (function woodArt() {
+    try {
+      const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(23);
+      const tile = (w, h, base, lines, alpha, vertical) => {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d');
+        const g = x.createLinearGradient(0, 0, vertical ? w : 0, vertical ? 0 : h);
+        base.forEach((col, i) => g.addColorStop(i / (base.length - 1), col));
+        x.fillStyle = g; x.fillRect(0, 0, w, h);
+        for (let k = 0; k < lines; k++) {
+          const p0 = rnd() * (vertical ? w : h), amp = 1 + rnd() * 5, f = .004 + rnd() * .012, ph = rnd() * 6.28;
+          x.strokeStyle = `rgba(${lines > 200 ? '40,20,5' : '120,70,25'},${alpha * (.3 + rnd())})`;
+          x.lineWidth = .4 + rnd() * 1.3;
+          x.beginPath();
+          const L = vertical ? h : w;
+          for (let t = 0; t <= L; t += 8) {
+            const o = p0 + Math.sin(t * f + ph) * amp;
+            const [px, py] = vertical ? [o, t] : [t, o];
+            t ? x.lineTo(px, py) : x.moveTo(px, py);
+          }
+          x.stroke();
+        }
+        return `url(${c.toDataURL('image/jpeg', .88)})`;
+      };
+      const root = document.documentElement.style;
+      root.setProperty('--maple-tex', tile(512, 512, ['#f0d9ac', '#e8cc96', '#f2dcb0', '#e6c78e'], 140, .07, true));
+      root.setProperty('--walnut-sq', tile(512, 512, ['#93613a', '#7f5130', '#996641', '#7a4c2c'], 160, .12, true));
+      root.setProperty('--walnut-tex', tile(900, 900, ['#5e3c23', '#4f311c', '#634026', '#4a2d19'], 260, .16, false));
+      root.setProperty('--walnut-edge', tile(900, 60, ['#5a3820', '#3e2614'], 220, .2, false));
+    } catch (_) {}
+  })();
+
+  // ---- board squares ----
+  const cells = [];
+  for (let i = 0; i < 64; i++) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sq';
+    b.style.backgroundPosition = `${(i * 37) % 100}% ${(i * 61) % 100}%`;
+    cells.push(b); boardEl.appendChild(b);
+  }
+  const flipped = () => mode === 'ai' && myColor === 'b';
+  const sqAt = i => { const r = (i / 8) | 0, c = i % 8; return flipped() ? FILES[7 - c] + (r + 1) : FILES[c] + (8 - r); };
+  function drawCoords() {
+    const f = flipped() ? [...FILES].reverse() : [...FILES];
+    const r = flipped() ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
+    document.querySelectorAll('.cfiles').forEach(el => { el.innerHTML = f.map(x => `<span>${x}</span>`).join(''); });
+    document.querySelectorAll('.cranks').forEach(el => { el.innerHTML = r.map(x => `<span>${x}</span>`).join(''); });
+  }
+
+  function sizeBoard() {
+    const app = document.querySelector('.app').clientWidth;
+    const wide = window.matchMedia('(min-width: 1040px)').matches;
+    const byWidth = Math.floor((app - 16) / 8.84);
+    const byHeight = wide ? Math.floor((window.innerHeight - 330) / 9.2) : 999;
+    const cc = Math.max(32, Math.min(80, byWidth, Math.max(56, byHeight)));
+    document.documentElement.style.setProperty('--cc', cc + 'px');
+  }
+
+  const humanTurn = () => !over && (mode === 'pvp' || game.turn() === myColor);
+  function setMsg(t, cls = '') { msgEl.textContent = t; msgEl.className = cls; }
+
+  function render(dropSq) {
+    const hist = game.history({ verbose: true });
+    const last = hist[hist.length - 1];
+    let checkSq = null;
+    if (game.in_check()) {
+      const bd = game.board();
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = bd[r][c];
+        if (p && p.type === 'k' && p.color === game.turn()) checkSq = FILES[c] + (8 - r);
+      }
+    }
+    const tset = new Map(targets.map(m => [m.to, m]));
+    cells.forEach((el, i) => {
+      const sq = sqAt(i);
+      const fileIdx = FILES.indexOf(sq[0]), rank = +sq[1];
+      const light = (fileIdx + rank) % 2 === 1;
+      const p = game.get(sq);
+      el.className = 'sq ' + (light ? 'l' : 'd');
+      if (last && (last.from === sq || last.to === sq)) el.classList.add('last');
+      if (sel === sq) el.classList.add('sel');
+      if (checkSq === sq) el.classList.add('check');
+      if (tset.has(sq)) el.classList.add(p || tset.get(sq).flags.includes('e') ? 'cap' : 'mv');
+      if (dropSq === sq) el.classList.add('drop');
+      el.innerHTML = p ? `<span class="pc ${p.color}">${GLYPH[p.type]}︎</span>` : '';
+      el.setAttribute('aria-label', sq + (p ? ` ${CNAME[p.color]} ${PNAME[p.type]}` : ''));
+    });
+    const t = game.turn();
+    const who = over ? '대국 종료' : mode === 'ai' ? (t === myColor ? `내 차례 (${CNAME[t]})` : '컴퓨터 차례') : `${CNAME[t]} 차례`;
+    turnEl.innerHTML = `<span class="turn-dot ${t === 'w' ? 'w stone-w' : 'b stone-b'}"></span>${who}`;
+    countEl.textContent = Math.floor(hist.length / 2) + 1;
+    boardEl.classList.toggle('wait', thinking);
+    boardEl.classList.toggle('over', over);
+    undoBtn.disabled = !hist.length || thinking || (over && recorded) || !!pending;
+  }
+
+  // ---- clock (per move, people only) ----
+  function stopClock() { clearInterval(clockTimer); clockTimer = null; }
+  function drawClock() {
+    const s = Math.max(0, clockLeft / 1000);
+    clockTxt.textContent = s >= 10 ? Math.ceil(s) : s.toFixed(1);
+    clockFill.style.transform = `scaleX(${limit ? Math.max(0, clockLeft / (limit * 1000)) : 0})`;
+    clockEl.classList.toggle('low', s <= 10);
+  }
+  function startClock() {
+    stopClock();
+    clockEl.hidden = !limit; spacer.hidden = !!limit;
+    if (!limit) return;
+    clockLeft = limit * 1000; drawClock();
+    if (over || !humanTurn() || !game.history().length) return;
+    clockLast = performance.now();
+    clockTimer = setInterval(() => {
+      const now = performance.now();
+      if (!$('view-chess').hidden && !document.hidden) clockLeft -= now - clockLast;
+      clockLast = now; drawClock();
+      if (clockLeft <= 0) {
+        stopClock(); over = true; sel = null; targets = []; promoEl.hidden = true; pending = null;
+        const loser = game.turn();
+        if (mode === 'ai') { setMsg('시간 초과! 컴퓨터가 이겼어요.', 'lose'); record('l'); }
+        else setMsg(`${CNAME[loser]} 시간 초과! ${CNAME[loser === 'w' ? 'b' : 'w']} 승리!`, 'win');
+        render();
+      }
+    }, 100);
+  }
+
+  // ---- stats ----
+  function record(r) {
+    if (mode !== 'ai' || recorded) return;
+    recorded = true;
+    const s = stats[level] || { w: 0, l: 0, d: 0 };
+    s[r]++; stats[level] = s;
+    store.set('chess-stats', JSON.stringify(stats));
+    renderStats();
+  }
+  function renderStats() {
+    $('cstatsbody').innerHTML = [1, 2, 3, 4, 5].map(lv => {
+      const s = stats[lv] || { w: 0, l: 0, d: 0 };
+      const n = s.w + s.l + s.d;
+      return `<tr class="${lv === level && mode === 'ai' ? 'cur' : ''}"><td>${lv} ${LEVEL_NAMES[lv]}</td><td>${s.w}</td><td>${s.l}</td><td>${s.d}</td><td class="rate">${n ? Math.round(s.w / n * 100) + '%' : '-'}</td></tr>`;
+    }).join('');
+  }
+
+  function checkEnd() {
+    if (!game.game_over()) return false;
+    over = true; stopClock();
+    const t = game.turn();
+    if (game.in_checkmate()) {
+      const winner = t === 'w' ? 'b' : 'w';
+      if (mode === 'ai') {
+        if (winner === myColor) { setMsg(`체크메이트! ${LEVEL_NAMES[level]} 컴퓨터를 이겼어요.`, 'win'); record('w'); }
+        else { setMsg('체크메이트! 컴퓨터가 이겼어요.', 'lose'); record('l'); }
+      } else setMsg(`체크메이트! ${CNAME[winner]} 승리!`, 'win');
+    } else {
+      let why = '무승부예요.';
+      if (game.in_stalemate()) why = '스테일메이트, 무승부예요.';
+      else if (game.in_threefold_repetition()) why = '같은 국면이 세 번 나와 무승부예요.';
+      else if (game.insufficient_material()) why = '체크메이트할 기물이 부족해 무승부예요.';
+      else why = '50수 동안 잡거나 폰을 움직이지 않아 무승부예요.';
+      setMsg(why); record('d');
+    }
+    return true;
+  }
+
+  function afterMove(dropSq) {
+    sel = null; targets = [];
+    const ended = checkEnd();
+    if (!ended) setMsg(game.in_check() ? '체크!' : '');
+    render(dropSq);
+    if (!ended) { startClock(); maybeAI(); }
+  }
+
+  function doMove(from, to, promotion) {
+    const m = game.move({ from, to, promotion: promotion || 'q' });
+    if (!m) return;
+    afterMove(to);
+  }
+
+  function askPromotion(from, to) {
+    pending = { from, to };
+    const color = game.turn();
+    promoRow.innerHTML = ['q', 'r', 'b', 'n'].map(p =>
+      `<button type="button" data-p="${p}" aria-label="${PNAME[p]}"><span class="pc ${color}" style="font-size:calc(var(--cc) * .85)">${GLYPH[p]}︎</span></button>`).join('');
+    promoEl.hidden = false;
+    render();
+  }
+  promoRow.addEventListener('click', e => {
+    const b = e.target.closest('button[data-p]'); if (!b || !pending) return;
+    const { from, to } = pending; pending = null; promoEl.hidden = true;
+    doMove(from, to, b.dataset.p);
+  });
+
+  boardEl.addEventListener('click', e => {
+    const el = e.target.closest('.sq'); if (!el || thinking || over || pending || !humanTurn()) return;
+    const sq = sqAt(cells.indexOf(el));
+    const hit = targets.filter(m => m.to === sq);
+    if (sel && hit.length) {
+      if (hit.some(m => m.flags.includes('p'))) return askPromotion(sel, sq);
+      return doMove(sel, sq);
+    }
+    const p = game.get(sq);
+    if (p && p.color === game.turn() && sel !== sq) {
+      sel = sq; targets = game.moves({ square: sq, verbose: true });
+      if (!targets.length) setMsg(`그 ${PNAME[p.type]}은(는) 지금 움직일 수 없어요.`);
+      else if (!game.in_check()) setMsg('');
+    } else { sel = null; targets = []; }
+    render();
+  });
+
+  // ---- computer player ----
+  const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  // Piece-square tables from white's side, rank 8 first.
+  const PST = {
+    p: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+    n: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+    b: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+    r: [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+    q: [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+    k: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20],
+    ke: [-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30,-10,20,30,30,20,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,20,30,30,20,-10,-30, -30,-30,0,0,0,0,-30,-30, -50,-30,-30,-30,-30,-30,-30,-50],
+  };
+  // Score from the side to move's point of view.
+  function evaluate() {
+    const bd = game.board();
+    let s = 0, queens = 0, minors = 0;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const p = bd[r][c]; if (p) { if (p.type === 'q') queens++; if (p.type === 'n' || p.type === 'b' || p.type === 'r') minors++; } }
+    const endgame = queens === 0 || (queens <= 2 && minors <= 2);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const p = bd[r][c]; if (!p) continue;
+      const tbl = p.type === 'k' && endgame ? PST.ke : PST[p.type];
+      const idx = p.color === 'w' ? r * 8 + c : (7 - r) * 8 + c;
+      const v = VAL[p.type] + tbl[idx];
+      s += p.color === 'w' ? v : -v;
+    }
+    return game.turn() === 'w' ? s : -s;
+  }
+  const MATE = 100000;
+  function orderMoves(ms) {
+    return ms.map(m => [m, (m.captured ? 10 * VAL[m.captured] - VAL[m.piece] + 1000 : 0) + (m.promotion ? 800 : 0) + (m.san.includes('+') ? 50 : 0)])
+      .sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  }
+  let deadline = Infinity, nodes = 0;
+  const TIMEOUT = {};
+  function quiesce(alpha, beta, depth) {
+    if ((++nodes & 255) === 0 && performance.now() > deadline) throw TIMEOUT;
+    const stand = evaluate();
+    if (stand >= beta) return beta;
+    if (stand > alpha) alpha = stand;
+    if (depth <= 0) return alpha;
+    const caps = orderMoves(game.moves({ verbose: true }).filter(m => m.captured || m.promotion));
+    for (const m of caps) {
+      game.move(m);
+      let v;
+      try { v = -quiesce(-beta, -alpha, depth - 1); } finally { game.undo(); } // also when time runs out mid-search
+      if (v >= beta) return beta;
+      if (v > alpha) alpha = v;
+    }
+    return alpha;
+  }
+  function search(depth, alpha, beta, ply, cfg) {
+    if ((++nodes & 255) === 0 && performance.now() > deadline) throw TIMEOUT;
+    const ms = game.moves({ verbose: true });
+    if (!ms.length) return game.in_check() ? -MATE + ply : 0;
+    if (ply > 0 && game.insufficient_material()) return 0;
+    if (depth === 0) return cfg.qs ? quiesce(alpha, beta, 4) : evaluate();
+    for (const m of orderMoves(ms)) {
+      game.move(m);
+      let v;
+      try { v = -search(depth - 1, -beta, -alpha, ply + 1, cfg); } finally { game.undo(); } // also when time runs out mid-search
+      if (v >= beta) return beta;
+      if (v > alpha) alpha = v;
+    }
+    return alpha;
+  }
+  function chooseMove() {
+    const cfg = AI[level];
+    const ms = game.moves({ verbose: true });
+    if (cfg.random && Math.random() < cfg.random) {
+      const caps = ms.filter(m => m.captured);
+      const pool = caps.length && Math.random() < .5 ? caps : ms;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    deadline = cfg.time ? performance.now() + cfg.time : Infinity; nodes = 0;
+    let best = orderMoves(ms)[0];
+    let rootOrder = orderMoves(ms);
+    for (let d = 1; d <= cfg.depth; d++) {
+      try {
+        let alpha = -Infinity, bestHere = null; const scored = [];
+        for (const m of rootOrder) {
+          game.move(m);
+          let v;
+          try { v = -search(d - 1, -Infinity, cfg.noise ? Infinity : -alpha, 1, cfg); } // full window when noise is added, so bounds are never mistaken for scores
+          finally { game.undo(); }
+          v += cfg.noise ? Math.random() * cfg.noise : 0;
+          scored.push([m, v]);
+          if (v > alpha) { alpha = v; bestHere = m; }
+        }
+        best = bestHere || best;
+        rootOrder = scored.sort((a, b) => b[1] - a[1]).map(x => x[0]); // search the best move first next time
+        if (alpha >= MATE - 100) break;
+      } catch (err) { if (err !== TIMEOUT) throw err; break; }
+    }
+    return best;
+  }
+
+  function maybeAI() {
+    if (mode !== 'ai' || over || game.turn() === myColor) return;
+    thinking = true; render(); setMsg(game.in_check() ? '체크! 컴퓨터가 생각 중이에요…' : '컴퓨터가 생각 중이에요…');
+    const token = ++aiToken, started = performance.now();
+    setTimeout(() => {
+      if (token !== aiToken) return;
+      const m = chooseMove();
+      const wait = Math.max(0, 350 - (performance.now() - started));
+      setTimeout(() => {
+        if (token !== aiToken) return;
+        thinking = false;
+        game.move(m);
+        afterMove(m.to);
+      }, wait);
+    }, 40);
+  }
+
+  undoBtn.addEventListener('click', () => {
+    if (thinking || pending || (over && recorded)) return;
+    const n = game.history().length; if (!n) return;
+    let steps = 1;
+    if (mode === 'ai') steps = game.turn() === myColor ? 2 : 1;
+    for (let k = 0; k < steps && game.history().length; k++) game.undo();
+    if (mode === 'ai' && game.turn() !== myColor && game.history().length === 0) { /* computer opens as white */ }
+    over = false; sel = null; targets = [];
+    setMsg('한 수 물렀어요.');
+    render(); startClock(); maybeAI();
+  });
+
+  function updateSummary() {
+    $('csetsum').textContent = [mode === 'ai' ? `${LEVEL_NAMES[level]} 컴퓨터 · 내가 ${CNAME[myColor]}` : '둘이서', limit ? (limit >= 60 ? `${limit / 60}분` : `${limit}초`) : ''].filter(Boolean).join(' · ');
+    $('clevelsec').hidden = mode !== 'ai'; $('ccolorsec').hidden = mode !== 'ai';
+    $('clevelhint').textContent = LEVEL_HINTS[level];
+  }
+
+  function reset() {
+    aiToken++; stopClock();
+    game.reset(); over = false; recorded = false; thinking = false; pending = null; sel = null; targets = [];
+    promoEl.hidden = true;
+    drawCoords(); updateSummary(); renderStats();
+    setMsg(mode === 'ai' ? (myColor === 'w' ? `내가 백이에요. ${LEVEL_NAMES[level]} 컴퓨터와 대국을 시작해요.` : `내가 흑이에요. 컴퓨터가 먼저 둬요.`) : '백이 먼저 둬요. 움직일 기물을 누르세요.');
+    render(); startClock(); maybeAI();
+  }
+
+  function bindSeg(attr, onPick) {
+    const btns = document.querySelectorAll(`[data-${attr}]`);
+    btns.forEach(btn => btn.addEventListener('click', () => {
+      btns.forEach(x => x.setAttribute('aria-pressed', x === btn));
+      onPick(btn.dataset[attr]); reset();
+    }));
+  }
+  bindSeg('cmode', v => { mode = v; });
+  bindSeg('clevel', v => { level = +v; });
+  bindSeg('ccolor', v => { myColor = v; });
+  bindSeg('climit', v => { limit = +v; });
+  $('crestart').addEventListener('click', reset);
+  const setBtn = $('csetbtn'), panel = $('cpanel');
+  setBtn.addEventListener('click', () => { const open = panel.hidden; panel.hidden = !open; setBtn.setAttribute('aria-expanded', open); });
+  const clearBtn = $('cclear');
+  clearBtn.addEventListener('click', () => {
+    if (!clearBtn.classList.contains('armed')) {
+      clearBtn.classList.add('armed'); clearBtn.textContent = '한 번 더 누르면 전적이 모두 지워져요';
+      setTimeout(() => { clearBtn.classList.remove('armed'); clearBtn.textContent = '전적 지우기'; }, 4000);
+      return;
+    }
+    stats = {}; store.set('chess-stats', '{}'); renderStats();
+    clearBtn.classList.remove('armed'); clearBtn.textContent = '전적을 지웠어요';
+  });
+
+  window.addEventListener('resize', sizeBoard);
+  sizeBoard(); reset();
+})();
+</script>
+
+</body></html>

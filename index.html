@@ -3,7 +3,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-/* Layout: 위 "오늘의 정보"(날씨 요약·환율·챙길 것 카드 격자) → 아래 날씨/주식/뉴스/미디어 탭 하나씩 (탭은 옆으로 늘려감, 좁은 화면은 가로 스크롤) */
+/* Layout: 날짜 → 메뉴(큰 분류 오늘·정보·컨텐츠 + 그 안의 하위 탭) → 고른 화면 하나.
+   넓은 화면은 한 줄에 큰 분류 | 하위 탭, 좁은 화면(720px 이하)은 내용 칸(#scroll)만 스크롤되고 큰 분류는 그 밖의 맨 아래 칸에 고정. 새 관심사는 GROUPS 에 하위 탭으로 추가 */
 :root {
   --bg: #eef1f4;
   --surface: #ffffff;
@@ -61,12 +62,16 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; color: var(--muted); }
 .meta .stamp { color: var(--ink); font-weight: 500; }
 /* 오늘은 무슨 날 · 다음 공휴일: 한 카드 안 두 칸 */
-.topcard { flex-basis: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.topcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 /* 맨 위 카드: 모든 줄이 같은 모양 (왼쪽 제목 칸 · 내용 · 오른쪽 작은 버튼), 묶음마다 가는 선 */
 .brief, .days { padding: 9px 16px; display: flex; flex-direction: column; }
 .topcard > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid var(--line); }
 .trow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; padding: 5px 0; font: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); text-align: left; background: none; border: 0; width: 100%; word-break: keep-all; overflow-wrap: anywhere; }
 .trow .rk { font-size: 12.5px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.trow .rk.go { font-family: inherit; line-height: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.trow .rk.go::after { content: "›"; margin-left: 3px; font-weight: 500; }
+.trow.jump { cursor: pointer; }
+.trow.jump:hover .rk { text-decoration: underline; text-underline-offset: 3px; }
 .trow .rc { min-width: 0; }
 .trow .ra { display: flex; gap: 10px; font-size: 12px; color: var(--faint); white-space: nowrap; }
 .trow .ra a, .trow .ra button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; }
@@ -220,6 +225,17 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .lt .dg { width: 22px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 14px; font-weight: 600; background: var(--surface-2); border: 1px solid var(--line); flex: none; }
 .lt .lt-s { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 8px; }
 .lt .lt-s .mono { font-family: var(--mono); color: var(--ink); letter-spacing: 0.04em; }
+/* 오늘 화면 요약 카드: 다른 탭의 핵심 한 줄, 누르면 그 탭으로 (관심사가 늘면 TILES 에 하나씩 추가) */
+.info > .hero { grid-row: span 2; align-content: center; }
+.tile { display: flex; flex-direction: column; gap: 3px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.tile:hover { border-color: var(--accent); }
+.tile .tk { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.tile .tk::after { content: "›"; color: var(--faint); }
+.tile:hover .tk { color: var(--accent); }
+.tile .tv { font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; word-break: keep-all; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tile .td { font-size: 12.5px; color: var(--muted); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 860px) { .info > .ltm { order: 1; } .info > .today-pick { order: 2; } }  /* 한 줄씩 쌓일 땐 요약 카드를 복권보다 위로 */
+.tile .td .up, .tile .td .down { font-weight: 600; }
 .lt { container-type: inline-size; }
 .lt .lt-g { gap: 10px; }
 .lt .lt-r { gap: 8px; padding: 12px 14px; }
@@ -267,14 +283,30 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .pill.alert { background: color-mix(in srgb, var(--air-worst) 14%, transparent); color: var(--air-worst); }
 
 /* 탭 */
-.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; border-bottom: 1px solid var(--line); position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 5; padding-top: 4px; }
+.nav { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 5; padding-top: 4px; }
+.groups { display: flex; flex: none; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 6px; }
+.grpb { display: flex; align-items: center; gap: 7px; font: inherit; font-size: 15px; font-weight: 600; color: var(--muted); background: none; border: 0; border-radius: 8px; padding: 6px 16px; cursor: pointer; white-space: nowrap; }
+.grpb svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.grpb:hover { color: var(--ink); }
+.grpb[aria-current="true"] { background: var(--accent); color: var(--surface); }
+.tabs { display: flex; flex: 1; min-width: 0; align-self: flex-end; gap: 4px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+/* 폰: 화면을 [내용 칸 | 버튼 칸]으로 나눔. 페이지 자체는 스크롤되지 않으니 버튼 칸은 절대 움직이지 않음 (끝까지 당겨도, 주소창이 접혀도) */
+@media (max-width: 720px) {
+  :root { height: 100%; height: 100dvh; padding-bottom: 0; overflow: hidden; overscroll-behavior: none; }
+  body { height: 100%; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; }
+  #scroll { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .wrap { min-height: calc(100% + 1px); box-sizing: border-box; padding-bottom: 24px; }  /* 내용이 짧아도 이 칸이 스크롤을 받게 1px 여유 */
+  .nav { top: 0; box-shadow: -10px 0 var(--bg), 10px 0 var(--bg); }  /* 양옆으로 조금 넓은 게임판이 메뉴 옆으로 비치지 않게 */
+  .groups { margin: 0; gap: 0; padding: 0 max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px)); border: 0; border-top: 1px solid var(--line); border-radius: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .grpb { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 4px; font-size: 12px; border-radius: 0; }
+  .grpb svg { width: 24px; height: 24px; }
+  .grpb[aria-current="true"] { background: none; color: var(--accent); }
+}
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .tabs::-webkit-scrollbar { display: none; }
-.tab { flex: 0 0 auto; white-space: nowrap; font: inherit; font-size: 16px; font-weight: 600; color: var(--muted); background: none; border: none; padding: 10px 18px 12px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tab { flex: 0 0 auto; white-space: nowrap; font: inherit; font-size: 16px; font-weight: 600; color: var(--muted); background: none; border: none; padding: 10px 18px 12px; cursor: pointer; border-bottom: 3px solid transparent; }
 .tab:hover { color: var(--ink); }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-#content > .tabs { margin: 0; }
-#panels { scroll-margin-top: 52px; }
 .ltm .lt-mini { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .ltm .lt-mi { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font: inherit; color: var(--ink); text-align: left; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; min-width: 0; }
 .ltm .lt-mi:hover { background: var(--surface-2); }
@@ -458,6 +490,20 @@ dl.kv dd .m { font-family: var(--mono); font-weight: 400; }
 .gs .gp small { display: block; font-family: var(--font); font-size: 11.5px; font-weight: 400; color: var(--faint); }
 @media (max-width: 560px) { .gs { padding: 2px 12px; } .gs a { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0 10px; } .gs .gr { font-size: 17px; } .gs .gn { white-space: normal; } }
 
+/* 게임: 카드 목록 → 누르면 그 자리에 게임 (games/games.html 을 끼워 넣음) */
+.gm-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.gm { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 12px 18px; font: inherit; color: var(--ink); text-align: center; cursor: pointer; }
+.gm:hover { border-color: var(--accent); }
+.gm svg { width: 88px; height: 88px; }
+.gm b { display: block; font-size: 17px; font-weight: 700; }
+.gm small { font-size: 12.5px; color: var(--muted); }
+.gm-bar { display: flex; align-items: center; gap: 12px; max-width: 620px; margin: 0 auto; }
+.gm-bar b { font-size: 17px; font-weight: 700; }
+#gm-frame { margin: 8px auto 0; }
+#gm-frame iframe { display: block; width: 100%; height: 640px; border: 0; }
+@media (max-width: 860px) { .gm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { #gm-frame { margin-inline: -10px; } .gm { padding: 16px 10px 14px; gap: 9px; } .gm svg { width: 76px; height: 76px; } }  /* 판을 조금이라도 크게 */
+
 .empty, .err { color: var(--muted); font-size: 14px; padding: 8px 0; }
 .err { color: var(--air-worst); }
 .loading { padding: 40px 0; text-align: center; color: var(--muted); }
@@ -465,34 +511,44 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
 </style>
 
 </head><body>
+<div id="scroll">
 <div class="wrap" id="app">
   <header class="top">
     <div class="date" id="date"><small>하루 브리핑</small>불러오는 중…</div>
     <div class="meta" id="meta"></div>
-    <div class="topcard">
-      <div class="brief" id="brief" aria-label="오늘 브리핑" hidden></div>
-      <div class="days" id="reads" aria-label="오늘의 운세 · 명언" hidden></div>
-      <div class="days" id="days" aria-label="오늘은 무슨 날 · 다음 공휴일"></div>
-    </div>
   </header>
   <div class="loading" id="loading">최신 데이터를 불러오고 있어요.</div>
   <div id="content" hidden>
-    <div class="tabs" role="tablist" aria-label="보기 선택">
-      <button class="tab" role="tab" id="tab-today" aria-controls="today" aria-selected="true" type="button">오늘</button>
-      <button class="tab" role="tab" id="tab-weather" aria-controls="weather" aria-selected="false" type="button">날씨</button>
-      <button class="tab" role="tab" id="tab-stocks" aria-controls="stocks" aria-selected="false" type="button">주식</button>
-      <button class="tab" role="tab" id="tab-news" aria-controls="news" aria-selected="false" type="button">뉴스</button>
-      <button class="tab" role="tab" id="tab-movies" aria-controls="movies" aria-selected="false" type="button">미디어</button>
-      <button class="tab" role="tab" id="tab-books" aria-controls="books" aria-selected="false" type="button">도서</button>
-      <button class="tab" role="tab" id="tab-gas" aria-controls="gas" aria-selected="false" type="button">주유소</button>
-      <button class="tab" role="tab" id="tab-lottery" aria-controls="lottery" aria-selected="false" type="button">복권</button>
+    <div class="nav" id="nav">
+      <nav class="groups" aria-label="큰 메뉴">
+        <button class="grpb" id="grp-today" aria-current="true" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>오늘</button>
+        <button class="grpb" id="grp-info" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v15a1 1 0 0 0 1 1h15M8 15l4-5 3 3 5-7"/></svg>정보</button>
+        <button class="grpb" id="grp-content" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.2v5.6l5-2.8z"/></svg>컨텐츠</button>
+      </nav>
+      <div class="tabs" id="subtabs" role="tablist" aria-label="오늘 메뉴">
+        <button class="tab" role="tab" id="tab-today" aria-controls="today" aria-selected="true" type="button">요약</button>
+        <button class="tab" role="tab" id="tab-weather" aria-controls="weather" aria-selected="false" type="button" hidden>날씨</button>
+        <button class="tab" role="tab" id="tab-lottery" aria-controls="lottery" aria-selected="false" type="button" hidden>복권</button>
+        <button class="tab" role="tab" id="tab-stocks" aria-controls="stocks" aria-selected="false" type="button" hidden>주식</button>
+        <button class="tab" role="tab" id="tab-news" aria-controls="news" aria-selected="false" type="button" hidden>뉴스</button>
+        <button class="tab" role="tab" id="tab-fx" aria-controls="fx" aria-selected="false" type="button" hidden>환율·금</button>
+        <button class="tab" role="tab" id="tab-gas" aria-controls="gas" aria-selected="false" type="button" hidden>주유소</button>
+        <button class="tab" role="tab" id="tab-movies" aria-controls="movies" aria-selected="false" type="button" hidden>미디어</button>
+        <button class="tab" role="tab" id="tab-books" aria-controls="books" aria-selected="false" type="button" hidden>도서</button>
+        <button class="tab" role="tab" id="tab-games" aria-controls="games" aria-selected="false" type="button" hidden>게임</button>
+      </div>
     </div>
 
     <div id="panels">
 
       <section class="tabpanel" id="today" role="tabpanel" aria-labelledby="tab-today">
+        <div class="topcard">
+          <div class="brief" id="brief" aria-label="오늘 브리핑" hidden></div>
+          <div class="days" id="reads" aria-label="오늘의 운세 · 명언" hidden></div>
+          <div class="days" id="days" aria-label="오늘은 무슨 날 · 다음 공휴일"></div>
+        </div>
         <div class="info" id="info"></div>
-        <div class="sh" style="margin:0"><span class="src">날씨·출퇴근은 앞으로 24시간 예보 기준 · 환율·금 그래프는 최근 30일</span><span class="src">네이버 날씨 · 네이버 증권 · 동행복권 (네이버 검색)</span></div>
+        <div class="sh" style="margin:0"><span class="src">날씨·출퇴근은 앞으로 24시간 예보 기준 · 카드를 누르면 자세히 볼 수 있어요</span><span class="src">네이버 · 동행복권 · 오피넷 · 알라딘</span></div>
       </section>
 
       <section class="tabpanel" id="weather" role="tabpanel" aria-labelledby="tab-weather" hidden>
@@ -508,6 +564,11 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
           <div class="card" id="mk-kr"></div>
           <div class="card" id="mk-us"></div>
         </div>
+      </section>
+
+      <section class="tabpanel" id="fx" role="tabpanel" aria-labelledby="tab-fx" hidden>
+        <div id="fx-box"></div>
+        <div class="sh" style="margin:0"><span class="src">그래프는 최근 30일 · 누르면 네이버 증권으로 가요</span><span class="src">네이버 증권</span></div>
       </section>
 
       <section class="tabpanel" id="news" role="tabpanel" aria-labelledby="tab-news" hidden>
@@ -542,6 +603,20 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         <div class="sh" style="margin:0"><span class="src" id="bk-note"></span><span class="src">알라딘 주간 베스트셀러 · 줄을 누르면 알라딘 책 정보로 가요</span></div>
       </section>
 
+      <section class="tabpanel" id="games" role="tabpanel" aria-labelledby="tab-games" hidden>
+        <div class="gm-list" id="gm-list">
+          <button class="card gm" type="button" data-game="gomoku"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#e8bf6f"/><path d="M14 6v52M26 6v52M38 6v52M50 6v52M6 14h52M6 26h52M6 38h52M6 50h52" stroke="#7a5b2e" stroke-width="1.4"/><circle cx="14" cy="50" r="5.4" fill="#1b1d1f"/><circle cx="26" cy="38" r="5.4" fill="#1b1d1f"/><circle cx="38" cy="26" r="5.4" fill="#1b1d1f"/><circle cx="50" cy="14" r="5.4" fill="#1b1d1f"/><circle cx="26" cy="26" r="5.4" fill="#fbfbf8"/><circle cx="38" cy="38" r="5.4" fill="#fbfbf8"/><circle cx="26" cy="50" r="5.4" fill="#fbfbf8"/></svg><span><b>오목</b><small>컴퓨터와 · 둘이서</small></span></button>
+          <button class="card gm" type="button" data-game="chess"><svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="gmc"><rect x="2" y="2" width="60" height="60" rx="10"/></clipPath><g clip-path="url(#gmc)"><path fill="#ecd3a5" d="M2 2h60v60H2z"/><path fill="#8a5a35" d="M17 2h15v15H17zM47 2h15v15H47zM2 17h15v15H2zM32 17h15v15H32zM17 32h15v15H17zM47 32h15v15H47zM2 47h15v15H2zM32 47h15v15H32z"/></g><path d="M32 13a6.5 6.5 0 0 1 4.6 11.1h3.4v4.4h-3.6c.4 7 2.200 11.500 6 15.500v6H21.600v-6c3.800-4 5.600-8.500 6-15.500H24v-4.400h3.400A6.500 6.500 0 0 1 32 13z" fill="#fbf6ea" stroke="#3b2a17" stroke-width="2" stroke-linejoin="round"/></svg><span><b>체스</b><small>컴퓨터와 · 둘이서</small></span></button>
+          <button class="card gm" type="button" data-game="janggi"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#e8bf6f"/><path d="M12 6v52M32 6v52M52 6v52M6 12h52M6 32h52M6 52h52M12 12l40 40M52 12L12 52" stroke="#7a5b2e" stroke-width="1.400"/><path d="M15.5 9H26.5L34 16.5V27.5L26.5 35H15.5L8 27.5V16.5z" fill="#fbefd2" stroke="#17663c" stroke-width="2.200"/><text x="21" y="27.5" text-anchor="middle" font-family="'Noto Serif KR','Nanum Myeongjo','Batang',serif" font-weight="700" font-size="16" fill="#17663c">楚</text><path d="M37.5 30H48.5L56 37.5V48.5L48.5 56H37.5L30 48.5V37.5z" fill="#fbefd2" stroke="#bd2129" stroke-width="2.200"/><text x="43" y="48.5" text-anchor="middle" font-family="'Noto Serif KR','Nanum Myeongjo','Batang',serif" font-weight="700" font-size="16" fill="#bd2129">漢</text></svg><span><b>장기</b><small>컴퓨터와 · 둘이서</small></span></button>
+          <button class="card gm" type="button" data-game="minesweeper"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#c9d3d6"/><rect x="7" y="7" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="24" y="7" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="41" y="7" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="7" y="24" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="24" y="24" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="41" y="24" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="7" y="41" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="24" y="41" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="41" y="41" width="15" height="15" rx="3" fill="#7fa08f"/><g font-family="'IBM Plex Mono',monospace" font-weight="600" font-size="11.500" text-anchor="middle"><text x="31.500" y="18.500" fill="#2f6fb3">1</text><text x="14.500" y="35.500" fill="#2f8a4c">2</text><text x="14.500" y="52.500" fill="#2f6fb3">1</text></g><path d="M29 27v9.500" stroke="#fbfbf8" stroke-width="1.800" stroke-linecap="round"/><path d="M29 26l7.500 3.500-7.500 3.500z" fill="#ffb347"/></svg><span><b>지뢰찾기</b><small>초급 · 중급 · 고급</small></span></button>
+        </div>
+        <div id="gm-play" hidden>
+          <div class="gm-bar"><button class="chip" id="gm-back" type="button">‹ 게임 목록</button><b id="gm-name"></b></div>
+          <div id="gm-frame"></div>
+        </div>
+        <div class="sh" style="margin:0"><span class="src">전적과 최고 기록은 이 기기(브라우저)에만 저장돼요.</span></div>
+      </section>
+
       <section class="tabpanel" id="lottery" role="tabpanel" aria-labelledby="tab-lottery" hidden></section>
 
       <section class="tabpanel" id="gas" role="tabpanel" aria-labelledby="tab-gas" hidden>
@@ -559,6 +634,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     <span>출처: 네이버 날씨(기상청 예보, 에어코리아 측정소), 네이버 증권, 네이버 뉴스, 알라딘, 오피넷 주유소 가격(네이버 검색).
     <span>데이터는 매일 7시·12시·18시·22시 무렵 새로 모아 두고, 이 페이지를 열 때 가장 최근 것을 보여줘요.</span>
   </footer>
+</div>
 </div>
 
 <script>
@@ -771,7 +847,12 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   function renderBrief(d) {
     const box = $("brief"); if (!box) return; box.textContent = "";
     d = view(d);
-    const line = (k, parts) => box.appendChild(row(k, parts));
+    const line = (k, parts, tab) => {  // 제목(또는 줄의 빈 곳)을 누르면 그 탭으로
+      const r = row(k, parts), old = r.firstChild, b = el("button", "rk go", k); b.type = "button"; r.replaceChild(b, old);
+      b.setAttribute("aria-label", k + " 자세히 보기"); r.classList.add("jump");
+      r.addEventListener("click", (e) => { if (!e.target.closest("a")) goTab(tab); });
+      box.appendChild(r);
+    };
     renderReads(d);
     const w = d.weather || {};
     if (w.now && !w.error) {
@@ -785,7 +866,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       const ck = checks(w), take = [];
       ck.forEach(c => { if (c.ic === "umbrella" && c.level === "do") take.push("우산"); if (c.ic === "mask" && c.level !== "ok") take.push("마스크"); if (c.ic === "shirt" && c.level === "do") take.push(c.v.replace(/\s·\s/g, "·")); if (c.ic === "sun" && c.level === "do") take.push("선크림"); });
       if (take.length) parts.push(`${take.join(", ")} 챙기세요.`);
-      line("날씨", parts);
+      line("날씨", parts, "weather");
     }
     const st = d.stocks || {};
     const k = ((st.kr || {}).indices || []).find(x => x.code === "KOSPI" && !x.error), n = ((st.us || {}).indices || []).find(x => x.code === ".IXIC" && !x.error);
@@ -797,10 +878,10 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       if (n) parts.push(...mv("나스닥", n.rate));
       if (k || n) parts.push((n || k).rate ? "어요. " : "예요. ");
       if (usd) { const r = usd.rate || 0; parts.push(`달러는 ${String(usd.price).replace(/\.\d+$/, "")}원으로 `); parts.push(el("span", r > 0 ? "up" : r < 0 ? "down" : null, r ? `${Math.abs(usd.change || 0).toFixed(1)}원 ${r > 0 ? "올랐어요" : "내렸어요"}` : "어제와 같아요")); parts.push("."); }
-      line("시장", parts);
+      line("시장", parts, "stocks");
     }
     const top = ((d.news || {}).hot || [])[0];
-    if (top) { const a = link(el("a", null, top.title), top.url); line("뉴스", ["많이 다룬 소식은 ", a, top.related ? ` (관련기사 ${top.related}건)` : ""]); }
+    if (top) { const a = link(el("a", null, top.title), top.url); line("뉴스", ["많이 다룬 소식은 ", a, top.related ? ` (관련기사 ${top.related}건)` : ""], "news"); }
     box.hidden = !box.childNodes.length;
   }
 
@@ -990,7 +1071,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   function lotteryMini(lt) {
     const card = el("div", "card lt ltm span2");
     const ch = el("div", "ch"); ch.appendChild(el("span", "k", "복권")); ch.appendChild(el("span", "src", "최신 회차 당첨번호"));
-    const more = el("button", "more", "복권 탭 →"); more.type = "button"; more.addEventListener("click", () => goTab("lottery")); ch.appendChild(more);
+    const more = el("button", "more", "자세히 →"); more.type = "button"; more.addEventListener("click", () => goTab("lottery")); ch.appendChild(more);
     card.appendChild(ch);
     const ok = (x) => x && typeof x === "object" && !x.error;
     const lo = lt && lt.lotto, pe = lt && lt.pension;
@@ -1112,9 +1193,8 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     d = view(d);
     const box = $("info"); box.textContent = "";
     const w = d.weather || {};
-    const fxs = (d.stocks && (d.stocks.fxs || (d.stocks.fx ? [d.stocks.fx] : []))) || [];
 
-    // 2) 날씨 | 출퇴근 | 환율
+    // 1) 날씨 | 출퇴근 · 복권
     const hero = el("div", "card hero span2");
     if (w.error || !w.now) { hero.appendChild(el("div", null, "날씨 데이터를 가져오지 못했어요.")); }
     else {
@@ -1139,7 +1219,31 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     }
     box.appendChild(hero);
 
-    const fc = el("div", "card fxcard span2");
+    box.appendChild(commuteCard(w));
+
+    // 2) 복권 한 줄: 최신 당첨번호 · 다음 추첨 D-day (자세한 건 복권 탭)
+    if (d.lottery) box.appendChild(lotteryMini(d.lottery));
+
+    // 3) 정보·컨텐츠 요약 카드
+    tileCards(d).forEach(t => box.appendChild(t));
+
+    // 4) 오늘의 볼거리 (있을 때만)
+    const picks = todayPicks(S.media);
+    if (picks.length) {
+      const tp = el("div", "card today-pick full");
+      tp.appendChild(el("span", "bk", "오늘의 볼거리"));
+      picks.slice(0, 4).forEach(x => { const a = link(el("a", null, x.title), x.url); if (x.sub || x.kind) a.appendChild(el("small", null, [x.kind, x.sub].filter(Boolean).join(" · "))); tp.appendChild(a); });
+      box.appendChild(tp);
+    }
+  }
+  // ---------- 환율 · 금 (정보 > 환율·금) ----------
+  const DON = 3.75;  // 금은 네이버가 원/g 로 주니 1돈(3.75g)으로 바꿔 보여줌
+  const fxsOf = (d) => (d.stocks && (d.stocks.fxs || (d.stocks.fx ? [d.stocks.fx] : []))) || [];
+  const goldPerG = (g) => parseFloat(String((g && g.price) || "").replace(/,/g, ""));
+  function renderFx(d) {
+    const box = $("fx-box"); box.textContent = "";
+    const fxs = fxsOf(d);
+    const fc = el("div", "card fxcard");
     const gold = d.stocks && d.stocks.gold;
     const fxRow = fxs.slice(0, 2).concat(gold ? [gold] : []);
     const fch = el("div", "ch"); fch.appendChild(el("span", "k", gold ? "환율 · 금" : "환율"));
@@ -1153,8 +1257,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       const a = link(el("a", "fx"), f.url);
       a.appendChild(el("div", "k", isGold ? "금 (1돈)" : f.code === "FX_JPYKRW" ? "엔화 (100엔)" : "달러 (1달러)"));
       if (f.error) { a.appendChild(el("div", "c flat", "불러오기 실패")); fg.appendChild(a); return; }
-      // 금은 네이버가 원/g 로 주니 1돈(3.75g)으로 바꿔 보여줌
-      const DON = 3.75, perG = isGold ? parseFloat(String(f.price || "").replace(/,/g, "")) : NaN;
+      const perG = isGold ? goldPerG(f) : NaN;
       const priceTxt = isGold ? (perG ? Math.round(perG * DON).toLocaleString("ko-KR") : "–") : (f.price || "–");
       const p = el("div", "p", priceTxt); p.appendChild(el("small", null, "원")); a.appendChild(p);
       const dv = f.rate > 0 ? 1 : f.rate < 0 ? -1 : 0;
@@ -1170,20 +1273,38 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
       fg.appendChild(a);
     });
     box.appendChild(fc);
-    box.appendChild(commuteCard(w));
-
-
-    // 4-2) 복권 한 줄: 최신 당첨번호 · 다음 추첨 D-day (자세한 건 복권 탭)
-    if (d.lottery) box.appendChild(lotteryMini(d.lottery));
-
-    // 5) 오늘의 볼거리 (있을 때만)
-    const picks = todayPicks(S.media);
-    if (picks.length) {
-      const tp = el("div", "card today-pick full");
-      tp.appendChild(el("span", "bk", "오늘의 볼거리"));
-      picks.slice(0, 4).forEach(x => { const a = link(el("a", null, x.title), x.url); if (x.sub || x.kind) a.appendChild(el("small", null, [x.kind, x.sub].filter(Boolean).join(" · "))); tp.appendChild(a); });
-      box.appendChild(tp);
-    }
+  }
+  // ---------- 오늘 화면 요약 카드: 탭마다 핵심 한 줄. 데이터가 없으면 그 카드는 안 보임 ----------
+  const TILES = [
+    { tab: "fx", name: "환율·금", get(d) {
+      const ok = (f) => f && !f.error && f.price, [usd, jpy] = ["FX_USDKRW", "FX_JPYKRW"].map(c => fxsOf(d).find(f => f.code === c)), g = goldPerG((d.stocks || {}).gold);
+      if (!ok(usd)) return null;
+      const r = usd.rate || 0, sub = [el("span", r > 0 ? "up" : r < 0 ? "down" : null, r ? `${r > 0 ? "▲" : "▼"} ${Math.abs(usd.change || 0).toFixed(1)}원` : "변동 없음")];
+      if (ok(jpy)) sub.push(` · 100엔 ${String(jpy.price).replace(/\.\d+$/, "")}원`);
+      if (g) sub.push(` · 금 1돈 ${(Math.round(g * DON / 1000) / 10).toLocaleString("ko-KR")}만원`);
+      return { v: `달러 ${String(usd.price).replace(/\.\d+$/, "")}원`, sub };
+    } },
+    { tab: "gas", name: "주유소", get(d) {
+      const x = d.gas && !d.gas.error && ((d.gas.lists || {})[gFuel] || [])[0];
+      return x ? { v: `${FUEL[gFuel]} ${won(x.price)}원`, sub: [`${d.gas.area || "근처"} 최저 · ${x.name}`] } : null;
+    } },
+    { tab: "movies", name: "미디어", get() {
+      const m = S.media && !S.media.error && ((S.media.movies || {}).boxoffice || []).find(x => x.rank === 1);
+      return m ? { v: m.title, sub: ["박스오피스 1위" + (m.daily ? ` · 하루 ${m.daily}` : "")] } : null;
+    } },
+    { tab: "books", name: "도서", get() {
+      const bk = S.books, b = bk && !bk.error && (((bk.lists || {})[bGenre] || {})[bOrigin] || [])[0];
+      return b ? { v: b.title, sub: [`${(bk.origins || {})[bOrigin] || ""} ${(bk.genres || {})[bGenre] || ""} 1위${b.author ? " · " + b.author : ""}`.trim()] } : null;
+    } },
+  ];
+  function tileCards(d) {
+    return TILES.map(t => {
+      const x = t.get(d); if (!x) return null;
+      const b = el("button", "card tile"); b.type = "button"; b.addEventListener("click", () => goTab(t.tab));
+      b.appendChild(el("span", "tk", t.name)); b.appendChild(el("span", "tv", x.v));
+      const s = el("span", "td"); x.sub.forEach(p => s.appendChild(typeof p === "string" ? document.createTextNode(p) : p)); b.appendChild(s);
+      return b;
+    }).filter(Boolean);
   }
   function summaryLine(w) {
     const hrs = next24(w.hourly), tmr = dayWeekly(w, ymdOf(new Date(Date.now() + 864e5)));
@@ -1769,26 +1890,67 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     $("gseg-" + k).addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); gFuel = ks[(i + 1) % 2]; try { localStorage.setItem("briefing-gas", gFuel); } catch (err) {} renderGas(lastGas); $("gseg-" + gFuel).focus(); } });
   });
 
+  // ---------- 게임 (games/games.html 한 페이지에 네 게임, #이름 으로 고름) ----------
+  const GAMES = { gomoku: "오목", chess: "체스", janggi: "장기", minesweeper: "지뢰찾기" };
+  let gameFrame = null;
+  function openGame(k) {
+    const url = new URL("games/games.html#" + k, document.baseURI).href;
+    $("gm-list").hidden = true; $("gm-play").hidden = false;
+    $("gm-frame").style.maxWidth = k === "minesweeper" ? "1000px" : "620px";  // 넓은 화면에서 판이 한 화면에 들어오게 (지뢰찾기 고급은 옆으로 김)
+    if (!gameFrame) { gameFrame = el("iframe"); gameFrame.name = "briefing-game"; gameFrame.src = url; $("gm-frame").appendChild(gameFrame); }  // 처음 누를 때만 받아 옴
+    else gameFrame.contentWindow.location.replace(url);  // 두던 판은 그대로 남음
+    gameFrame.title = $("gm-name").textContent = GAMES[k];
+    if (PHONE.matches) toPanelTop();
+  }
+  function closeGame() { $("gm-play").hidden = true; $("gm-list").hidden = false; }
+  window.addEventListener("message", (e) => {
+    const h = e.data && e.data.briefingGameHeight;
+    if (gameFrame && e.source === gameFrame.contentWindow && h > 0 && h < 5000) gameFrame.style.height = Math.ceil(h) + "px";
+  });
+  document.querySelectorAll("[data-game]").forEach(b => b.addEventListener("click", () => openGame(b.dataset.game)));
+  $("gm-back").addEventListener("click", closeGame);
+
   // ---------- 탭 ----------
-  const TABS = ["today", "weather", "stocks", "news", "movies", "books", "gas", "lottery"];
+  // 큰 분류 → 하위 탭. 새 관심사는 알맞은 분류에 이름을 넣고, 위 HTML 에 tab-이름 버튼과 이름 section 을 추가하면 됨
+  const GROUPS = { today: ["today", "weather", "lottery"], info: ["stocks", "news", "fx", "gas"], content: ["movies", "books", "games"] };
+  const GNAME = { today: "오늘", info: "정보", content: "컨텐츠" };
+  const TABS = Object.values(GROUPS).flat();
+  const groupOf = (t) => Object.keys(GROUPS).find(g => GROUPS[g].includes(t));
+  const lastSub = {};  // 분류마다 마지막으로 본 하위 탭 (페이지를 열어 둔 동안만)
+  let curTab = "today";
   function showTab(name, focus) {
     if (!TABS.includes(name)) name = "today";
-    TABS.forEach(t => { const on = t === name; $("tab-" + t).setAttribute("aria-selected", on ? "true" : "false"); $("tab-" + t).tabIndex = on ? 0 : -1; $(t).hidden = !on; });
+    const g = groupOf(name); curTab = name; lastSub[g] = name;
+    Object.keys(GROUPS).forEach(k => { if (k === g) $("grp-" + k).setAttribute("aria-current", "true"); else $("grp-" + k).removeAttribute("aria-current"); });
+    const bar = $("subtabs"); bar.setAttribute("aria-label", GNAME[g] + " 메뉴");
+    TABS.forEach(t => { const on = t === name, b = $("tab-" + t); b.hidden = !GROUPS[g].includes(t); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; $(t).hidden = !on; });
     if (tabReady && location.hash !== "#" + name) { try { history.replaceState(null, "", "#" + name); } catch (e) {} }
-    if (focus) $("tab-" + name).focus();
-    { const bar = $("tab-" + name).parentElement, t = $("tab-" + name); if (t.offsetLeft < bar.scrollLeft || t.offsetLeft + t.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = t.offsetLeft - 16; }
+    const tb = $("tab-" + name), x = tb.offsetLeft - bar.offsetLeft;
+    if (focus) tb.focus();
+    if (x < bar.scrollLeft || x + tb.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = x - 16;
     if (name === "weather" && lastW) drawHourly(lastW);
+    if (name === "today" && S.snap) renderInfo(S.snap);  // 주유소·도서에서 고른 종류를 요약 카드에 반영
   }
-  function goTab(name, focus) {  // 탭 바꾸기. 이미 아래로 내려와 있으면(탭 메뉴가 위에 붙은 상태) 새 탭의 처음으로 올림
-    const bar = document.querySelector("#content > .tabs"), pn = $("panels");
-    const stuck = pn.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 1;
+  function goTab(name, focus) {  // 탭 바꾸기. 이미 아래로 내려와 있으면(메뉴가 위에 붙은 상태) 새 탭의 처음으로 올림
+    const pn = $("panels"), stuck = pn.getBoundingClientRect().top < $("nav").getBoundingClientRect().bottom - 1;
     showTab(name, focus);
-    if (stuck) pn.scrollIntoView({ block: "start" });
+    if (stuck) toPanelTop();
   }
-  TABS.forEach((t, i) => {
-    $("tab-" + t).addEventListener("click", () => goTab(t));
+  function toPanelTop() {  // 메뉴가 맨 위에 붙고 바로 아래부터 화면이 시작되게
+    const sc = PHONE.matches ? $("scroll") : null, top = sc ? sc.getBoundingClientRect().top : 0;
+    (sc || window).scrollBy(0, $("panels").getBoundingClientRect().top - top - $("nav").offsetHeight);
+  }
+  // 폰에서는 큰 분류 버튼을 스크롤 칸 밖(화면 맨 아래 칸)으로 옮김
+  const PHONE = window.matchMedia("(max-width: 720px)"), groupsBar = document.querySelector(".groups");
+  const placeGroups = () => { if (PHONE.matches) $("scroll").after(groupsBar); else $("nav").prepend(groupsBar); };
+  PHONE.addEventListener("change", placeGroups); placeGroups();
+  // 큰 분류: 다른 분류로 가면 거기서 마지막에 보던 탭, 지금 분류를 다시 누르면 첫 탭
+  Object.keys(GROUPS).forEach(g => $("grp-" + g).addEventListener("click", () => goTab(groupOf(curTab) === g ? GROUPS[g][0] : lastSub[g] || GROUPS[g][0])));
+  TABS.forEach(t => {
+    $("tab-" + t).addEventListener("click", () => { if (t === "games" && curTab === t) closeGame(); goTab(t); });  // 게임 중에 '게임'을 다시 누르면 목록으로
     $("tab-" + t).addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); goTab(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length], true); }
+      const l = GROUPS[groupOf(t)], i = l.indexOf(t);
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); goTab(l[(i + (e.key === "ArrowRight" ? 1 : l.length - 1)) % l.length], true); }
     });
   });
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h)) showTab(h); });
@@ -1802,6 +1964,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     renderBrief(d);
     S.snap = d;
     renderInfo(d);
+    renderFx(d);
     renderWeather(wxOf(d));
     renderStocks();
     renderNews(d.news);
@@ -1835,7 +1998,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     }).catch(() => { S.media = { error: "load" }; if (S.snap) renderMovies(S.media); });
     getJSON("books.json").then((d) => {
       try { S.books = d && d.payload ? JSON.parse(d.payload) : null; } catch (e) { S.books = { error: "parse" }; }
-      if (S.snap) renderBooks(S.books);
+      if (S.snap) { renderBooks(S.books); renderInfo(S.snap); }
     }).catch(() => { S.books = null; if (S.snap) renderBooks(S.books); });
     const wxP = WX.sel ? wxLoad() : null;  // 다른 위치를 골라 두었으면 그 날씨도 같이 받아 둠 (최대 4초 기다림)
     try {
