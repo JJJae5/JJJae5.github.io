@@ -296,7 +296,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   body { height: 100%; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; }
   #scroll { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   .wrap { min-height: calc(100% + 1px); box-sizing: border-box; padding-bottom: 24px; }  /* 내용이 짧아도 이 칸이 스크롤을 받게 1px 여유 */
-  .nav { top: 0; }
+  .nav { top: 0; box-shadow: -10px 0 var(--bg), 10px 0 var(--bg); }  /* 양옆으로 조금 넓은 게임판이 메뉴 옆으로 비치지 않게 */
   .groups { margin: 0; gap: 0; padding: 0 max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px)); border: 0; border-top: 1px solid var(--line); border-radius: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
   .grpb { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 4px; font-size: 12px; border-radius: 0; }
   .grpb svg { width: 24px; height: 24px; }
@@ -490,6 +490,20 @@ dl.kv dd .m { font-family: var(--mono); font-weight: 400; }
 .gs .gp small { display: block; font-family: var(--font); font-size: 11.5px; font-weight: 400; color: var(--faint); }
 @media (max-width: 560px) { .gs { padding: 2px 12px; } .gs a { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0 10px; } .gs .gr { font-size: 17px; } .gs .gn { white-space: normal; } }
 
+/* 게임: 카드 목록 → 누르면 그 자리에 게임 (games/games.html 을 끼워 넣음) */
+.gm-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.gm { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 12px 18px; font: inherit; color: var(--ink); text-align: center; cursor: pointer; }
+.gm:hover { border-color: var(--accent); }
+.gm svg { width: 88px; height: 88px; }
+.gm b { display: block; font-size: 17px; font-weight: 700; }
+.gm small { font-size: 12.5px; color: var(--muted); }
+.gm-bar { display: flex; align-items: center; gap: 12px; max-width: 620px; margin: 0 auto; }
+.gm-bar b { font-size: 17px; font-weight: 700; }
+#gm-frame { margin: 8px auto 0; }
+#gm-frame iframe { display: block; width: 100%; height: 640px; border: 0; }
+@media (max-width: 860px) { .gm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { #gm-frame { margin-inline: -10px; } .gm { padding: 16px 10px 14px; gap: 9px; } .gm svg { width: 76px; height: 76px; } }  /* 판을 조금이라도 크게 */
+
 .empty, .err { color: var(--muted); font-size: 14px; padding: 8px 0; }
 .err { color: var(--air-worst); }
 .loading { padding: 40px 0; text-align: center; color: var(--muted); }
@@ -521,6 +535,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         <button class="tab" role="tab" id="tab-gas" aria-controls="gas" aria-selected="false" type="button" hidden>주유소</button>
         <button class="tab" role="tab" id="tab-movies" aria-controls="movies" aria-selected="false" type="button" hidden>미디어</button>
         <button class="tab" role="tab" id="tab-books" aria-controls="books" aria-selected="false" type="button" hidden>도서</button>
+        <button class="tab" role="tab" id="tab-games" aria-controls="games" aria-selected="false" type="button" hidden>게임</button>
       </div>
     </div>
 
@@ -586,6 +601,20 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         </div>
         <div id="bk-grid"></div>
         <div class="sh" style="margin:0"><span class="src" id="bk-note"></span><span class="src">알라딘 주간 베스트셀러 · 줄을 누르면 알라딘 책 정보로 가요</span></div>
+      </section>
+
+      <section class="tabpanel" id="games" role="tabpanel" aria-labelledby="tab-games" hidden>
+        <div class="gm-list" id="gm-list">
+          <button class="card gm" type="button" data-game="gomoku"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#e8bf6f"/><path d="M14 6v52M26 6v52M38 6v52M50 6v52M6 14h52M6 26h52M6 38h52M6 50h52" stroke="#7a5b2e" stroke-width="1.4"/><circle cx="14" cy="50" r="5.4" fill="#1b1d1f"/><circle cx="26" cy="38" r="5.4" fill="#1b1d1f"/><circle cx="38" cy="26" r="5.4" fill="#1b1d1f"/><circle cx="50" cy="14" r="5.4" fill="#1b1d1f"/><circle cx="26" cy="26" r="5.4" fill="#fbfbf8"/><circle cx="38" cy="38" r="5.4" fill="#fbfbf8"/><circle cx="26" cy="50" r="5.4" fill="#fbfbf8"/></svg><span><b>오목</b><small>컴퓨터와 · 둘이서</small></span></button>
+          <button class="card gm" type="button" data-game="chess"><svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="gmc"><rect x="2" y="2" width="60" height="60" rx="10"/></clipPath><g clip-path="url(#gmc)"><path fill="#ecd3a5" d="M2 2h60v60H2z"/><path fill="#8a5a35" d="M17 2h15v15H17zM47 2h15v15H47zM2 17h15v15H2zM32 17h15v15H32zM17 32h15v15H17zM47 32h15v15H47zM2 47h15v15H2zM32 47h15v15H32z"/></g><path d="M32 13a6.5 6.5 0 0 1 4.6 11.1h3.4v4.4h-3.6c.4 7 2.200 11.500 6 15.500v6H21.600v-6c3.800-4 5.600-8.500 6-15.500H24v-4.400h3.400A6.500 6.500 0 0 1 32 13z" fill="#fbf6ea" stroke="#3b2a17" stroke-width="2" stroke-linejoin="round"/></svg><span><b>체스</b><small>컴퓨터와 · 둘이서</small></span></button>
+          <button class="card gm" type="button" data-game="janggi"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#e8bf6f"/><path d="M12 6v52M32 6v52M52 6v52M6 12h52M6 32h52M6 52h52M12 12l40 40M52 12L12 52" stroke="#7a5b2e" stroke-width="1.400"/><path d="M15.5 9H26.5L34 16.5V27.5L26.5 35H15.5L8 27.5V16.5z" fill="#fbefd2" stroke="#17663c" stroke-width="2.200"/><text x="21" y="27.5" text-anchor="middle" font-family="'Noto Serif KR','Nanum Myeongjo','Batang',serif" font-weight="700" font-size="16" fill="#17663c">楚</text><path d="M37.5 30H48.5L56 37.5V48.5L48.5 56H37.5L30 48.5V37.5z" fill="#fbefd2" stroke="#bd2129" stroke-width="2.200"/><text x="43" y="48.5" text-anchor="middle" font-family="'Noto Serif KR','Nanum Myeongjo','Batang',serif" font-weight="700" font-size="16" fill="#bd2129">漢</text></svg><span><b>장기</b><small>컴퓨터와 · 둘이서</small></span></button>
+          <button class="card gm" type="button" data-game="minesweeper"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#c9d3d6"/><rect x="7" y="7" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="24" y="7" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="41" y="7" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="7" y="24" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="24" y="24" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="41" y="24" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="7" y="41" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="24" y="41" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="41" y="41" width="15" height="15" rx="3" fill="#7fa08f"/><g font-family="'IBM Plex Mono',monospace" font-weight="600" font-size="11.500" text-anchor="middle"><text x="31.500" y="18.500" fill="#2f6fb3">1</text><text x="14.500" y="35.500" fill="#2f8a4c">2</text><text x="14.500" y="52.500" fill="#2f6fb3">1</text></g><path d="M29 27v9.500" stroke="#fbfbf8" stroke-width="1.800" stroke-linecap="round"/><path d="M29 26l7.500 3.500-7.500 3.500z" fill="#ffb347"/></svg><span><b>지뢰찾기</b><small>초급 · 중급 · 고급</small></span></button>
+        </div>
+        <div id="gm-play" hidden>
+          <div class="gm-bar"><button class="chip" id="gm-back" type="button">‹ 게임 목록</button><b id="gm-name"></b></div>
+          <div id="gm-frame"></div>
+        </div>
+        <div class="sh" style="margin:0"><span class="src">전적과 최고 기록은 이 기기(브라우저)에만 저장돼요.</span></div>
       </section>
 
       <section class="tabpanel" id="lottery" role="tabpanel" aria-labelledby="tab-lottery" hidden></section>
@@ -1861,9 +1890,29 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     $("gseg-" + k).addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); gFuel = ks[(i + 1) % 2]; try { localStorage.setItem("briefing-gas", gFuel); } catch (err) {} renderGas(lastGas); $("gseg-" + gFuel).focus(); } });
   });
 
+  // ---------- 게임 (games/games.html 한 페이지에 네 게임, #이름 으로 고름) ----------
+  const GAMES = { gomoku: "오목", chess: "체스", janggi: "장기", minesweeper: "지뢰찾기" };
+  let gameFrame = null;
+  function openGame(k) {
+    const url = new URL("games/games.html#" + k, document.baseURI).href;
+    $("gm-list").hidden = true; $("gm-play").hidden = false;
+    $("gm-frame").style.maxWidth = k === "minesweeper" ? "1000px" : "620px";  // 넓은 화면에서 판이 한 화면에 들어오게 (지뢰찾기 고급은 옆으로 김)
+    if (!gameFrame) { gameFrame = el("iframe"); gameFrame.name = "briefing-game"; gameFrame.src = url; $("gm-frame").appendChild(gameFrame); }  // 처음 누를 때만 받아 옴
+    else gameFrame.contentWindow.location.replace(url);  // 두던 판은 그대로 남음
+    gameFrame.title = $("gm-name").textContent = GAMES[k];
+    if (PHONE.matches) toPanelTop();
+  }
+  function closeGame() { $("gm-play").hidden = true; $("gm-list").hidden = false; }
+  window.addEventListener("message", (e) => {
+    const h = e.data && e.data.briefingGameHeight;
+    if (gameFrame && e.source === gameFrame.contentWindow && h > 0 && h < 5000) gameFrame.style.height = Math.ceil(h) + "px";
+  });
+  document.querySelectorAll("[data-game]").forEach(b => b.addEventListener("click", () => openGame(b.dataset.game)));
+  $("gm-back").addEventListener("click", closeGame);
+
   // ---------- 탭 ----------
   // 큰 분류 → 하위 탭. 새 관심사는 알맞은 분류에 이름을 넣고, 위 HTML 에 tab-이름 버튼과 이름 section 을 추가하면 됨
-  const GROUPS = { today: ["today", "weather", "lottery"], info: ["stocks", "news", "fx", "gas"], content: ["movies", "books"] };
+  const GROUPS = { today: ["today", "weather", "lottery"], info: ["stocks", "news", "fx", "gas"], content: ["movies", "books", "games"] };
   const GNAME = { today: "오늘", info: "정보", content: "컨텐츠" };
   const TABS = Object.values(GROUPS).flat();
   const groupOf = (t) => Object.keys(GROUPS).find(g => GROUPS[g].includes(t));
@@ -1885,7 +1934,11 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   function goTab(name, focus) {  // 탭 바꾸기. 이미 아래로 내려와 있으면(메뉴가 위에 붙은 상태) 새 탭의 처음으로 올림
     const pn = $("panels"), stuck = pn.getBoundingClientRect().top < $("nav").getBoundingClientRect().bottom - 1;
     showTab(name, focus);
-    if (stuck) (PHONE.matches ? $("scroll") : window).scrollBy(0, pn.getBoundingClientRect().top - $("nav").getBoundingClientRect().bottom);
+    if (stuck) toPanelTop();
+  }
+  function toPanelTop() {  // 메뉴가 맨 위에 붙고 바로 아래부터 화면이 시작되게
+    const sc = PHONE.matches ? $("scroll") : null, top = sc ? sc.getBoundingClientRect().top : 0;
+    (sc || window).scrollBy(0, $("panels").getBoundingClientRect().top - top - $("nav").offsetHeight);
   }
   // 폰에서는 큰 분류 버튼을 스크롤 칸 밖(화면 맨 아래 칸)으로 옮김
   const PHONE = window.matchMedia("(max-width: 720px)"), groupsBar = document.querySelector(".groups");
@@ -1894,7 +1947,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   // 큰 분류: 다른 분류로 가면 거기서 마지막에 보던 탭, 지금 분류를 다시 누르면 첫 탭
   Object.keys(GROUPS).forEach(g => $("grp-" + g).addEventListener("click", () => goTab(groupOf(curTab) === g ? GROUPS[g][0] : lastSub[g] || GROUPS[g][0])));
   TABS.forEach(t => {
-    $("tab-" + t).addEventListener("click", () => goTab(t));
+    $("tab-" + t).addEventListener("click", () => { if (t === "games" && curTab === t) closeGame(); goTab(t); });  // 게임 중에 '게임'을 다시 누르면 목록으로
     $("tab-" + t).addEventListener("keydown", (e) => {
       const l = GROUPS[groupOf(t)], i = l.indexOf(t);
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); goTab(l[(i + (e.key === "ArrowRight" ? 1 : l.length - 1)) % l.length], true); }
