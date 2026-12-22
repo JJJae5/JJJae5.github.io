@@ -437,7 +437,8 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .hk-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 10px; justify-items: stretch; min-width: 230px; padding: 22px; border-radius: 16px; background: var(--bg); color: var(--fg); text-align: center; box-shadow: 0 14px 40px rgb(0 10 18 / .5); }
 .hk-card b { font-size: 1.35rem; }
 .hk-card .n { font: 700 2.4rem/1.1 var(--display); font-variant-numeric: tabular-nums; margin-bottom: 6px; }
-.hk-card button { padding: 12px 16px; font-size: 1rem; border-radius: 10px; }
+.hk-card .hk-grip { width: 250px; margin-bottom: 4px; } .hk-card .hint { min-height: 2.6em; text-wrap: balance; } .hk-card button { -webkit-tap-highlight-color: transparent; }
+.hk-card > button { padding: 12px 16px; font-size: 1rem; border-radius: 10px; }
 .hk-full :focus-visible { outline: 3px solid #f5b72e; outline-offset: 1px; }
 .hk-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* 하루 브리핑 안에 들어갔을 때 */
@@ -850,6 +851,14 @@ button.ghost:disabled { opacity: .45; cursor: default; }
         </div>
         <p class="hint">난이도가 높을수록 퍽도 더 빨라져요.</p>
       </section>
+      <section class="wide" data-htouch>
+        <h2>손가락 조작</h2>
+        <div class="seg" role="group" aria-label="손가락 조작">
+          <button type="button" data-hgrip="front">손끝 앞에 띄우기</button>
+          <button type="button" data-hgrip="pad">터치패드처럼 밀기</button>
+        </div>
+        <p class="hint" data-hgriphint></p>
+      </section>
       <p class="hint wide" id="hduelhint" style="margin:0">폰을 가운데 놓고 마주 앉아, 위아래에서 한 손가락씩 쓰면 돼요. PC에서는 아래쪽이 방향키, 위쪽이 W·A·S·D예요.</p>
       <section class="wide" id="hstatsec">
         <h2>난이도별 전적</h2>
@@ -862,7 +871,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     </div>
     <ul class="rules">
       <li>아래쪽 빨간 말렛이 나예요. 손가락을 대고 움직이면 따라오고, 빠르게 밀수록 퍽이 세게 나가요.</li>
-      <li>손가락에 가리지 않게 말렛은 손끝보다 조금 앞에 있어요. 가운데 선은 넘을 수 없어요.</li>
+      <li>손가락에 가리지 않게 말렛은 손끝 앞에 떠 있어요. 테이블 아래 빈 곳까지 손가락을 내려도 돼요. 가운데 선은 넘을 수 없어요.</li>
       <li>옆벽에 튕겨 치면 막기 어려워요. 골을 먹은 쪽이 먼저 쳐요.</li>
       <li>PC에서는 마우스를 움직이거나 방향키를 쓰면 돼요. Esc 키를 누르면 잠깐 멈춰요.</li>
       <li>컴퓨터와 끝까지 한 경기만 전적에 기록돼요.</li>
@@ -878,7 +887,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   </div>
   <div class="hk-area">
     <canvas id="hcanvas" aria-label="에어하키 테이블"></canvas>
-    <div class="hk-card" id="hcard" hidden><b id="hcardmsg"></b><span class="n" id="hcardnum"></span><button class="restart" id="hgo" type="button"></button><button class="ghost" id="hagain" type="button">처음부터 다시</button><button class="ghost" id="hexit" type="button">나가기</button></div>
+    <div class="hk-card" id="hcard" hidden><b id="hcardmsg"></b><span class="n" id="hcardnum"></span><div class="hk-grip" data-htouch><div class="seg" role="group" aria-label="손가락 조작"><button type="button" data-hgrip="front">손끝 앞</button><button type="button" data-hgrip="pad">터치패드</button></div><p class="hint" data-hgriphint></p></div><button class="restart" id="hgo" type="button"></button><button class="ghost" id="hagain" type="button">처음부터 다시</button><button class="ghost" id="hexit" type="button">나가기</button></div>
   </div>
   <p class="hk-say" id="hsay" aria-live="polite"></p>
 </div>
@@ -3056,7 +3065,11 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const read = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (_) { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
-  const set = read('hockey-set', { mode: 'ai', level: 2, target: 7, sound: true });
+  const set = read('hockey-set', { mode: 'ai', level: 2, target: 7, sound: true, grip: 'front' });
+  const GRIP = { front: '손가락 바로 앞에 말렛이 떠서 따라와요.', pad: '아무 데나 대고 밀면, 민 방향으로 말렛이 움직여요.' };
+  if (!GRIP[set.grip]) set.grip = 'front';
+  const touch = matchMedia('(any-pointer: coarse)');
+  const LIFT = 64, ROOM = 56, PUSH = 1.4; // 말렛을 손끝에서 띄우는 거리와 테이블 밖 손가락 자리(화면 픽셀), 터치패드식에서 손보다 더 움직이는 배율
   if (!LEVEL[set.level]) set.level = 2;
   let stats = read('hockey-stats', {});
 
@@ -3193,15 +3206,18 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   // ---- 경기 ----
   let g = null, art = null, fx = newFx(), view = null;   // view: 테이블이 화면 어디에 얼마나 크게 놓였는지
   let state = 'off', timer = 0, scorer = 0, raf = 0, before = 0; // off 안 함 · count 셋 세기 · play · goal 골 직후 · pause · over
-  const hands = new Map(), keys = new Set(); // 화면을 누르고 있는 손가락 → 아래(0)/위(1) 말렛
+  const hands = new Map(), keys = new Set(); // 화면을 누르고 있는 손가락 → { 아래(0)/위(1) 말렛, 마지막 자리 }
   const duel = () => !g.ai[1];
 
+  // 테이블 위아래로 비워 둘 자리. 손가락을 쓰는 기기에서는 골문 앞까지 말렛을 내릴 수 있게 손가락 자리를 남김 (위쪽은 막대가 이미 자리를 줌)
+  const rooms = two => touch.matches ? [two ? ROOM - 26 : 2, ROOM] : [2, 12];
   function layout() {
     if (full.hidden || !g) return;
     const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (!w || !h) return;
-    const s = Math.min((w - 8) / (100 + 2 * RAIL), (h - 14) / (g.H + 2 * RAIL));
-    view = { s, dpr, x: (w - (100 + 2 * RAIL) * s) / 2, y: (h - 10 - (g.H + 2 * RAIL) * s) / 2 };
+    const [top, bottom] = rooms(duel());
+    const s = Math.min((w - 8) / (100 + 2 * RAIL), (h - top - bottom) / (g.H + 2 * RAIL));
+    view = { s, dpr, x: (w - (100 + 2 * RAIL) * s) / 2, y: top + (h - top - bottom - (g.H + 2 * RAIL) * s) / 2 };
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     art = paint(g.H, s * dpr);
     draw();
@@ -3225,7 +3241,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     const H = g.H, two = duel();
     if (state === 'count') {
       const n = String(Math.ceil(timer / .65));
-      if (two) { word(c, n, 50, H * .86, 24, '#17303f'); word(c, n, 50, H * .14, 24, '#17303f', true); } else word(c, n, 50, H * .38, 30, '#17303f');
+      if (two) { word(c, n, 50, H * .75, 22, '#17303f'); word(c, n, 50, H * .25, 22, '#17303f', true); } else word(c, n, 50, H * .38, 30, '#17303f');
     } else if (state === 'goal') {
       const pop = calm.matches ? 1 : 1 + .5 * Math.max(0, (timer - .95) / .25);
       if (two) word(c, '골!', 50, scorer ? H * .25 : H * .75, 24 * pop, COLOR[scorer][0], scorer === 1);
@@ -3239,6 +3255,14 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
     c.setTransform(view.s * view.dpr, 0, 0, view.s * view.dpr, view.x * view.dpr, view.y * view.dpr);
     render(c, art, g, fx);
+    if (state === 'count' && touch.matches && !hands.size) { // 손가락을 어디에 대는지 안내
+      const w = canvas.clientWidth, edge = view.y + (g.H + 2 * RAIL) * view.s, y = (edge + canvas.clientHeight) / 2;
+      c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+      c.fillStyle = '#b9ced9'; c.font = '600 14px "IBM Plex Sans KR", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const text = set.grip === 'pad' ? '아무 데나 대고 밀어 보세요' : '이 근처에 손가락을 대고 움직이세요';
+      c.fillText(text, w / 2, y);
+      if (duel()) { c.translate(w / 2, view.y / 2); c.rotate(Math.PI); c.fillText(text, 0, 0); }
+    }
   }
 
   function frame(now) {
@@ -3276,7 +3300,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   let held = null; // 멈추기 전의 상태
 
   function begin() { // 새 경기
-    const h = canvas.clientHeight - 14, w = canvas.clientWidth - 8;
+    const [top, bottom] = rooms(set.mode === 'duel'), h = canvas.clientHeight - top - bottom, w = canvas.clientWidth - 8;
     const H = Math.max(155, Math.min(185, h / w * (100 + 2 * RAIL) - 2 * RAIL)); // 폰 화면 비율에 맞춰 테이블 길이를 정함
     g = A.create({ height: Math.round(H), ai: [0, set.mode === 'duel' ? 0 : set.level], target: set.target });
     A.serve(g, set.mode === 'duel' ? +(Math.random() < .5) : 0);
@@ -3345,27 +3369,33 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   // ---- 손가락·마우스 ----
   function point(e, side) {
     if (!view) return;
-    const r = canvas.getBoundingClientRect(), H = g.H, toY = y => (y - r.top - view.y) / view.s - RAIL;
-    let y = toY(e.clientY);
+    const r = canvas.getBoundingClientRect();
+    let y = (e.clientY - r.top - view.y) / view.s - RAIL;
     const x = (e.clientX - r.left - view.x) / view.s - RAIL;
-    if (e.pointerType !== 'mouse') { // 손가락에 가리지 않게 조금 앞으로. 골문 가까이에서는 손끝과 같아져 끝까지 내려감
-      const back = side ? y : H - y, ahead = 30 / view.s * Math.max(0, Math.min(1, (back - A.MALLET) / 22));
-      y += side ? ahead : -ahead;
-    }
+    if (e.pointerType !== 'mouse') y += (side ? LIFT : -LIFT) / view.s; // 말렛 전체가 손가락 앞으로 나오게
     A.aim(g, side, x, y);
   }
+  // 터치패드식: 손가락이 어디 있든, 움직인 만큼만 말렛을 옮김. 벽에 닿은 뒤 더 민 만큼은 버려서 되돌리면 바로 따라옴
+  function push(e, hand) {
+    if (!view) return;
+    const m = g.mallets[hand.side], k = PUSH / view.s;
+    A.aim(g, hand.side, m.tx + (e.clientX - hand.x) * k, m.ty + (e.clientY - hand.y) * k);
+    hand.x = e.clientX; hand.y = e.clientY;
+  }
+  const move = (e, hand) => { if (set.grip === 'pad' && e.pointerType !== 'mouse') push(e, hand); else point(e, hand.side); };
   canvas.addEventListener('pointerdown', e => {
     if (!g || state === 'pause' || state === 'over') return;
     sound.wake();
     const r = canvas.getBoundingClientRect(), side = duel() && (e.clientY - r.top - view.y) / view.s - RAIL < g.H / 2 ? 1 : 0;
-    for (const [id, s] of hands) if (s === side) hands.delete(id); // 같은 쪽은 나중에 댄 손가락을 따름
-    hands.set(e.pointerId, side);
+    for (const [id, old] of hands) if (old.side === side) hands.delete(id); // 같은 쪽은 나중에 댄 손가락을 따름
+    const hand = { side, x: e.clientX, y: e.clientY };
+    hands.set(e.pointerId, hand);
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-    point(e, side);
+    move(e, hand);
   });
   canvas.addEventListener('pointermove', e => {
     if (!g || state === 'pause' || state === 'over') return;
-    if (hands.has(e.pointerId)) point(e, hands.get(e.pointerId));
+    if (hands.has(e.pointerId)) move(e, hands.get(e.pointerId));
     else if (e.pointerType === 'mouse' && !duel()) point(e, 0); // 마우스는 누르지 않아도 따라옴
   });
   for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { if (e.type === 'pointerup') sound.wake(); hands.delete(e.pointerId); });
@@ -3400,6 +3430,9 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     const two = set.mode === 'duel', going = state === 'pause';
     $('hlevelsec').hidden = $('hstatsec').hidden = two; $('hduelhint').hidden = !two;
     $('hstart').textContent = going ? `이어서 하기 ${g.score[0]} : ${g.score[1]}` : '경기 시작'; $('hnew').hidden = !going;
+    document.querySelectorAll('[data-hgrip]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hgrip === set.grip));
+    document.querySelectorAll('[data-hgriphint]').forEach(p => { p.textContent = GRIP[set.grip]; });
+    document.querySelectorAll('[data-htouch]').forEach(b => { b.hidden = !touch.matches; });
     $('hsound').setAttribute('aria-pressed', set.sound);
     $('hstatsbody').innerHTML = Object.keys(LEVEL).map(l => {
       const s = stats[l] || { w: 0, l: 0 }, n = s.w + s.l;
@@ -3410,6 +3443,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   document.querySelectorAll('[data-hmode]').forEach(b => b.addEventListener('click', () => change('mode', b.dataset.hmode)));
   document.querySelectorAll('[data-hlevel]').forEach(b => b.addEventListener('click', () => change('level', +b.dataset.hlevel)));
   document.querySelectorAll('[data-htarget]').forEach(b => b.addEventListener('click', () => change('target', +b.dataset.htarget)));
+  document.querySelectorAll('[data-hgrip]').forEach(b => b.addEventListener('click', () => change('grip', b.dataset.hgrip)));
   $('hsound').addEventListener('click', () => { change('sound', !set.sound); if (set.sound) { sound.wake(); sound.buzz(20); } });
   const clear = $('hclear');
   clear.addEventListener('click', () => {
