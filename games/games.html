@@ -285,7 +285,9 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .sq.l { background-color: #ecd3a5; background-image: var(--maple-tex, none); }
 .sq.d { background-color: #8a5a35; background-image: var(--walnut-sq, none); }
 .sq::before { content: ""; position: absolute; inset: 0; pointer-events: none; }
-.sq.last::before { background: rgb(240 200 80 / .38); }
+/* 마지막 수: 나무색과 확실히 다른 파랑. 떠난 칸은 옅은 바탕에 점선, 도착한 칸은 진한 바탕에 굵은 테두리 */
+.sq.from::before { background: rgb(125 185 255 / .55); outline: max(2px, calc(var(--cc) * .045)) dashed rgb(20 80 200 / .85); outline-offset: calc(var(--cc) * -.075); }
+.sq.to::before { background: rgb(40 125 245 / .62); box-shadow: inset 0 0 0 max(3px, calc(var(--cc) * .075)) #1452cc, inset 0 0 0 max(4px, calc(var(--cc) * .1)) rgb(255 255 255 / .75); }
 .sq.sel::before { background: rgb(240 200 80 / .55); box-shadow: inset 0 0 0 3px rgb(255 225 120 / .9); }
 .sq.check::before { background: radial-gradient(circle, rgb(230 40 30 / .85) 0, rgb(230 40 30 / .45) 45%, transparent 72%); }
 .sq.mv::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgb(30 20 5 / .32); pointer-events: none; z-index: 2; }
@@ -296,8 +298,9 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   text-shadow: 0 calc(var(--cc) * .04) calc(var(--cc) * .06) rgb(20 10 0 / .55), 0 0 1px #3b2a17; }
 .pc.b { color: #1b1916; -webkit-text-stroke: calc(var(--cc) * .012) #000;
   text-shadow: 0 1px 0 rgb(255 255 255 / .18), 0 calc(var(--cc) * .04) calc(var(--cc) * .06) rgb(10 5 0 / .6); }
-.sq.drop .pc { animation: cdrop .18s cubic-bezier(.2,.8,.3,1.15); }
-@keyframes cdrop { from { transform: translateY(-10%) scale(1.08); } }
+.sq.slide .pc { z-index: 4; }  /* 미끄러지는 동안 다른 기물 위로 */
+.sq.to.slide::before { animation: cland .5s .12s ease-out backwards; }
+@keyframes cland { from { background: rgb(120 190 255 / .95); } }
 .sq:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 #cboard.wait .sq, #cboard.over .sq { cursor: default; }
 .cpromo { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; z-index: 5;
@@ -308,7 +311,14 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .cpromo-row button { width: calc(var(--cc) * 1.2); height: calc(var(--cc) * 1.2); border: 0; border-radius: 10px; cursor: pointer;
   background: #ecd3a5; box-shadow: 0 3px 0 #8a5a35, 0 6px 14px rgb(0 0 0 / .4); display: grid; place-items: center; }
 .cpromo-row button:hover { background: #f5e2bd; }
-@media (prefers-reduced-motion: reduce) { .sq.drop .pc { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sq.to.slide::before { animation: none; } }
+.ctools { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+#csound { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--chip); color: var(--fg); cursor: pointer; }
+#csound svg { width: 20px; height: 20px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#csound .spk { fill: currentColor; }
+#csound .off, #csound[aria-pressed="false"] .on { display: none; }
+#csound[aria-pressed="false"] .off { display: inline; }
+#csound[aria-pressed="false"] { color: var(--muted); }
 /* janggi: kaya board with palace diagonals drawn in SVG, octagonal wooden pieces sized by rank */
 #jmsg { font-weight: 600; min-height: 1.5em; line-height: 1.5; margin: 0; }
 #jmsg.win { color: var(--good); } #jmsg.lose { color: var(--danger); }
@@ -591,9 +601,12 @@ button.ghost:disabled { opacity: .45; cursor: default; }
         <h1>체스</h1>
         <p class="sub">상대 킹을 체크메이트하면 이겨요.</p>
       </div>
-      <button type="button" class="gsetbtn" id="csetbtn" aria-expanded="false" aria-controls="cpanel">
-        <span class="gsetlabel">설정</span><span class="gsetsum" id="csetsum">중급 컴퓨터</span><span class="chev" aria-hidden="true">▾</span>
-      </button>
+      <div class="ctools">
+        <button id="csound" type="button" aria-pressed="true" aria-label="소리" title="소리 켜고 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+        <button type="button" class="gsetbtn" id="csetbtn" aria-expanded="false" aria-controls="cpanel">
+          <span class="gsetlabel">설정</span><span class="gsetsum" id="csetsum">중급 컴퓨터</span><span class="chev" aria-hidden="true">▾</span>
+        </button>
+      </div>
     </header>
 
     <div class="gpanel" id="cpanel" hidden>
@@ -668,6 +681,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     </div>
     <ul class="rules">
       <li>기물을 누르면 갈 수 있는 칸에 점이 표시되고, 잡을 수 있는 기물에는 고리가 표시돼요.</li>
+      <li>방금 움직인 기물은 파란 칸으로 보여요. 점선 칸에서 떠나 굵은 테두리 칸에 도착했어요. 스피커 버튼으로 소리를 끌 수 있어요.</li>
       <li>캐슬링, 앙파상, 폰 승진, 스테일메이트, 3회 반복, 50수 규칙, 기물 부족 무승부를 모두 지원해요.</li>
       <li>컴퓨터와 끝까지 둔 판만 전적에 기록돼요. 결과가 나온 판은 무를 수 없어요.</li>
     </ul>
@@ -1987,6 +2001,73 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     } catch (_) {}
   })();
 
+  // ---- 소리: 파일 없이 나무 부딪는 소리를 계산해서 만듦. 폰 스피커에서도 들리게 500Hz~3kHz 위주 ----
+  const sound = (() => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const btn = $('csound');
+    let on = store.get('chess-sound') !== 'off', ctx = null;
+    const bufs = {};
+    // 한 번 두드리는 소리: 짧게 사라지는 울림 몇 개 + 맨 앞의 '딱' 하는 잡음
+    const knock = (f, at, vol = 1, len = 1) => ({ at, vol, parts: [[f, 1, .045 * len], [f * 1.72, .7, .028 * len], [f * 2.9, .45, .014 * len], [f * .52, .55, .06 * len]], noise: .8 });
+    const bell = (f, at, vol, len) => ({ at, vol, parts: [[f, 1, len], [f * 2, .35, len * .6], [f * 3, .12, len * .35]], noise: 0 });
+    const RECIPES = {
+      me: [knock(880, 0)],
+      other: [knock(640, 0)],                                      // 상대(컴퓨터·흑)는 조금 낮은 소리
+      capture: [knock(1050, 0, .85), knock(520, .075, 1, 1.5)],     // 잡을 때: 부딪고 내려놓는 두 번
+      castle: [knock(800, 0), knock(700, .13)],
+      check: [knock(880, 0), bell(988, .1, .5, .12), bell(1319, .22, .55, .2)],
+      win: [knock(880, 0), bell(784, .15, .45, .2), bell(988, .29, .45, .2), bell(1175, .43, .45, .2), bell(1568, .57, .55, .4)],
+      lose: [knock(640, 0), bell(784, .15, .5, .22), bell(622, .34, .5, .25), bell(523, .53, .55, .45)],
+      draw: [knock(760, 0), bell(784, .15, .5, .22), bell(784, .38, .5, .35)],
+    };
+    function build(name) {
+      const sr = ctx.sampleRate, hits = RECIPES[name];
+      const dur = Math.max(...hits.map(h => h.at + Math.max(...h.parts.map(p => p[2])) * 6)) + .02;
+      const buf = ctx.createBuffer(1, Math.ceil(dur * sr), sr), d = buf.getChannelData(0);
+      for (const h of hits) {
+        const s0 = Math.floor(h.at * sr);
+        for (let i = 0; s0 + i < d.length; i++) {
+          const t = i / sr;
+          let v = 0;
+          for (const [f, a, tau] of h.parts) v += a * Math.exp(-t / tau) * Math.sin(6.2832 * f * t);
+          if (h.noise && t < .02) v += h.noise * (Math.random() * 2 - 1) * Math.exp(-t / .003);
+          d[s0 + i] += h.vol * v * Math.min(1, t / .0008);
+        }
+      }
+      let peak = 0;
+      for (const v of d) peak = Math.max(peak, Math.abs(v));
+      for (let i = 0; i < d.length; i++) d[i] *= .9 / peak;
+      return buf;
+    }
+    // 브라우저는 화면을 한 번 누른 뒤에만 소리를 허용하므로, 누를 때마다 준비 상태를 확인
+    function wake() {
+      if (!on || !AC) return;
+      try {
+        ctx = ctx || new AC();
+        if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      } catch (_) {}
+    }
+    ['pointerup', 'click', 'keydown'].forEach(t => $('view-chess').addEventListener(t, wake, true));
+    function play(name, delay = 0) {
+      if (!on || !ctx || document.hidden || !boardEl.offsetWidth) return; // 다른 게임·탭을 보는 중이면 조용히
+      const asked = performance.now();
+      const go = () => {
+        if (performance.now() - asked > 500) return; // 늦게 깨어났으면 지난 소리는 버림
+        const src = ctx.createBufferSource();
+        src.buffer = bufs[name] || (bufs[name] = build(name));
+        src.connect(ctx.destination); src.start(ctx.currentTime + delay);
+      };
+      try { if (ctx.state === 'running') go(); else ctx.resume().then(go, () => {}); } catch (_) {}
+    }
+    const show = () => btn.setAttribute('aria-pressed', on);
+    btn.addEventListener('click', () => {
+      on = !on; store.set('chess-sound', on ? 'on' : 'off'); show();
+      if (on) { wake(); play('me'); }
+    });
+    show();
+    return { play };
+  })();
+
   // ---- board squares ----
   const cells = [];
   for (let i = 0; i < 64; i++) {
@@ -2016,7 +2097,20 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   const humanTurn = () => !over && (mode === 'pvp' || game.turn() === myColor);
   function setMsg(t, cls = '') { msgEl.textContent = t; msgEl.className = cls; }
 
-  function render(dropSq) {
+  const SLIDE = 180; // ms
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // 기물이 떠난 칸에서 도착한 칸으로 미끄러지게
+  function slide(from, to) {
+    const a = cells.findIndex((_, i) => sqAt(i) === from), b = cells.findIndex((_, i) => sqAt(i) === to);
+    const pc = cells[b].querySelector('.pc');
+    if (calm.matches || !pc || !pc.animate) return;
+    const dx = (a % 8) - (b % 8), dy = ((a / 8) | 0) - ((b / 8) | 0);
+    cells[b].classList.add('slide');
+    pc.animate([{ transform: `translate(calc(var(--cc) * ${dx}), calc(var(--cc) * ${dy} - 2%))` }, { transform: 'translate(0, -2%)' }],
+      { duration: SLIDE, easing: 'cubic-bezier(.3,.1,.3,1)' });
+  }
+
+  function render(moved) {
     const hist = game.history({ verbose: true });
     const last = hist[hist.length - 1];
     let checkSq = null;
@@ -2034,14 +2128,23 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       const light = (fileIdx + rank) % 2 === 1;
       const p = game.get(sq);
       el.className = 'sq ' + (light ? 'l' : 'd');
-      if (last && (last.from === sq || last.to === sq)) el.classList.add('last');
+      if (last && last.from === sq) el.classList.add('from');
+      if (last && last.to === sq) el.classList.add('to');
       if (sel === sq) el.classList.add('sel');
       if (checkSq === sq) el.classList.add('check');
       if (tset.has(sq)) el.classList.add(p || tset.get(sq).flags.includes('e') ? 'cap' : 'mv');
-      if (dropSq === sq) el.classList.add('drop');
       el.innerHTML = p ? `<span class="pc ${p.color}">${GLYPH[p.type]}︎</span>` : '';
       el.setAttribute('aria-label', sq + (p ? ` ${CNAME[p.color]} ${PNAME[p.type]}` : ''));
     });
+    if (moved) {
+      slide(moved.from, moved.to);
+      const r = moved.from[1];
+      if (moved.flags.includes('k')) slide('h' + r, 'f' + r); // 캐슬링은 룩도 같이
+      if (moved.flags.includes('q')) slide('a' + r, 'd' + r);
+    }
+    renderBar(hist);
+  }
+  function renderBar(hist = game.history()) {
     const t = game.turn();
     const who = over ? '대국 종료' : mode === 'ai' ? (t === myColor ? `내 차례 (${CNAME[t]})` : '컴퓨터 차례') : `${CNAME[t]} 차례`;
     turnEl.innerHTML = `<span class="turn-dot ${t === 'w' ? 'w stone-w' : 'b stone-b'}"></span>${who}`;
@@ -2118,18 +2221,34 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     return true;
   }
 
-  function afterMove(dropSq) {
+  function moveSound(m) {
+    if (game.in_checkmate()) return mode === 'ai' && m.color !== myColor ? 'lose' : 'win';
+    if (over) return 'draw';
+    if (game.in_check()) return 'check';
+    if (m.captured) return 'capture';
+    if (/[kq]/.test(m.flags)) return 'castle';
+    return m.color === (mode === 'ai' ? myColor : 'w') ? 'me' : 'other';
+  }
+  // 예: 컴퓨터: 나이트 g8 → f6 (폰 잡음)
+  function moveText(m) {
+    const who = mode === 'ai' ? (m.color === myColor ? '나' : '컴퓨터') : CNAME[m.color];
+    const extra = [m.captured && `${PNAME[m.captured]} 잡음`, m.promotion && `${PNAME[m.promotion]}으로 승진`.replace('트으로', '트로'), /[kq]/.test(m.flags) && '캐슬링'].filter(Boolean).join(', ');
+    return `${who}: ${PNAME[m.piece]} ${m.from} → ${m.to}${extra ? ` (${extra})` : ''}`;
+  }
+
+  function afterMove(m) {
     sel = null; targets = [];
     const ended = checkEnd();
-    if (!ended) setMsg(game.in_check() ? '체크!' : '');
-    render(dropSq);
+    if (!ended) setMsg((game.in_check() ? '체크! ' : '') + moveText(m));
+    render(m);
+    sound.play(moveSound(m), calm.matches ? 0 : SLIDE * .6 / 1000); // 기물이 칸에 닿을 즈음
     if (!ended) { startClock(); maybeAI(); }
   }
 
   function doMove(from, to, promotion) {
     const m = game.move({ from, to, promotion: promotion || 'q' });
     if (!m) return;
-    afterMove(to);
+    afterMove(m);
   }
 
   function askPromotion(from, to) {
@@ -2261,19 +2380,18 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 
   function maybeAI() {
     if (mode !== 'ai' || over || game.turn() === myColor) return;
-    thinking = true; render(); setMsg(game.in_check() ? '체크! 컴퓨터가 생각 중이에요…' : '컴퓨터가 생각 중이에요…');
+    thinking = true; renderBar(); setMsg(game.in_check() ? '체크! 컴퓨터가 생각 중이에요…' : '컴퓨터가 생각 중이에요…');
     const token = ++aiToken, started = performance.now();
     setTimeout(() => {
       if (token !== aiToken) return;
       const m = chooseMove();
-      const wait = Math.max(0, 350 - (performance.now() - started));
+      const wait = Math.max(0, 650 - (performance.now() - started)); // 내 수와 컴퓨터 수의 움직임·소리가 겹치지 않게
       setTimeout(() => {
         if (token !== aiToken) return;
         thinking = false;
-        game.move(m);
-        afterMove(m.to);
+        afterMove(game.move(m));
       }, wait);
-    }, 40);
+    }, SLIDE + 40); // 내 기물이 다 움직인 뒤에 계산 시작 (계산 중에는 화면이 멈춤)
   }
 
   undoBtn.addEventListener('click', () => {
