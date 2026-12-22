@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>오목·체스·장기·지뢰찾기 게임방</title>
+<title>오목·체스·장기·지뢰찾기·솔리테어·에어하키 게임방</title>
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}[hidden]{display:none!important}</style>
 <script>
 // 하루 브리핑의 '컨텐츠 > 게임' 탭 안에서 열렸을 때(iframe 이름 briefing-game): 게임 고르는 탭은 숨기고, 화면 밝기 설정과 높이를 바깥 페이지와 맞춤
@@ -410,9 +410,36 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .sol-fall svg { width: 100%; height: 100%; fill: currentColor; display: block; }
 @keyframes sol-fall { 80% { opacity: 1; } to { transform: translateY(var(--drop)) rotate(var(--rot)); opacity: 0; } }
 .sol .rules { max-width: none; padding-left: 1.4em; }
-@media (max-width: 480px) { .tabs a { padding: 8px 9px; font-size: .85rem; white-space: nowrap; } }  /* 게임이 다섯 개라 폰에서 좁힘 */
+@media (max-width: 480px) { .tabs { flex-wrap: wrap; justify-content: center; } .tabs a { padding: 8px 9px; font-size: .85rem; white-space: nowrap; } }  /* 게임이 여섯 개라 폰에서 좁힘 */
 .sol-stat { margin: 0; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .sol-card { transition: none; } .sol-card.flip .sol-in { animation: none; } .sol-fall { display: none; } }
+/* 에어하키: 첫 화면은 컴퓨터끼리 치는 시범 테이블 + 설정, 경기는 화면 전체(#hfull)에서 */
+.hk { display: grid; gap: 14px; width: 100%; max-width: 620px; }
+.hk-demo { position: relative; }
+.hk-demo canvas { display: block; width: 100%; border-radius: 14px; }
+.hk-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: 90%; }
+.hk button.big { font: 700 1.1rem var(--body); color: #fff; background: #c8402f; border: 0; border-radius: 999px; padding: 14px 28px; cursor: pointer; box-shadow: 0 6px 18px rgb(5 20 30 / .4); white-space: nowrap; }
+.hk button.big.sub2 { background: #17303f; font-size: .95rem; padding: 14px 20px; }
+.hk .gpanel { padding: 14px; }
+.hk .rules { max-width: none; padding-left: 1.4em; }
+.hk-full { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #0f2430; color: #eaf2f5;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+.hk-bar { flex: none; display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 6px; }
+.hk-bar button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.hk-bar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hk-bar .fill { fill: currentColor; }
+#hsound .off, #hsound[aria-pressed="false"] .on { display: none; }
+#hsound[aria-pressed="false"] .off { display: inline; }
+#hinfo { font-weight: 600; font-size: .95rem; }
+.hk-area { position: relative; flex: 1; min-height: 0; }
+.hk-area canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: none; -webkit-tap-highlight-color: transparent; }
+.hk-full.still canvas { cursor: default; }
+.hk-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 10px; justify-items: stretch; min-width: 230px; padding: 22px; border-radius: 16px; background: var(--bg); color: var(--fg); text-align: center; box-shadow: 0 14px 40px rgb(0 10 18 / .5); }
+.hk-card b { font-size: 1.35rem; }
+.hk-card .n { font: 700 2.4rem/1.1 var(--display); font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+.hk-card button { padding: 12px 16px; font-size: 1rem; border-radius: 10px; }
+.hk-full :focus-visible { outline: 3px solid #f5b72e; outline-offset: 1px; }
+.hk-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* 하루 브리핑 안에 들어갔을 때 */
 .embed { padding: 0; overflow: hidden; }
 .embed body { padding: 0; }
@@ -432,6 +459,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   <a href="#janggi" data-view="janggi">장기</a>
   <a href="#minesweeper" data-view="minesweeper">지뢰찾기</a>
   <a href="#solitaire" data-view="solitaire">솔리테어</a>
+  <a href="#hockey" data-view="hockey">에어하키</a>
 </nav>
 <main class="view" id="view-minesweeper" hidden>
   <div class="top">
@@ -786,6 +814,73 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     </ul>
   </div>
 </main>
+<main class="view" id="view-hockey" hidden>
+  <div class="hk">
+    <header>
+      <h1>에어하키</h1>
+      <p class="sub">퍽을 쳐서 상대 골문에 먼저 넣으세요.</p>
+    </header>
+    <div class="hk-demo">
+      <canvas id="hdemo" aria-hidden="true"></canvas>
+      <div class="hk-start"><button class="big" id="hstart" type="button">경기 시작</button><button class="big sub2" id="hnew" type="button" hidden>새 경기</button></div>
+    </div>
+    <div class="gpanel">
+      <section>
+        <h2>대전 방식</h2>
+        <div class="seg" role="group" aria-label="대전 방식">
+          <button type="button" data-hmode="ai">컴퓨터와</button>
+          <button type="button" data-hmode="duel">둘이서</button>
+        </div>
+      </section>
+      <section>
+        <h2>몇 점 내기</h2>
+        <div class="seg" role="group" aria-label="몇 점 내기">
+          <button type="button" data-htarget="5">5점</button>
+          <button type="button" data-htarget="7">7점</button>
+          <button type="button" data-htarget="10">10점</button>
+        </div>
+      </section>
+      <section class="wide" id="hlevelsec">
+        <h2>컴퓨터 난이도</h2>
+        <div class="seg lv" role="group" aria-label="컴퓨터 난이도">
+          <button type="button" data-hlevel="1"><b>1</b><span>쉬움</span></button>
+          <button type="button" data-hlevel="2"><b>2</b><span>보통</span></button>
+          <button type="button" data-hlevel="3"><b>3</b><span>어려움</span></button>
+          <button type="button" data-hlevel="4"><b>4</b><span>고수</span></button>
+        </div>
+        <p class="hint">난이도가 높을수록 퍽도 더 빨라져요.</p>
+      </section>
+      <p class="hint wide" id="hduelhint" style="margin:0">폰을 가운데 놓고 마주 앉아, 위아래에서 한 손가락씩 쓰면 돼요. PC에서는 아래쪽이 방향키, 위쪽이 W·A·S·D예요.</p>
+      <section class="wide" id="hstatsec">
+        <h2>난이도별 전적</h2>
+        <table class="gstats">
+          <thead><tr><th>난이도</th><th>승</th><th>패</th><th>승률</th></tr></thead>
+          <tbody id="hstatsbody"></tbody>
+        </table>
+        <button type="button" class="linkbtn" id="hclear">전적 지우기</button>
+      </section>
+    </div>
+    <ul class="rules">
+      <li>아래쪽 빨간 말렛이 나예요. 손가락을 대고 움직이면 따라오고, 빠르게 밀수록 퍽이 세게 나가요.</li>
+      <li>손가락에 가리지 않게 말렛은 손끝보다 조금 앞에 있어요. 가운데 선은 넘을 수 없어요.</li>
+      <li>옆벽에 튕겨 치면 막기 어려워요. 골을 먹은 쪽이 먼저 쳐요.</li>
+      <li>PC에서는 마우스를 움직이거나 방향키를 쓰면 돼요. Esc 키를 누르면 잠깐 멈춰요.</li>
+      <li>컴퓨터와 끝까지 한 경기만 전적에 기록돼요.</li>
+    </ul>
+  </div>
+</main>
+</div>
+<div class="hk-full" id="hfull" role="dialog" aria-label="에어하키 경기" hidden>
+  <div class="hk-bar">
+    <button id="hpause" type="button" aria-label="잠깐 멈추기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5v14M15.500 5v14" stroke-width="3"/></svg></button>
+    <span id="hinfo"></span>
+    <button id="hsound" type="button" aria-pressed="true" aria-label="소리와 진동"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  </div>
+  <div class="hk-area">
+    <canvas id="hcanvas" aria-label="에어하키 테이블"></canvas>
+    <div class="hk-card" id="hcard" hidden><b id="hcardmsg"></b><span class="n" id="hcardnum"></span><button class="restart" id="hgo" type="button"></button><button class="ghost" id="hagain" type="button">처음부터 다시</button><button class="ghost" id="hexit" type="button">나가기</button></div>
+  </div>
+  <p class="hk-say" id="hsay" aria-live="polite"></p>
 </div>
 
 <script>
@@ -1547,7 +1642,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 
   // Top tabs, routed on the link's #hash. Gomoku is the main game.
   function route() {
-    const v = ['#minesweeper', '#chess', '#janggi', '#solitaire'].includes(location.hash) ? location.hash.slice(1) : 'gomoku';
+    const v = ['#minesweeper', '#chess', '#janggi', '#solitaire', '#hockey'].includes(location.hash) ? location.hash.slice(1) : 'gomoku';
     document.querySelectorAll('main.view').forEach(m => { m.hidden = m.id !== 'view-' + v; });
     document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     window.dispatchEvent(new Event('resize'));
@@ -2947,6 +3042,417 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 
   if (load()) { showDraw(); showStats(); setMsg('지난번에 두던 판이에요. 이어서 하세요.'); } else reset();
   sizeBoard();
+})();
+</script>
+<script src="hockey.js"></script>  <!-- 에어하키의 움직임 계산과 컴퓨터 상대 -->
+<script>
+// 에어하키 화면: 그리기, 손가락·마우스·키보드, 소리, 전적. 움직임 계산은 hockey.js
+(() => {
+  const $ = id => document.getElementById(id), A = window.AirHockey;
+  const app = document.querySelector('.app'), full = $('hfull'), canvas = $('hcanvas'), demo = $('hdemo'), card = $('hcard');
+  const embedded = document.documentElement.classList.contains('embed');
+  const LEVEL = { 1: '쉬움', 2: '보통', 3: '어려움', 4: '고수' };
+  const RAIL = 4.5; // 테이블 둘레 나무의 두께 (테이블 너비 100 기준)
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const read = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (_) { return d; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+  const set = read('hockey-set', { mode: 'ai', level: 2, target: 7, sound: true });
+  if (!LEVEL[set.level]) set.level = 2;
+  let stats = read('hockey-stats', {});
+
+  // ---- 그리기 ----
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+  const COLOR = [['#d9493a', '#8f2519', '#f08a7c'], ['#2d72c9', '#164584', '#7fb0ee']]; // 나(아래) 빨강, 상대(위) 파랑: 바탕·가장자리·밝은 곳
+  const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
+  const circle = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); };
+
+  // 움직이지 않는 테이블과 말렛·퍽 그림은 크기가 정해질 때 한 번만 그려 둠. k = 테이블 1칸이 몇 픽셀인지
+  function paint(H, k) {
+    const dark = isDark(), table = newCanvas((100 + 2 * RAIL) * k, (H + 2 * RAIL) * k), c = table.getContext('2d');
+    c.scale(k, k);
+    c.fillStyle = '#1d3f52'; c.beginPath(); c.roundRect(0, 0, 100 + 2 * RAIL, H + 2 * RAIL, A.CORNER + RAIL - 6); c.fill();
+    c.translate(RAIL, RAIL);
+    c.fillStyle = '#061219'; // 골문
+    for (const y of [-RAIL * .8, H - 1]) { c.beginPath(); c.roundRect(50 - A.GOAL, y, A.GOAL * 2, RAIL * .8 + 1, 1.5); c.fill(); }
+    c.beginPath(); c.roundRect(0, 0, 100, H, A.CORNER); c.fillStyle = dark ? '#182b36' : '#f1f5f6'; c.fill();
+    c.save(); c.clip();
+    c.fillStyle = dark ? '#294351' : '#d3dee3'; // 바람 구멍
+    for (let y = H / 2 % 5; y < H; y += 5) for (let x = 2.5; x < 100; x += 5) { circle(c, x, y, .38); c.fill(); }
+    const line = i => { c.strokeStyle = COLOR[i][0]; c.globalAlpha = dark ? .75 : .6; };
+    c.lineWidth = .9;
+    line(1); circle(c, 50, 0, A.GOAL + 3); c.stroke();
+    line(0); circle(c, 50, H, A.GOAL + 3); c.stroke();
+    c.globalAlpha = 1; c.strokeStyle = c.fillStyle = dark ? '#56788a' : '#8ba3af';
+    c.beginPath(); c.moveTo(0, H / 2); c.lineTo(100, H / 2); c.stroke();
+    c.beginPath(); c.arc(50, H / 2, 15, 0, 7); c.stroke(); circle(c, 50, H / 2, 1.4); c.fill();
+    c.restore();
+    // 안쪽 벽: 골문 자리만 비우고 밝은 테두리
+    c.strokeStyle = dark ? '#4c7a93' : '#7d9dae'; c.lineWidth = .9;
+    for (const s of [0, 1]) {
+      c.save(); if (s) { c.translate(100, H); c.rotate(Math.PI); }
+      c.beginPath(); c.moveTo(50 - A.GOAL, 0); c.lineTo(A.CORNER, 0); c.arcTo(0, 0, 0, A.CORNER, A.CORNER); c.lineTo(0, H - A.CORNER); c.arcTo(0, H, A.CORNER, H, A.CORNER); c.lineTo(50 - A.GOAL, H); c.stroke();
+      c.restore();
+    }
+    for (const y of [0, H]) for (const x of [50 - A.GOAL, 50 + A.GOAL]) { c.fillStyle = '#e3ebee'; circle(c, x, y, 1.1); c.fill(); }
+
+    const piece = (r, draw) => { const s = newCanvas((r + 4) * 2 * k, (r + 4) * 2 * k), d = s.getContext('2d'); d.scale(k, k); d.translate(r + 4, r + 4); draw(d); s.r = r + 4; return s; };
+    const shade = (d, x, y, r) => { const f = d.createRadialGradient(x, y, r * .7, x, y, r * 1.25); f.addColorStop(0, 'rgb(5 20 30 / .45)'); f.addColorStop(1, 'rgb(5 20 30 / 0)'); d.fillStyle = f; circle(d, x, y, r * 1.25); d.fill(); };
+    const mallets = COLOR.map(([base, edge, hi]) => piece(A.MALLET, d => {
+      const r = A.MALLET;
+      shade(d, .8, 1.4, r);
+      d.fillStyle = edge; circle(d, 0, 0, r); d.fill();
+      d.fillStyle = base; circle(d, 0, 0, r * .92); d.fill();
+      d.fillStyle = edge; circle(d, 0, 0, r * .66); d.fill();
+      shade(d, .4, .7, r * .42);
+      const f = d.createRadialGradient(-r * .16, -r * .2, 0, 0, 0, r * .46); f.addColorStop(0, hi); f.addColorStop(1, base);
+      d.fillStyle = f; circle(d, 0, 0, r * .46); d.fill();
+      d.strokeStyle = hi; d.lineWidth = .35; d.globalAlpha = .7; d.beginPath(); d.arc(0, 0, r * .86, Math.PI * .95, Math.PI * 1.6); d.stroke();
+    }));
+    const puck = piece(A.PUCK, d => {
+      shade(d, .5, .9, A.PUCK);
+      d.fillStyle = '#7a4d00'; circle(d, 0, 0, A.PUCK); d.fill();
+      d.fillStyle = '#f5b72e'; circle(d, 0, 0, A.PUCK * .88); d.fill();
+      d.strokeStyle = '#a56c08'; d.lineWidth = .5; circle(d, 0, 0, A.PUCK * .55); d.stroke();
+    });
+    return { H, k, table, mallets, puck };
+  }
+
+  const put = (c, s, x, y) => c.drawImage(s, x - s.r, y - s.r, s.r * 2, s.r * 2);
+  // c 는 이미 테이블 바깥 모서리가 (0,0), 1칸이 1이 되게 맞춰진 상태
+  function render(c, art, g, fx) {
+    c.drawImage(art.table, 0, 0, art.table.width / art.k, art.table.height / art.k);
+    c.save(); c.translate(RAIL, RAIL);
+    if (fx.under) fx.under(c);
+    if (fx.trail.length > 1) { // 퍽이 지나온 자리
+      c.lineCap = 'round'; c.strokeStyle = '#f5b72e';
+      for (let i = 1; i < fx.trail.length; i++) {
+        const a = fx.trail[i - 1], b = fx.trail[i], f = i / fx.trail.length;
+        c.globalAlpha = f * .3; c.lineWidth = A.PUCK * 1.7 * f; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+    if (g.phase === 'play' || g.phase === 'wait') put(c, art.puck, g.puck.x, g.puck.y);
+    for (const m of g.mallets) put(c, art.mallets[m.side], m.x, m.y);
+    for (const r of fx.rings) { c.globalAlpha = (1 - r.t) * .8; c.strokeStyle = r.color; c.lineWidth = 1.1 * (1 - r.t) + .2; circle(c, r.x, r.y, 1.5 + r.t * (4 + 7 * r.power)); c.stroke(); }
+    c.globalAlpha = 1;
+    if (fx.over) fx.over(c);
+    c.restore();
+  }
+  const newFx = () => ({ trail: [], rings: [] });
+  function moveFx(fx, g, dt, events) {
+    const p = g.puck, fast = Math.hypot(p.vx, p.vy) > 90;
+    if (g.phase === 'play' && !calm.matches) fx.trail.push({ x: p.x, y: p.y, t: g.time }); else fx.trail.length = 0;
+    while (fx.trail.length && (g.time - fx.trail[0].t > .09 || !fast && fx.trail.length > 1)) fx.trail.shift();
+    for (const r of fx.rings) r.t += dt / .3;
+    fx.rings = fx.rings.filter(r => r.t < 1);
+    for (const e of events) if (e.type !== 'goal' && e.power > .15) fx.rings.push({ x: e.x, y: e.y, t: 0, power: e.power, color: e.type === 'hit' ? COLOR[e.side][2] : '#9fb8c4' });
+  }
+
+  // ---- 소리: 파일 없이 계산해서 만듦 ----
+  const sound = (() => {
+    const AC = window.AudioContext || window.webkitAudioContext, bufs = {}, last = {};
+    let ctx = null;
+    // [시작, 높이(Hz), 크기, 사라지는 시간, 처음의 '딱' 소리 크기]
+    const NOTES = {
+      hit: [[0, 1250, 1, .018, .9], [0, 620, .8, .03, 0]],
+      wall: [[0, 780, 1, .014, .5], [0, 390, .5, .022, 0]],
+      tick: [[0, 660, 1, .05, 0]],
+      go: [[0, 990, 1, .09, 0]],
+      goal: [[0, 784, .8, .1, .3], [.1, 988, .8, .1, 0], [.2, 1319, 1, .2, 0]],
+      lost: [[0, 440, 1, .12, .3], [.15, 330, 1, .2, 0]],
+      win: [[0, 784, .8, .11, 0], [.13, 988, .8, .11, 0], [.26, 1175, .8, .11, 0], [.39, 1568, 1, .32, 0]],
+      lose: [[0, 523, 1, .16, 0], [.2, 440, 1, .16, 0], [.4, 349, 1, .34, 0]],
+    };
+    function build(name) {
+      const sr = ctx.sampleRate, ns = NOTES[name], buf = ctx.createBuffer(1, Math.ceil(sr * Math.max(...ns.map(n => n[0] + n[3] * 6))), sr), d = buf.getChannelData(0);
+      for (const [at, f, vol, tau, click] of ns) for (let i = 0, s = Math.floor(at * sr); s + i < d.length; i++) {
+        const t = i / sr;
+        d[s + i] += vol * Math.exp(-t / tau) * (Math.sin(6.2832 * f * t) + .3 * Math.sin(12.5664 * f * t)) * Math.min(1, t / .001) + (t < .015 ? click * (Math.random() * 2 - 1) * Math.exp(-t / .003) : 0);
+      }
+      let peak = 0; for (const v of d) peak = Math.max(peak, Math.abs(v));
+      for (let i = 0; i < d.length; i++) d[i] *= .85 / peak;
+      return buf;
+    }
+    return {
+      wake() { // 브라우저는 화면을 누른 뒤에만 소리를 허용함
+        if (!set.sound || !AC) return;
+        try { ctx = ctx || new AC(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (_) {}
+      },
+      play(name, vol = 1) {
+        if (!set.sound || !ctx || ctx.state !== 'running' || document.hidden) return;
+        if (ctx.currentTime - (last[name] ?? -1) < .04) return; // 구석에서 여러 번 부딪힐 때 지저분하지 않게
+        last[name] = ctx.currentTime;
+        const src = ctx.createBufferSource(), amp = ctx.createGain();
+        src.buffer = bufs[name] || (bufs[name] = build(name)); amp.gain.value = vol;
+        src.connect(amp).connect(ctx.destination); src.start();
+      },
+      buzz(ms) { if (set.sound && navigator.vibrate) navigator.vibrate(ms); }, // 안드로이드만 됨 (아이폰은 웹에서 진동을 못 냄)
+    };
+  })();
+
+  // ---- 경기 ----
+  let g = null, art = null, fx = newFx(), view = null;   // view: 테이블이 화면 어디에 얼마나 크게 놓였는지
+  let state = 'off', timer = 0, scorer = 0, raf = 0, before = 0; // off 안 함 · count 셋 세기 · play · goal 골 직후 · pause · over
+  const hands = new Map(), keys = new Set(); // 화면을 누르고 있는 손가락 → 아래(0)/위(1) 말렛
+  const duel = () => !g.ai[1];
+
+  function layout() {
+    if (full.hidden || !g) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!w || !h) return;
+    const s = Math.min((w - 8) / (100 + 2 * RAIL), (h - 14) / (g.H + 2 * RAIL));
+    view = { s, dpr, x: (w - (100 + 2 * RAIL) * s) / 2, y: (h - 10 - (g.H + 2 * RAIL) * s) / 2 };
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    art = paint(g.H, s * dpr);
+    draw();
+  }
+
+  function word(c, text, x, y, size, color, turned) {
+    c.save(); c.translate(x, y); if (turned) c.rotate(Math.PI);
+    c.font = `700 ${size}px "Space Grotesk", "IBM Plex Sans KR", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineJoin = 'round'; c.lineWidth = size * .16; c.strokeStyle = 'rgb(255 255 255 / .92)'; c.strokeText(text, 0, 0);
+    c.fillStyle = color; c.fillText(text, 0, 0); c.restore();
+  }
+  fx.under = c => { // 점수는 가운데 선 오른쪽에. 둘이서 할 때 위쪽 점수는 그 사람이 읽는 방향으로
+    c.font = '700 17px "Space Grotesk", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalAlpha = .6;
+    for (const s of [0, 1]) {
+      c.save(); c.translate(88, g.H / 2 + (s ? -13 : 14)); if (s && duel()) c.rotate(Math.PI);
+      c.fillStyle = COLOR[s][0]; c.fillText(g.score[s], 0, 0); c.restore();
+    }
+    c.globalAlpha = 1;
+  };
+  fx.over = c => {
+    const H = g.H, two = duel();
+    if (state === 'count') {
+      const n = String(Math.ceil(timer / .65));
+      if (two) { word(c, n, 50, H * .86, 24, '#17303f'); word(c, n, 50, H * .14, 24, '#17303f', true); } else word(c, n, 50, H * .38, 30, '#17303f');
+    } else if (state === 'goal') {
+      const pop = calm.matches ? 1 : 1 + .5 * Math.max(0, (timer - .95) / .25);
+      if (two) word(c, '골!', 50, scorer ? H * .25 : H * .75, 24 * pop, COLOR[scorer][0], scorer === 1);
+      else word(c, scorer ? '실점' : '골!', 50, H * .5, 28 * pop, COLOR[scorer][0]);
+    }
+  };
+
+  function draw() {
+    if (!view || !art) return;
+    const c = canvas.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
+    c.setTransform(view.s * view.dpr, 0, 0, view.s * view.dpr, view.x * view.dpr, view.y * view.dpr);
+    render(c, art, g, fx);
+  }
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min((now - before) / 1000, .05); before = now;
+    if (dt <= 0) return;
+    if (state === 'count' || state === 'goal') {
+      const n = Math.ceil(timer / .65);
+      timer -= dt;
+      if (state === 'count' && timer > 0 && Math.ceil(timer / .65) !== n) sound.play('tick', .5);
+      if (timer <= 0) {
+        if (g.phase === 'over') return finish();
+        if (state === 'goal') A.serve(g, 1 - scorer); else { g.phase = 'play'; sound.play('go', .5); }
+        state = 'play';
+      }
+    }
+    moveKeys(dt);
+    const events = A.advance(g, dt);
+    for (const e of events) {
+      if (e.type === 'hit') { sound.play('hit', .25 + .75 * e.power); if (e.power > .3 && !g.ai[e.side]) sound.buzz(8); }
+      else if (e.type === 'wall') sound.play('wall', .1 + .5 * e.power);
+      else {
+        scorer = e.side; state = 'goal'; timer = 1.2;
+        if (g.phase !== 'over') sound.play(duel() || !e.side ? 'goal' : 'lost', .8);
+        sound.buzz(60);
+        $('hsay').textContent = duel() ? `골! 아래 ${g.score[0]}, 위 ${g.score[1]}` : `${e.side ? '실점' : '골'}! ${g.score[0]} 대 ${g.score[1]}`;
+      }
+    }
+    moveFx(fx, g, dt, events);
+    draw();
+  }
+
+  const run = () => { cancelAnimationFrame(raf); before = performance.now(); raf = requestAnimationFrame(frame); full.classList.remove('still'); };
+  const stop = () => { cancelAnimationFrame(raf); hands.clear(); keys.clear(); full.classList.add('still'); };
+  let held = null; // 멈추기 전의 상태
+
+  function begin() { // 새 경기
+    const h = canvas.clientHeight - 14, w = canvas.clientWidth - 8;
+    const H = Math.max(155, Math.min(185, h / w * (100 + 2 * RAIL) - 2 * RAIL)); // 폰 화면 비율에 맞춰 테이블 길이를 정함
+    g = A.create({ height: Math.round(H), ai: [0, set.mode === 'duel' ? 0 : set.level], target: set.target });
+    A.serve(g, set.mode === 'duel' ? +(Math.random() < .5) : 0);
+    fx.trail.length = 0; fx.rings = [];
+    $('hinfo').textContent = `${duel() ? '둘이서' : '컴퓨터 ' + LEVEL[g.ai[1]]} · ${g.target}점 내기`;
+    count();
+  }
+  function count() { held = null; card.hidden = true; state = 'count'; timer = 1.95; if (g.phase === 'play') g.phase = 'wait'; layout(); run(); sound.play('tick', .5); }
+
+  function open() { // 화면 전체로
+    full.hidden = false; app.inert = true;
+    if (embedded) parent.postMessage({ briefingGameFull: true }, '*');
+    demoRun(false);
+    sound.wake();
+  }
+  function start(fresh) {
+    open();
+    // 바깥 페이지가 이 화면을 키운 다음에 크기를 재야 함
+    const go = () => { if (full.hidden) return; if (fresh || !g || state === 'off') begin(); else resume(); };
+    if (embedded) { let done = false; const once = () => { if (!done) { done = true; removeEventListener('resize', once); requestAnimationFrame(go); } }; addEventListener('resize', once); setTimeout(once, 250); } else go();
+  }
+  function showCard(msg, num, goText) {
+    $('hcardmsg').textContent = msg; $('hcardnum').textContent = num;
+    $('hgo').textContent = goText; $('hagain').hidden = state === 'over'; card.hidden = false; $('hgo').focus({ preventScroll: true });
+  }
+  function pause() {
+    if (!['count', 'play', 'goal'].includes(state)) return;
+    held = { state, timer }; state = 'pause'; stop(); draw();
+    showCard('잠깐 멈췄어요', `${g.score[0]} : ${g.score[1]}`, '이어서 하기');
+  }
+  function resume() {
+    if (state !== 'pause') return;
+    if (held.state === 'goal') { state = 'goal'; timer = held.timer; held = null; card.hidden = true; layout(); run(); } else count(); // 다시 셋을 세고 시작
+  }
+  function finish() {
+    const won = g.winner === 0;
+    state = 'over'; stop(); draw();
+    if (!duel()) {
+      const s = stats[g.ai[1]] = stats[g.ai[1]] || { w: 0, l: 0 };
+      s[won ? 'w' : 'l']++; write('hockey-stats', stats); renderSet();
+    }
+    sound.play(duel() || won ? 'win' : 'lose', .8);
+    const msg = duel() ? (won ? '아래쪽이 이겼어요!' : '위쪽이 이겼어요!') : won ? '이겼어요!' : '졌어요';
+    $('hsay').textContent = msg;
+    showCard(msg, `${g.score[0]} : ${g.score[1]}`, '한 판 더');
+  }
+  function leave(told) { // 설정 화면으로. 하던 경기는 남겨 둠
+    if (full.hidden) return;
+    pause();
+    if (state === 'over') { g = null; state = 'off'; view = null; }
+    full.hidden = true; app.inert = false; card.hidden = true;
+    if (embedded && !told) parent.postMessage({ briefingGameFull: false }, '*');
+    renderSet(); demoRun(true); $('hstart').focus({ preventScroll: true });
+  }
+
+  $('hstart').addEventListener('click', () => start(false));
+  $('hnew').addEventListener('click', () => start(true));
+  $('hgo').addEventListener('click', () => { sound.wake(); if (state === 'over') begin(); else resume(); });
+  $('hagain').addEventListener('click', () => { sound.wake(); begin(); });
+  $('hexit').addEventListener('click', () => leave());
+  $('hpause').addEventListener('click', () => { if (state === 'pause') resume(); else pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  addEventListener('message', e => { if (embedded && e.source === parent && e.data && e.data.briefingGameExit) leave(true); }); // 폰의 '뒤로'
+  addEventListener('resize', layout);
+
+  // ---- 손가락·마우스 ----
+  function point(e, side) {
+    if (!view) return;
+    const r = canvas.getBoundingClientRect(), H = g.H, toY = y => (y - r.top - view.y) / view.s - RAIL;
+    let y = toY(e.clientY);
+    const x = (e.clientX - r.left - view.x) / view.s - RAIL;
+    if (e.pointerType !== 'mouse') { // 손가락에 가리지 않게 조금 앞으로. 골문 가까이에서는 손끝과 같아져 끝까지 내려감
+      const back = side ? y : H - y, ahead = 30 / view.s * Math.max(0, Math.min(1, (back - A.MALLET) / 22));
+      y += side ? ahead : -ahead;
+    }
+    A.aim(g, side, x, y);
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (!g || state === 'pause' || state === 'over') return;
+    sound.wake();
+    const r = canvas.getBoundingClientRect(), side = duel() && (e.clientY - r.top - view.y) / view.s - RAIL < g.H / 2 ? 1 : 0;
+    for (const [id, s] of hands) if (s === side) hands.delete(id); // 같은 쪽은 나중에 댄 손가락을 따름
+    hands.set(e.pointerId, side);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    point(e, side);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!g || state === 'pause' || state === 'over') return;
+    if (hands.has(e.pointerId)) point(e, hands.get(e.pointerId));
+    else if (e.pointerType === 'mouse' && !duel()) point(e, 0); // 마우스는 누르지 않아도 따라옴
+  });
+  for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { if (e.type === 'pointerup') sound.wake(); hands.delete(e.pointerId); });
+  // 화면 끝에서 밀 때 브라우저의 '뒤로 가기'·당겨서 새로고침·확대가 끼어들지 않게
+  for (const t of ['touchstart', 'touchmove']) canvas.addEventListener(t, e => e.preventDefault(), { passive: false });
+  full.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---- 키보드 ----
+  const KEYS = { ArrowLeft: [0, -1, 0], ArrowRight: [0, 1, 0], ArrowUp: [0, 0, -1], ArrowDown: [0, 0, 1], KeyA: [1, -1, 0], KeyD: [1, 1, 0], KeyW: [1, 0, -1], KeyS: [1, 0, 1] };
+  addEventListener('keydown', e => {
+    if (full.hidden) return;
+    if (e.key === 'Escape') { if (state === 'pause') resume(); else pause(); return; }
+    if (!KEYS[e.code] || state === 'pause' || state === 'over') return;
+    e.preventDefault(); keys.add(e.code);
+  });
+  addEventListener('keyup', e => keys.delete(e.code));
+  addEventListener('blur', () => keys.clear());
+  function moveKeys(dt) {
+    for (const s of [0, 1]) {
+      if (g.ai[s]) continue;
+      let dx = 0, dy = 0;
+      for (const k of keys) { const [to, x, y] = KEYS[k]; if (to === s || !duel()) { dx += x; dy += y; } }
+      if (dx || dy) { const v = 190 * dt / Math.hypot(dx, dy), m = g.mallets[s]; A.aim(g, s, m.x + dx * v, m.y + dy * v); }
+    }
+  }
+
+  // ---- 설정과 전적 ----
+  function renderSet() {
+    document.querySelectorAll('[data-hmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hmode === set.mode));
+    document.querySelectorAll('[data-hlevel]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.hlevel === set.level));
+    document.querySelectorAll('[data-htarget]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.htarget === set.target));
+    const two = set.mode === 'duel', going = state === 'pause';
+    $('hlevelsec').hidden = $('hstatsec').hidden = two; $('hduelhint').hidden = !two;
+    $('hstart').textContent = going ? `이어서 하기 ${g.score[0]} : ${g.score[1]}` : '경기 시작'; $('hnew').hidden = !going;
+    $('hsound').setAttribute('aria-pressed', set.sound);
+    $('hstatsbody').innerHTML = Object.keys(LEVEL).map(l => {
+      const s = stats[l] || { w: 0, l: 0 }, n = s.w + s.l;
+      return `<tr${+l === set.level ? ' class="cur"' : ''}><td>${LEVEL[l]}</td><td>${+s.w}</td><td>${+s.l}</td><td class="rate">${n ? Math.round(s.w / n * 100) + '%' : '-'}</td></tr>`;
+    }).join('');
+  }
+  const change = (k, v) => { set[k] = v; write('hockey-set', set); renderSet(); };
+  document.querySelectorAll('[data-hmode]').forEach(b => b.addEventListener('click', () => change('mode', b.dataset.hmode)));
+  document.querySelectorAll('[data-hlevel]').forEach(b => b.addEventListener('click', () => change('level', +b.dataset.hlevel)));
+  document.querySelectorAll('[data-htarget]').forEach(b => b.addEventListener('click', () => change('target', +b.dataset.htarget)));
+  $('hsound').addEventListener('click', () => { change('sound', !set.sound); if (set.sound) { sound.wake(); sound.buzz(20); } });
+  const clear = $('hclear');
+  clear.addEventListener('click', () => {
+    if (!clear.classList.contains('armed')) {
+      clear.classList.add('armed'); clear.textContent = '한 번 더 누르면 전적이 모두 지워져요';
+      setTimeout(() => { clear.classList.remove('armed'); clear.textContent = '전적 지우기'; }, 4000);
+      return;
+    }
+    stats = {}; write('hockey-stats', stats); renderSet();
+    clear.classList.remove('armed'); clear.textContent = '전적을 지웠어요';
+  });
+
+  // ---- 첫 화면의 시범 경기: 테이블을 옆으로 눕혀 컴퓨터끼리 침. 화면에 보일 때만 움직임 ----
+  const d = { g: A.create({ height: 180, ai: [2, 2], target: 1e9 }), fx: newFx(), art: null, w: 0, raf: 0, before: 0, wait: 0, seen: false };
+  A.serve(d.g, 0);
+  function demoDraw() {
+    const w = demo.clientWidth;
+    if (!w) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), k = w * dpr / (d.g.H + 2 * RAIL), dark = isDark();
+    if (w !== d.w || dark !== d.dark) { d.w = w; d.dark = dark; demo.width = Math.round(w * dpr); demo.height = Math.round((100 + 2 * RAIL) * k); d.art = paint(d.g.H, k); }
+    const c = demo.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, demo.width, demo.height);
+    c.setTransform(0, k, -k, 0, demo.width, 0); // 90도 돌림
+    render(c, d.art, d.g, d.fx);
+  }
+  function demoFrame(now) {
+    d.raf = requestAnimationFrame(demoFrame);
+    const dt = Math.min((now - d.before) / 1000, .05); d.before = now;
+    if (dt <= 0) return;
+    if (d.g.phase === 'goal' && (d.wait += dt) > 1) { d.wait = 0; A.serve(d.g, d.g.puck.y < 0 ? 1 : 0); }
+    moveFx(d.fx, d.g, dt, A.advance(d.g, dt));
+    demoDraw();
+  }
+  function demoRun(on) {
+    cancelAnimationFrame(d.raf);
+    if (!on || !d.seen || !full.hidden) return;
+    demoDraw();
+    if (!calm.matches) { d.before = performance.now(); d.raf = requestAnimationFrame(demoFrame); }
+  }
+  new IntersectionObserver(es => { d.seen = es[es.length - 1].isIntersecting; demoRun(d.seen); }).observe(demo);
+  addEventListener('resize', () => { if (full.hidden) demoDraw(); });
+
+  renderSet();
 })();
 </script>
 
