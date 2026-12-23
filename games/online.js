@@ -4,7 +4,7 @@
 //   on = 지금 접속 중인 사람. 연결이 끊기면 Firebase 서버가 알아서 지움
 window.Online = (() => {
   // Firebase 콘솔 > Realtime Database 에 보이는 주소. 비어 있으면 온라인 대국 버튼이 나오지 않음 (비밀 값이 아니라 공개돼도 되는 주소)
-  const DB_URL = '';
+  const DB_URL = 'https://jj-games-7ac30-default-rtdb.asia-southeast1.firebasedatabase.app';
   let sdk = null;
   const load = () => sdk || (sdk = (async () => {  // 온라인 대국을 열 때만 받아 옴
     const base = new URL('firebase/', document.baseURI).href;
