@@ -1,0 +1,36 @@
+/* 하루 브리핑 안에서 열렸을 때: 색과 글꼴을 바깥 페이지에 맞추고, 겹치는 머리말을 줄임 (embed.js 가 .embed 를 붙임) */
+.embed {
+  --bg: light-dark(#eef1f4, #0e1318); --surface: light-dark(#ffffff, #161d24); --line: light-dark(#dfe4e9, #28333d);
+  --ink: light-dark(#15202b, #e5eaef); --muted: light-dark(#5a6876, #9aa7b3);
+  --accent: light-dark(#0e6f68, #3cc9b8); --accent-soft: light-dark(#dff1ee, #163a37);
+  --no: light-dark(#d1343b, #ff6a70); --no-soft: light-dark(#fbe6e7, #3d2023);
+  --field: light-dark(#f5f7f9, #1c252d);
+  overflow: hidden;
+}
+.embed body { font-family: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+.embed .wrap { max-width: none; padding-inline: 1px; }
+.embed main { padding-block: 16px 24px; }
+.embed .top { position: static; background: none; backdrop-filter: none; border: 0; }
+.embed .bar { min-height: 32px; }
+.embed .brand, .embed .sync { display: none; }  /* 저장 안내는 바깥 페이지 아래쪽에 있음 */
+.embed .top:not(:has(.crumb a)), .embed body:has(.rtop) .top { display: none; }  /* 첫 화면과 수업·퀴즈 중(닫기 버튼이 있음)에는 경로 줄을 비움 */
+.embed .intro:has(+ section .langs) { display: none; }  /* 날짜는 바깥 페이지에 있음 */
+.embed .intro:has(+ section .langs) + section .label { margin-top: 0; }
+.embed h1 { font-size: 28px; }
+.embed .dash-head { margin-top: 32px; }
+.embed .panel, .embed .next-card, .embed .stage, .embed .card { border-radius: 12px; }
+.embed .panel, .embed .card, .embed .next-card.side { border: 1px solid var(--line); }
+.embed .lang, .embed .opt, .embed .stage { background: var(--surface); }
+.embed .lang { border-radius: 12px; }
+.embed .lesson, .embed .plan li, .embed .tag.gray, .embed .note, .embed .chips span { background: var(--field); }
+.embed .lesson:hover { background: var(--line); }
+.embed .chips input:checked + span { background: var(--ink); }
+.embed .no { color: light-dark(#ffffff, #0e1318); }
+/* 틀림 표시는 빨강 그대로 */
+.embed .opt.right { background: var(--ok-soft); }
+.embed .opt.wrong { background: var(--no-soft); border-color: var(--no); }
+.embed .feedback.no { color: var(--no); background: none; width: auto; height: auto; display: block; font-size: inherit; }
+/* 글자 상세 창: 지금 보이는 구간에 */
+.embed .sheet { position: absolute; inset: var(--vt, 0px) 0 auto; height: var(--vh, 600px); background: color-mix(in srgb, var(--bg) 78%, transparent); box-shadow: 0 0 0 9999px color-mix(in srgb, var(--bg) 78%, transparent); }
+.embed .dialog { background: var(--surface); max-height: calc(var(--vh, 600px) - 24px); border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.embed .dialog .btn.ghost, .embed .card .btn.ghost { background: var(--field); }
