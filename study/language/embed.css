@@ -1,13 +1,13 @@
 /* 하루 브리핑 안에서 열렸을 때: 색과 글꼴을 바깥 페이지에 맞추고, 겹치는 머리말을 줄임 (embed.js 가 .embed 를 붙임) */
 .embed {
   --bg: light-dark(#eef1f4, #0e1318); --surface: light-dark(#ffffff, #161d24); --line: light-dark(#dfe4e9, #28333d);
-  --ink: light-dark(#15202b, #e5eaef); --muted: light-dark(#5a6876, #9aa7b3);
+  --ink: light-dark(#15202b, #e5eaef); --muted: light-dark(#4a5764, #adb9c4);
   --accent: light-dark(#0e6f68, #3cc9b8); --accent-soft: light-dark(#dff1ee, #163a37);
   --no: light-dark(#d1343b, #ff6a70); --no-soft: light-dark(#fbe6e7, #3d2023);
   --field: light-dark(#f5f7f9, #1c252d);
   overflow: hidden;
 }
-.embed body { font-family: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+.embed body { word-break: keep-all; overflow-wrap: anywhere; font-family: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
 .embed .wrap { max-width: none; padding-inline: 1px; }
 .embed main { padding-block: 16px 24px; }
 .embed .top { position: static; background: none; backdrop-filter: none; border: 0; }
