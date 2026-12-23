@@ -421,6 +421,8 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .hk button.big { font: 700 1.1rem var(--body); color: #fff; background: #c8402f; border: 0; border-radius: 999px; padding: 14px 28px; cursor: pointer; box-shadow: 0 6px 18px rgb(5 20 30 / .4); white-space: nowrap; }
 .hk button.big.sub2 { background: #17303f; font-size: .95rem; padding: 14px 20px; }
 .hk .gpanel { padding: 14px; }
+#hmsg { margin: 0; font-weight: 600; } #hmsg.win { color: var(--good); } #hmsg.lose { color: var(--danger); }
+.turn-dot.hk-me { background: #d9493a; } .turn-dot.hk-foe { background: #2d72c9; }
 .hk .rules { max-width: none; padding-left: 1.4em; }
 .hk-full { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #0f2430; color: #eaf2f5;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
@@ -497,7 +499,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .nb-dist .cur i { background: var(--good); color: var(--bg); } .nb-dist .cur.out i { background: var(--danger); }
 .nb .rules { max-width: none; }
 @media (prefers-reduced-motion: reduce) { .nb-board, .nb-board * { animation: none !important; } }
-/* 오목 온라인 대국 */
+/* 온라인 대국 (안의 내용은 match.js 가 만듦) */
 .gbtns { display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .ghead:has(.gbtns[hidden]) { position: relative; } .ghead:has(.gbtns[hidden]) .ctools { position: absolute; top: 0; right: 0; }  /* 소리 버튼만 남으면 제목 줄 오른쪽으로 */
 .gsetbtn.inv { background: var(--fg); color: var(--bg); }
@@ -525,7 +527,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .gvs strong { font: 700 1.25rem var(--display); font-variant-numeric: tabular-nums; }
 .gfoot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; color: var(--muted); font-size: .8rem; }
 .gfoot .linkbtn { margin: 0; white-space: nowrap; }
-.gnet:not([hidden]) ~ #gmsg:empty { display: none; }
+.gnet:not([hidden]) ~ :is(#gmsg, #jmsg, #cmsg, #hmsg):empty { display: none; }
 .invited .tabs { display: none; }
 /* 하루 브리핑 안에 들어갔을 때 */
 .embed { padding: 0; overflow: hidden; }
@@ -601,26 +603,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       </div>
     </header>
 
-    <section class="gnet" id="gnet" aria-label="온라인 대국" hidden>
-      <div class="gvs" id="gvs" hidden>
-        <div><b><span class="turn-dot" id="gmedot"></span><span id="gmename"></span></b><small id="gmesay"></small></div>
-        <strong id="gscore" aria-label="전적">0 : 0</strong>
-        <div><b><span class="turn-dot" id="gfoedot"></span><span id="gfoename"></span></b><small id="gfoesay"></small></div>
-      </div>
-      <form class="gcard" id="gcard" hidden>
-        <h2 id="gcardtitle"></h2>
-        <p class="hint" id="gcardhint"></p>
-        <div id="gnamebox"><h3><label for="gname">내 이름 (상대에게 보여요)</label></h3><input id="gname" maxlength="10" autocomplete="off" placeholder="예: 홍길동"></div>
-        <div data-gnew><h3>내 돌</h3><div class="seg" role="group" aria-label="내 돌">
-          <button type="button" data-nfirst="h" aria-pressed="true">흑 (먼저)</button><button type="button" data-nfirst="g" aria-pressed="false">백</button><button type="button" data-nfirst="r" aria-pressed="false">무작위</button></div></div>
-        <div data-gnew><h3>룰</h3><div class="seg" role="group" aria-label="온라인 대국 룰">
-          <button type="button" data-nrule="free" aria-pressed="false">자유</button><button type="button" data-nrule="normal" aria-pressed="true">일반</button><button type="button" data-nrule="renju" aria-pressed="false">렌주</button></div>
-          <p class="hint" id="gnrulehint" style="margin-top:6px"></p></div>
-        <div data-gnew><h3>한 수 시간 제한</h3><div class="seg" role="group" aria-label="온라인 대국 시간 제한">
-          <button type="button" data-nlimit="0" aria-pressed="true">없음</button><button type="button" data-nlimit="30" aria-pressed="false">30초</button><button type="button" data-nlimit="60" aria-pressed="false">60초</button></div></div>
-        <div class="gacts"><button class="restart" id="gyes" type="submit"></button><button class="ghost" id="gno" type="button"></button></div>
-      </form>
-    </section>
+    <section class="gnet" id="gnet" aria-label="온라인 대국" hidden></section>
 
     <div class="gpanel" id="gpanel" hidden>
       <section>
@@ -683,7 +666,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       <button class="restart" id="grestart" type="button">새 판</button>
     </div>
     <div class="scroller"><div id="gboard" role="grid" aria-label="오목판"><div class="lines"></div></div></div>
-    <div class="gfoot" id="gfoot" hidden><span id="ginfo"></span><button type="button" class="linkbtn" id="gleave">방 나가기</button></div>
+    <div class="gfoot" id="gfoot" hidden></div>
     <ul class="rules">
       <li>다섯 알을 한 줄로 이으면 승리예요. 룰 때문에 둘 수 없는 자리에는 ✕가 표시돼요.</li>
       <li>시간 제한을 켜면 한 수마다 정해진 시간 안에 둬야 해요. 시간이 다 되면 그 쪽이 져요.</li>
@@ -703,11 +686,16 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       </div>
       <div class="ctools">
         <button class="sndbtn" data-sound="janggi.put" type="button" aria-pressed="true" aria-label="소리" title="소리 켜고 끄기"></button>
-        <button type="button" class="gsetbtn" id="jsetbtn" aria-expanded="false" aria-controls="jpanel">
+        <div class="gbtns" id="jbtns">
+         <button type="button" class="gsetbtn" id="jsetbtn" aria-expanded="false" aria-controls="jpanel">
           <span class="gsetlabel">설정</span><span class="gsetsum" id="jsetsum">중급 컴퓨터</span><span class="chev" aria-hidden="true">▾</span>
-        </button>
+         </button>
+         <button type="button" class="gsetbtn inv" id="jinvite" hidden>친구 초대</button>
+        </div>
       </div>
     </header>
+
+    <section class="gnet" id="jnet" aria-label="온라인 대국" hidden></section>
 
     <div class="gpanel" id="jpanel" hidden>
       <section>
@@ -785,12 +773,14 @@ button.ghost:disabled { opacity: .45; cursor: default; }
         <div id="jboard" role="grid" aria-label="장기판"></div>
       </div>
     </div>
+    <div class="gfoot" id="jfoot" hidden></div>
     <ul class="rules">
       <li>기물을 누르면 갈 수 있는 자리에 점이, 잡을 수 있는 기물에는 고리가 표시돼요.</li>
       <li>궁과 사는 궁성 밖으로 못 나가고, 궁성 안에서는 대각선 줄을 따라 움직일 수 있어요. 차·포·졸도 궁성 대각선을 써요.</li>
       <li>포는 다른 기물 하나를 뛰어넘어야 움직이고, 포끼리는 넘거나 잡을 수 없어요. 마와 상은 길목이 막히면 못 가요.</li>
       <li>내 궁이 장군을 받게 되는 수는 둘 수 없어요. 200수가 되면 남은 기물 점수로 승부를 가려요 (한에 덤 1.5점).</li>
       <li>컴퓨터와 끝까지 둔 판만 전적에 기록돼요. 결과가 나온 판은 무를 수 없어요.</li>
+      <li id="jinvrule" hidden>친구 초대를 누르면 링크로 불러서 각자 폰에서 둘 수 있어요. 창을 닫았다 와도 두던 판이 남아 있어요.</li>
     </ul>
   </div>
  </div>
@@ -805,11 +795,16 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       </div>
       <div class="ctools">
         <button class="sndbtn" data-sound="chess.put" type="button" aria-pressed="true" aria-label="소리" title="소리 켜고 끄기"></button>
-        <button type="button" class="gsetbtn" id="csetbtn" aria-expanded="false" aria-controls="cpanel">
+        <div class="gbtns" id="cbtns">
+         <button type="button" class="gsetbtn" id="csetbtn" aria-expanded="false" aria-controls="cpanel">
           <span class="gsetlabel">설정</span><span class="gsetsum" id="csetsum">중급 컴퓨터</span><span class="chev" aria-hidden="true">▾</span>
-        </button>
+         </button>
+         <button type="button" class="gsetbtn inv" id="cinvite" hidden>친구 초대</button>
+        </div>
       </div>
     </header>
+
+    <section class="gnet" id="cnet" aria-label="온라인 대국" hidden></section>
 
     <div class="gpanel" id="cpanel" hidden>
       <section>
@@ -881,11 +876,13 @@ button.ghost:disabled { opacity: .45; cursor: default; }
         </div>
       </div>
     </div>
+    <div class="gfoot" id="cfoot" hidden></div>
     <ul class="rules">
       <li>기물을 누르면 갈 수 있는 칸에 점이 표시되고, 잡을 수 있는 기물에는 고리가 표시돼요.</li>
       <li>방금 움직인 기물은 파란 칸으로 보여요. 점선 칸에서 떠나 굵은 테두리 칸에 도착했어요. 스피커 버튼으로 소리를 끌 수 있어요 (오목·장기도 함께).</li>
       <li>캐슬링, 앙파상, 폰 승진, 스테일메이트, 3회 반복, 50수 규칙, 기물 부족 무승부를 모두 지원해요.</li>
       <li>컴퓨터와 끝까지 둔 판만 전적에 기록돼요. 결과가 나온 판은 무를 수 없어요.</li>
+      <li id="cinvrule" hidden>친구 초대를 누르면 링크로 불러서 각자 폰에서 둘 수 있어요. 창을 닫았다 와도 두던 판이 남아 있어요.</li>
     </ul>
   </div>
  </div>
@@ -941,19 +938,22 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       <h1>에어하키</h1>
       <p class="sub">퍽을 쳐서 상대 골문에 먼저 넣으세요.</p>
     </header>
+    <section class="gnet" id="hnet" aria-label="온라인 대전" hidden></section>
+    <p id="hmsg" aria-live="polite" hidden></p>
     <div class="hk-demo">
       <canvas id="hdemo" aria-hidden="true"></canvas>
-      <div class="hk-start"><button class="big" id="hstart" type="button">경기 시작</button><button class="big sub2" id="hnew" type="button" hidden>새 경기</button></div>
+      <div class="hk-start"><button class="big" id="hstart" type="button">경기 시작</button><button class="big sub2" id="hnew" type="button" hidden>새 경기</button><button class="big sub2" id="hinvite" type="button" hidden>친구 초대</button></div>
     </div>
-    <div class="gpanel">
-      <section>
+    <div class="gfoot" id="hfoot" hidden></div>
+    <div class="gpanel" id="hsets">
+      <section data-hsolo>
         <h2>대전 방식</h2>
         <div class="seg" role="group" aria-label="대전 방식">
           <button type="button" data-hmode="ai">컴퓨터와</button>
-          <button type="button" data-hmode="duel">둘이서</button>
+          <button type="button" data-hmode="duel">한 폰으로 둘이서</button>
         </div>
       </section>
-      <section>
+      <section data-hsolo>
         <h2>몇 점 내기</h2>
         <div class="seg" role="group" aria-label="몇 점 내기">
           <button type="button" data-htarget="5">5점</button>
@@ -995,6 +995,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       <li>옆벽에 튕겨 치면 막기 어려워요. 골을 먹은 쪽이 먼저 쳐요.</li>
       <li>PC에서는 마우스를 움직이거나 방향키를 쓰면 돼요. Esc 키를 누르면 잠깐 멈춰요.</li>
       <li>컴퓨터와 끝까지 한 경기만 전적에 기록돼요.</li>
+      <li id="hinvrule" hidden>친구 초대를 누르면 링크로 불러서 각자 폰에서 겨룰 수 있어요. 두 폰을 바로 이어 주고, 그게 안 되는 곳에서는 서버를 거쳐서 조금 늦을 수 있어요.</li>
     </ul>
   </div>
 </main>
@@ -1246,6 +1247,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 
 <script src="sound.js"></script>  <!-- 오목·체스·장기의 착수 소리 -->
 <script src="online.js"></script>  <!-- 온라인 대국의 방 (Firebase) -->
+<script src="match.js"></script>  <!-- 온라인 대국의 화면과 진행. 여러 게임이 같이 씀 -->
 <script>
 (() => {
   const N = 15;
@@ -1291,7 +1293,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 
   let g, turn, over, hist, mode = 'ai', level = 3, limit = 0, rule = 'normal', thinking = false, recorded = false, pts = [];
   let clockLeft = 0, clockLast = 0, clockTimer = null, aiToken = 0;
-  let net = null;  // 온라인 대국 중일 때만 있음 (아래 '온라인 대국')
+  let match = { on: false };  // 온라인 대국 (맨 아래에서 만듦)
 
   // ---- board and stone artwork (drawn once in script; plain colors remain if canvas is unavailable) ----
   const root = document.documentElement.style;
@@ -1420,16 +1422,16 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   }
 
   const name = p => p === 1 ? '흑' : '백';
-  const humanTurn = () => !over && (net ? netMine() : mode === 'pvp' || turn === 1);
+  const humanTurn = () => !over && (match.on ? match.mine() : mode === 'pvp' || turn === 1);
   function setMsg(t, cls = '') { msgEl.textContent = t; msgEl.className = cls; }
 
   function showTurn() {
-    const who = net ? netWho() : mode === 'ai' ? (turn === 1 ? '내 차례' : '컴퓨터 차례') : `${name(turn)} 차례`;
+    const who = match.on ? match.who() : mode === 'ai' ? (turn === 1 ? '내 차례' : '컴퓨터 차례') : `${name(turn)} 차례`;
     turnEl.innerHTML = `<span class="turn-dot ${turn === 1 ? 'b stone-b' : 'w stone-w'}"></span>${over ? '대국 종료' : who}`;
     boardEl.classList.toggle('white-turn', turn === 2);
     boardEl.classList.toggle('wait', thinking);
     countEl.textContent = hist.length;
-    undoBtn.disabled = !hist.length || thinking || (over && recorded) || (net && !netCanUndo());
+    undoBtn.disabled = !hist.length || thinking || (over && recorded) || (match.on && !match.canUndo());
     markBans();
   }
 
@@ -1445,7 +1447,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     stopClock();
     clockEl.hidden = !limit; spacer.hidden = !!limit;
     if (!limit) return;
-    if (net) return netClock();
+    if (match.on) return match.clock();
     clockLeft = limit * 1000; drawClock();
     // The clock waits for the first stone, and only runs on a person's turn.
     if (over || !hist.length || !humanTurn()) return;
@@ -1468,7 +1470,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 
   // ---- stats ----
   function record(r) {
-    if (net || mode !== 'ai' || recorded) return;
+    if (match.on || mode !== 'ai' || recorded) return;
     recorded = true;
     const box = stats[rule] || (stats[rule] = {});
     const s = box[level] || { w: 0, l: 0, d: 0 };
@@ -1599,11 +1601,11 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     return true;
   }
   const stoneSound = p => BoardSound.play('omok.put', p === 1 ? 1 : 1.12);  // 백은 조개로 만든 돌이라 조금 더 맑게
-  function place(i) {
+  function place(i, quiet) {
     if (over || g[i]) return false;
-    if (!net && denied(i)) return false;  // 온라인에서는 둔 사람 쪽에서 이미 확인한 수가 옴
+    if (!match.on && denied(i)) return false;  // 온라인에서는 둔 사람 쪽에서 이미 확인한 수가 옴
     g[i] = turn; hist.push(i);
-    if (!net) stoneSound(turn);  // 온라인에서는 netState 가 냄
+    if (!quiet) stoneSound(turn);
     pts[i].classList.remove('ban');
     pts.forEach(p => p.classList.remove('last'));
     pts[i].dataset.v = (i * 7 + hist.length * 5) % 6;
@@ -1613,7 +1615,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       if (exact(turn) ? l.length === 5 : l.length >= 5) {
         over = true; stopClock(); boardEl.classList.add('over');
         l.forEach(j => pts[j].classList.add('win'));
-        if (net) { /* 승패 문구는 netView 가 정함 */ } else if (mode === 'ai') {
+        if (match.on) { /* 승패 문구는 match.js 가 정함 */ } else if (mode === 'ai') {
           if (turn === 1) { setMsg(`승리! ${LEVEL_NAMES[level]} 컴퓨터를 이겼어요.`, 'win'); record('w'); }
           else { setMsg('컴퓨터가 이겼어요. 다시 도전!', 'lose'); record('l'); }
         } else setMsg(`${name(turn)} 승리!`, 'win');
@@ -1754,7 +1756,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 
   boardEl.addEventListener('click', e => {
     const b = e.target.closest('.pt'); if (!b || thinking) return;
-    if (net) { netTap(+b.dataset.i); return; }
+    if (match.on) { const i = +b.dataset.i; if (humanTurn() && !g[i] && !denied(i)) match.move(String(i)); return; }
     if (mode === 'ai' && turn === 2) return;
     if (!place(+b.dataset.i)) return;
     if (mode === 'ai' && !over && turn === 2) {
@@ -1770,7 +1772,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   });
 
   undoBtn.addEventListener('click', () => {
-    if (net) { netAsk('undo'); return; }
+    if (match.on) { match.undo(); return; }
     if (!hist.length || thinking || (over && recorded)) return;
     const steps = mode === 'ai' && hist.length >= 2 && g[hist[hist.length - 1]] === 2 ? 2 : 1;
     for (let k = 0; k < steps; k++) {
@@ -1801,7 +1803,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     const open = panel.hidden;
     panel.hidden = !open; setBtn.setAttribute('aria-expanded', open);
   });
-  $('grestart').addEventListener('click', () => { if (net) netMain(); else reset(); });
+  $('grestart').addEventListener('click', () => { if (match.on) match.main(); else reset(); });
 
   const clearBtn = $('gclear');
   clearBtn.addEventListener('click', () => {
@@ -1814,276 +1816,29 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     clearBtn.classList.remove('armed'); clearBtn.textContent = '전적을 지웠어요';
   });
 
-  // ---- 온라인 대국 ----
-  // net.s 는 방의 상태(online.js 의 s): h 방을 만든 사람, g 초대받은 사람, first 이번 판의 흑, moves 둔 자리들, end 기권·시간 초과, ask 상대에게 한 부탁
-  // 판은 늘 moves 에서 다시 그림. 내가 둔 수도 방에 먼저 적고, 적힌 것을 보고 돌을 놓음
-  const ONLINE = window.Online && Online.ready;
-  const invited = new URLSearchParams(location.search).get('r');  // 초대 링크로 들어옴
-  let pid = store.get('gomoku-pid');
-  if (!pid) { pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); store.set('gomoku-pid', pid); }
-  const other = k => k === 'h' ? 'g' : 'h';
-  const movesOf = s => s.moves ? s.moves.split(',').map(Number) : [];
-  const seatOf = color => color === 1 ? net.s.first : other(net.s.first);
-  const colorOf = seat => net.s.first === seat ? 1 : 2;
-  const nick = seat => (net.s[seat] && net.s[seat].name) || (seat === 'h' ? '방장' : '손님');
-  const nim = seat => nick(seat).replace(/님$/, '') + '님';  // '손님님'이 되지 않게
-  const netPlaying = () => net && net.s && net.s.g && !net.s.left;
-  const netMine = () => !!(netPlaying() && net.up && net.seat && turn === colorOf(net.seat));
-  const netWho = () => !netPlaying() ? '대기 중' : !net.seat ? `${name(turn)} 차례` : turn === colorOf(net.seat) ? '내 차례' : '상대 차례';
-  // 내가 둔 돌이 하나라도 있어야 무를 수 있음
-  const netCanUndo = () => !!(netPlaying() && net.up && net.seat && !over && !net.s.ask && hist.length >= colorOf(net.seat));
-  const winnerSeat = () => {  // 끝난 판의 승자: 'h' | 'g' | 'd'(무승부)
-    if (net.s.end) return net.s.end.w;
-    return pts.some(p => p.classList.contains('win')) ? seatOf(turn) : 'd';
-  };
-  let nFirst = 'h', nRule = 'normal', nLimit = 0;
-
-  function netEnter() {  // 화면을 온라인 대국용으로 바꿈
-    net = { id: null, room: null, seat: null, s: null, here: { h: false, g: false }, up: false, no: 0, note: '' };
-    panel.hidden = true; setBtn.setAttribute('aria-expanded', false);
-    $('gbtns').hidden = true; $('gnet').hidden = false;
-    limit = 0; clearBoard(); startClock(); netView();
-  }
-  function netExit() {  // 컴퓨터와 두던 화면으로
-    if (net.room) net.room.close();
-    net = null; store.set('gomoku-room', '');
-    if (invited) { document.documentElement.classList.remove('invited'); history.replaceState(null, '', location.pathname + '#gomoku'); }
-    const on = a => document.querySelector(`[data-${a}][aria-pressed="true"]`).dataset[a];
-    rule = on('rule'); limit = +on('limit');
-    $('gbtns').hidden = false; $('gnet').hidden = true; $('gfoot').hidden = true;
-    [$('grestart'), $('gleave')].forEach(b => { clearTimeout(+b.dataset.armed); delete b.dataset.armed; });
-    $('gleave').textContent = '방 나가기'; undoBtn.hidden = false; $('grestart').textContent = '새 판'; $('grestart').hidden = false;
-    reset();
-  }
-  async function netOpen(id) {
-    const me = net; me.id = id;
-    try {
-      const room = await Online.open(id, {
-        state: s => { if (net === me) netState(s); },
-        here: h => { if (net === me) { net.here = h; netView(); } },
-        link: up => { if (net === me) { net.up = up; netView(); showTurn(); } },
-        error: () => { if (net === me) netFail(); },
-      });
-      if (net !== me) { room.close(); return; }
-      me.room = room; netSit(); netView(); showTurn();
-    } catch (_) { if (net === me) netFail(); }
-  }
-  function netFail() { net.fail = true; netView(); }
-  // 이 기기가 앉아 있는 자리를 찾아 접속 표시를 켬
-  function netSit() {
-    const s = net.s; if (!s || !net.room) return;
-    net.seat = s.h.id === pid ? 'h' : s.g && s.g.id === pid ? 'g' : null;
-    net.room.sit(net.seat);
-    if (net.seat) store.set('gomoku-room', net.id);
-  }
-  function netState(s) {
-    const was = net.s, mine = net.seat;
-    net.s = s; net.gone = !s;
-    if (!s) { store.set('gomoku-room', ''); clearBoard(); netView(); showTurn(); return; }
-    netSit();
-    rule = s.rule; limit = s.limit || 0;
-    const mv = movesOf(s);
-    const redraw = s.no !== net.no || mv.length < hist.length || hist.some((v, k) => mv[k] !== v);
-    if (redraw) clearBoard();
-    if (!was || was.moves !== s.moves || was.no !== s.no || was.t !== s.t) net.note = '';
-    if (was && mine && was.ask && was.ask.by === mine && !s.ask && was.moves === s.moves && was.no === s.no && !s.end) net.note = '상대가 이번에는 어렵대요.';
-    net.no = s.no;
-    if (!redraw && mv.length > hist.length) stoneSound(2 - mv.length % 2);  // 방금 둔 돌만. 두던 판을 다시 그릴 때는 조용히
-    mv.slice(hist.length).forEach(place);
-    if (s.end && !over) { over = true; boardEl.classList.add('over'); }
-    showTurn(); startClock(); netView();
-  }
-
-  const change = fn => { const me = net; return net.room.change(fn).catch(() => { if (net === me) { net.note = '전하지 못했어요. 다시 눌러 주세요.'; netView(); } return false; }); };
-  // 내가 보고 있던 상황(몇 번째 판, 몇 수) 그대로일 때만 바꿈
-  const changeNow = fn => { const no = net.s.no, mv = net.s.moves || ''; return change(s => s.no === no && (s.moves || '') === mv ? fn(s) : undefined); };
-  function netTap(i) {
-    if (!humanTurn() || g[i] || denied(i)) return;
-    changeNow(s => { if (s.end) return; s.moves = s.moves ? `${s.moves},${i}` : String(i); s.t = Online.NOW; delete s.ask; return s; });
-  }
-  function netAsk(k) {
-    if (!net.seat) return;
-    const by = net.seat, w = over ? winnerSeat() : '';
-    if (k === 'undo' ? !netCanUndo() : !over) return;
-    changeNow(s => { if (s.ask) return s.ask.by !== by && s.ask.k === k && k === 'new' ? nextGame(s, w) : undefined; s.ask = { k, by }; return s; });
-  }
-  function nextGame(s, w) {  // w 는 방금 끝난 판의 승자
-    s.score = s.score || { h: 0, g: 0, d: 0 }; s.score[w]++;
-    s.no++; s.first = other(s.first); s.t = Online.NOW;
-    delete s.moves; delete s.end; delete s.ask;
-    return s;
-  }
-  function netAnswer(yes) {
-    const ask = net.s.ask; if (!ask || ask.by === net.seat) return;
-    const w = over ? winnerSeat() : '';
-    changeNow(s => {
-      if (!s.ask || s.ask.k !== ask.k || s.ask.by !== ask.by) return;
-      if (!yes) { delete s.ask; return s; }
-      if (ask.k === 'new') return w ? nextGame(s, w) : undefined;
-      if (s.end) return;
-      const mv = movesOf(s), last = (mv.length - 1) % 2 === 0 ? s.first : other(s.first);
-      s.moves = mv.slice(0, last === ask.by ? -1 : -2).join(',');  // 부탁한 사람이 마지막에 둔 돌까지 되돌림
-      s.t = Online.NOW; delete s.ask; return s;
-    });
-  }
-  // '한 번 더 눌러야' 되는 버튼
-  function armed(btn, text, back, go) {
-    if (btn.dataset.armed) { clearTimeout(+btn.dataset.armed); delete btn.dataset.armed; btn.textContent = back; go(); return; }
-    btn.textContent = text;
-    btn.dataset.armed = setTimeout(() => { delete btn.dataset.armed; btn.textContent = back; if (net) netView(); }, 3000);
-  }
-  function netMain() {  // 대국 중에는 기권, 끝나면 한 판 더
-    if (!net.seat || !netPlaying()) return;
-    if (over) { netAsk('new'); return; }
-    armed($('grestart'), '정말 기권?', '기권', () => { const w = other(net.seat); if (!over) change(s => { if (s.end || s.no !== net.no) return; s.end = { w, why: 'resign' }; delete s.ask; return s; }); });
-  }
-  function netClock() {
-    clockLeft = limit * 1000; drawClock();
-    if (over || !hist.length || !netPlaying() || !net.room) return;
-    const end = net.s.t + limit * 1000, no = net.s.no, mv = net.s.moves, loser = seatOf(turn);
-    const tick = () => {
-      if (!net || !net.room) return stopClock();
-      clockLeft = Math.min(limit * 1000, end - net.room.now()); drawClock();
-      // 시간을 넘긴 쪽이 스스로 알리고, 창을 닫아 버렸으면 상대 쪽에서 3초 뒤에 알림
-      if (!net.seat || !net.up || clockLeft > (net.seat === loser ? 0 : -3000)) return;
-      stopClock();
-      change(s => { if (s.end || s.no !== no || s.moves !== mv) return; s.end = { w: other(loser), why: 'time' }; delete s.ask; return s; });
-    };
-    tick(); if (!clockTimer) clockTimer = setInterval(tick, 100);
-  }
-
-  const inviteUrl = () => new URL('omok/?r=' + net.id, document.baseURI).href;
-  async function netShare() {
-    const url = inviteUrl(), who = nim('h');
-    if (navigator.share) {
-      try { await navigator.share({ title: '오목 한 판', text: `${who}이 오목 한 판 두재요. 누르면 바로 둘 수 있어요.`, url }); return; }
-      catch (e) { if (e && e.name === 'AbortError') return; }
-    }
-    netCopy();
-  }
-  async function netCopy() {
-    try { await navigator.clipboard.writeText(inviteUrl()); net.copied = '링크를 복사했어요. 대화창에 붙여 넣으세요.'; }
-    catch (_) { net.copied = '아래 링크를 길게 눌러 복사하세요: ' + inviteUrl(); }
-    if (net) netView();
-  }
-  function saveName() { const v = $('gname').value.trim().slice(0, 10); store.set('gomoku-name', v); return v; }
-  async function netCreate() {
-    const me = net, who = saveName(); me.busy = true; netView();
-    try {
-      const first = nFirst === 'r' ? (Math.random() < .5 ? 'h' : 'g') : nFirst;
-      const id = await Promise.race([Online.create({ no: 1, first, rule: nRule, limit: nLimit, h: { id: pid, name: who } }), new Promise((_, no) => setTimeout(no, 12000))]);
-      if (net !== me) return;
-      me.busy = false; store.set('gomoku-room', id); netOpen(id);
-    } catch (_) { if (net === me) { me.busy = false; netFail(); } }
-  }
-  function netJoin(seat) {  // 빈 자리에 앉거나, 다른 창에서 두던 내 자리를 이어받음
-    const who = saveName(), old = net.s[seat] && net.s[seat].id;
-    change(s => {
-      if ((s[seat] && s[seat].id) !== old) return;
-      s[seat] = { id: pid, name: who || (s[seat] && s[seat].name) || '' };
-      if (!old) s.t = Online.NOW;
-      return s;
-    }).then(ok => { if (!ok && net) { net.note = '먼저 들어온 사람이 있어요.'; netView(); } });
-  }
-  const soon = p => Promise.race([p.catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);  // 인터넷이 끊겨 있어도 오래 붙잡지 않음
-  async function netLeave() {
-    const { room, seat, s } = net;
-    if (room && seat && s) {
-      if (!s.g || s.left === other(seat)) await soon(room.destroy());  // 남은 사람이 없으면 방을 지움
-      else await soon(change(x => { x.left = seat; delete x.ask; return x; }));
-    }
-    if (net) netExit();
-  }
-
-  // 지금 상황에 맞는 문구와 버튼. 카드: [제목, 설명, 버튼1, 할 일1, 버튼2, 할 일2, 이름 칸?, 새 방 설정?]
-  let cardYes = null, cardNo = null;
-  function netCard() {
-    const s = net.s, back = ['컴퓨터와 두기', netExit];
-    if (net.fail) return ['연결하지 못했어요', '인터넷이 되는지 확인하고 다시 눌러 주세요.', '다시 연결', () => { const id = net.id; if (net.room) net.room.close(); netEnter(); if (id) netOpen(id); }, ...back];
-    if (!net.id) return ['친구를 불러 같이 두기', '방을 만들면 초대 링크가 나와요. 친구는 링크만 누르면 돼요.', net.busy ? '만드는 중…' : '방 만들기', netCreate, '취소', netExit, true, true];
-    if (net.gone) return ['끝났거나 사라진 방이에요', '새로 방을 만들어 초대할 수 있어요.', '새 방 만들기', () => { net.room.close(); netEnter(); }, ...back];
-    if (!s) return ['방을 여는 중이에요…', '', null, null, ...back];
-    if (net.seat && s.left === net.seat) return ['나갔던 방이에요', '두던 판이 그대로 남아 있어요.', '이어서 두기', () => change(x => { delete x.left; return x; }), ...back];
-    if (net.seat && s.left) return [`${nim(s.left)}이 방을 나갔어요`, net.copied || '같은 링크로 다시 들어오면 이어서 둘 수 있어요.', '링크 다시 보내기', netShare, '방 닫기', netLeave];
-    if (net.seat && !s.g) return ['친구를 기다리고 있어요', net.copied || '링크를 보내 두고 다른 일을 해도 돼요. 이 방은 남아 있어요.', '초대 링크 보내기', netShare, '링크 복사', netCopy];
-    if (net.seat && s.ask && s.ask.by !== net.seat) return s.ask.k === 'undo'
-      ? [`${nim(s.ask.by)}이 한 수 무르고 싶대요`, '', '좋아요', () => netAnswer(true), '안 돼요', () => netAnswer(false)]
-      : [`${nim(s.ask.by)}이 한 판 더 두재요`, '이번에는 흑과 백을 바꿔서 둬요.', '좋아요', () => netAnswer(true), '다음에요', () => netAnswer(false)];
-    if (net.seat) return null;
-    if (!s.g) return [`${nim('h')}이 오목 한 판 두재요`, [RULE_NAMES[s.rule], s.limit ? `한 수 ${s.limit}초` : '시간 제한 없음', `나는 ${colorOf('g') === 1 ? '흑, 먼저 둬요' : '백, 나중에 둬요'}`].join(' · '), '같이 두기', () => netJoin('g'), null, null, true];
-    // 두 자리가 다 찼을 때: 카톡 안에서 열었다가 사파리로 옮긴 경우처럼, 자리 주인이 지금 없으면 이어받을 수 있게 함
-    const free = ['g', 'h'].filter(k => !net.here[k]);
-    return ['두 사람이 두고 있는 방이에요', free.length ? '여기서 두던 분이면 이름을 눌러 이어서 두세요.' : '지금은 구경만 할 수 있어요.',
-      ...free.flatMap(k => [`${nick(k)} 자리에 앉기`, () => netJoin(k)])];
-  }
-  function netView() {
-    const s = net.s, c = netCard();
-    $('gcard').hidden = !c;
-    if (c) {
-      const [title, hint, yes, onYes, no, onNo, nameBox, fresh] = c;
-      if ($('gcardtitle').textContent !== title) $('gcardtitle').textContent = title;
-      $('gcardhint').textContent = hint || ''; $('gcardhint').hidden = !hint;
-      $('gyes').textContent = yes || ''; $('gyes').hidden = !yes; $('gyes').disabled = !!net.busy; cardYes = onYes;
-      $('gno').textContent = no || ''; $('gno').hidden = !no; cardNo = onNo;
-      $('gnamebox').hidden = !nameBox;
-      document.querySelectorAll('[data-gnew]').forEach(e => { e.hidden = !fresh; });
-      $('gnrulehint').textContent = RULE_HINTS[nRule];
-    }
-    const seated = !!(s && s.g);
-    $('gvs').hidden = !seated; $('gfoot').hidden = !(s && (net.seat || !invited));
-    undoBtn.hidden = $('grestart').hidden = !(net.seat && seated && !s.left);
-    if (!undoBtn.hidden && over) undoBtn.hidden = true;
-    if (!$('grestart').dataset.armed) $('grestart').textContent = over ? (s && s.ask && s.ask.by === net.seat ? '기다리는 중' : '한 판 더') : '기권';
-    $('grestart').disabled = !!(over && s && s.ask) || !net.up;
-    if (s) $('ginfo').textContent = [RULE_NAMES[s.rule], s.limit ? `한 수 ${s.limit}초` : '', s.no > 1 ? `${s.no}번째 판` : ''].filter(Boolean).join(' · ');
-    if (seated) {
-      const a = net.seat || 'h', b = other(a), w = over ? winnerSeat() : '', sc = s.score || {};
-      for (const [k, id] of [[a, 'gme'], [b, 'gfoe']]) {
-        $(id + 'name').textContent = nick(k);
-        $(id + 'dot').className = 'turn-dot ' + (colorOf(k) === 1 ? 'b stone-b' : 'w stone-w');
-        const me = k === net.seat, on = me ? net.up : net.here[k];
-        $(id + 'say').textContent = me ? (on ? '나' : '연결 끊김') : on ? '접속 중' : '자리 비움';
-        $(id + 'say').className = on && !me ? 'on' : '';
-      }
-      $('gscore').textContent = `${(sc[a] || 0) + (w === a)} : ${(sc[b] || 0) + (w === b)}`;
-    }
-    netSay();
-  }
-  function netSay() {
-    const s = net.s;
-    if (!s || net.fail || !s.g || (net.seat && s.left && !over)) return setMsg('');
-    if (over) {
-      const w = winnerSeat(), why = s.end ? (s.end.why === 'time' ? '시간 초과로 ' : '기권으로 ') : '';
-      if (w === 'd') return setMsg('판이 가득 찼어요. 무승부예요.');
-      if (!net.seat) return setMsg(`${why}${nim(w)}이 이겼어요.`, 'win');
-      return setMsg(net.note || (w === net.seat ? `${why}이겼어요!` : `${why}${nim(w)}이 이겼어요.`), w === net.seat ? 'win' : 'lose');
-    }
-    if (!net.up) return setMsg('연결이 끊겨서 다시 잇고 있어요…', 'lose');
-    if (s.ask && s.ask.by === net.seat) return setMsg('무르기를 부탁했어요. 답을 기다리는 중이에요.');
-    if (net.note) return setMsg(net.note);
-    if (!net.seat) return setMsg(`${nim(seatOf(turn))} 차례예요.`);
-    setMsg(turn === colorOf(net.seat) ? (hist.length ? '내 차례예요.' : '내가 흑이에요. 먼저 두세요.')
-      : net.here[other(net.seat)] ? `${nim(other(net.seat))}이 두기를 기다리고 있어요.` : `${nim(other(net.seat))} 차례예요. 자리를 비웠지만 돌아오면 이어서 둘 수 있어요.`);
-  }
-
-  if (ONLINE) {
-    $('ginvite').hidden = $('ginvrule').hidden = false;
-    $('gname').value = store.get('gomoku-name') || '';
-    $('ginvite').addEventListener('click', () => { nRule = rule; pick('nrule', rule); netEnter(); });
-    $('gcard').addEventListener('submit', e => { e.preventDefault(); if (cardYes && !net.busy) cardYes(); });
-    $('gno').addEventListener('click', () => { if (cardNo) cardNo(); });
-    $('gleave').addEventListener('click', () => { if (netPlaying() && !over) armed($('gleave'), '한 번 더 누르면 나가요', '방 나가기', netLeave); else netLeave(); });
-    const pick = (attr, v) => document.querySelectorAll(`[data-${attr}]`).forEach(x => x.setAttribute('aria-pressed', x.dataset[attr] === v));
-    const seg = (attr, on) => document.querySelectorAll(`[data-${attr}]`).forEach(x => x.addEventListener('click', () => { pick(attr, x.dataset[attr]); on(x.dataset[attr]); netView(); }));
-    seg('nfirst', v => { nFirst = v; }); seg('nrule', v => { nRule = v; }); seg('nlimit', v => { nLimit = +v; });
-    if (invited) { document.documentElement.classList.add('invited'); document.title = '오목 한 판'; }
-  }
-  // 초대 링크로 왔거나 두던 방이 있으면 바로 그 방을 엶
-  function netResume() {
-    if (!ONLINE || net) return;
-    const id = invited && document.documentElement.classList.contains('invited') ? invited : store.get('gomoku-room');
-    if (id && /^[a-z2-7]{16}$/.test(id)) { netEnter(); netOpen(id); }
-  }
+  // ---- 온라인 대국 (진행은 match.js) ----
+  const picked = a => document.querySelector(`[data-${a}][aria-pressed="true"]`).dataset[a];
+  match = Match({
+    view: 'gomoku', p: 'g', title: '오목', verb: '두', link: 'omok', sep: ',',
+    options: [
+      { key: 'first', title: '내 돌', items: [['h', '흑 (먼저)'], ['g', '백'], ['r', '무작위']] },
+      { key: 'rule', title: '룰', items: [['free', '자유'], ['normal', '일반'], ['renju', '렌주']], hint: v => RULE_HINTS[v] },
+      { key: 'limit', title: '한 수 시간 제한', items: [[0, '없음'], [30, '30초'], [60, '60초']] },
+    ],
+    pick: () => ({ first: 'h', rule, limit: 0 }),
+    fits: r => r in RULE_NAMES,
+    about: (s, side) => [RULE_NAMES[s.rule], s.limit ? `한 수 ${s.limit}초` : side ? '시간 제한 없음' : '', side && `나는 ${name(side)}, ${side === 1 ? '먼저' : '나중에'} 둬요`].filter(Boolean),
+    side: name, dot: p => p === 1 ? 'b stone-b' : 'w stone-w', swap: '이번에는 흑과 백을 바꿔서 둬요.',
+    split: m => m.split(','),
+    enter() { limit = 0; },
+    exit() { rule = picked('rule'); limit = +picked('limit'); reset(); },
+    rules(s) { rule = s.rule; limit = s.limit || 0; },
+    clear() { clearBoard(); startClock(); },
+    play(mv, live) { mv.forEach(i => place(+i, !live)); },
+    stop() { over = true; boardEl.classList.add('over'); },
+    refresh: showTurn, startClock, tick(ms) { clockLeft = ms; drawClock(); }, say: setMsg,
+    over: () => over, winner: () => pts.some(p => p.classList.contains('win')) ? turn : 0, drawn: () => '판이 가득 찼어요. 무승부예요.',
+  });
 
   window.addEventListener('resize', sizeBoard);
   sizeBoard(); reset();
@@ -2094,7 +1849,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     document.querySelectorAll('main.view').forEach(m => { m.hidden = m.id !== 'view-' + v; });
     document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     window.dispatchEvent(new Event('resize'));
-    if (v === 'gomoku') netResume();
+    match.resume();
   }
   window.addEventListener('hashchange', route);
   route();
@@ -2131,6 +1886,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     5: { depth: 6, noise: 0, qs: true, time: 3000 },
   };
   const MAX_PLY = 200;
+  const SETUPS = { mssm: '마상상마', smsm: '상마상마', msms: '마상마상', smms: '상마마상' };
 
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
@@ -2142,8 +1898,10 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   let mode = 'ai', level = 3, mySide = CHO, limit = 0, setupKey = 'mssm';
   const bd = new Int8Array(90);
   let turn = CHO, hist = [];
+  let result = null, drop = -1;  // 끝난 판의 { winner, why }, 방금 상대나 내가 놓은 자리(온라인)
   let sel = -1, targets = [], over = false, recorded = false, thinking = false;
   let clockLeft = 0, clockLast = 0, clockTimer = null, aiToken = 0;
+  let match = { on: false };  // 온라인 대국 (맨 아래에서 만듦). 하는 동안 mode 는 'net'
 
   // ---- geometry ----
   const inB = (r, c) => r >= 0 && r < 10 && c >= 0 && c < 9;
@@ -2265,7 +2023,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     b.type = 'button'; b.className = 'jpt';
     cells.push(b); boardEl.appendChild(b);
   }
-  const flipped = () => mode === 'ai' && mySide === HAN;
+  const flipped = () => mode !== 'pvp' && mySide === HAN;
   const sqAt = i => flipped() ? 89 - i : i;
 
   function sizeBoard() {
@@ -2277,7 +2035,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     document.documentElement.style.setProperty('--jc', jc + 'px');
   }
 
-  const humanTurn = () => !over && (mode === 'pvp' || turn === mySide);
+  const humanTurn = () => !over && (match.on ? match.mine() : mode === 'pvp' || turn === mySide);
   function setMsg(t, cls = '') { msgEl.textContent = t; msgEl.className = cls; }
 
   function render(dropSq = -1) {
@@ -2297,12 +2055,12 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       el.innerHTML = p ? `<span class="jp ${TCLS[p & 7]} ${p >> 3 === CHO ? 'cho' : 'han'}"><i><b>${glyph(p)}</b></i></span>` : '';
       el.setAttribute('aria-label', `${(sq % 9) + 1}열 ${((sq / 9) | 0) + 1}행` + (p ? ` ${SNAME[p >> 3]} ${pname(p)}` : ''));
     });
-    const who = over ? '대국 종료' : mode === 'ai' ? (turn === mySide ? `내 차례 (${SNAME[turn]})` : '컴퓨터 차례') : `${SNAME[turn]} 차례`;
+    const who = over ? '대국 종료' : match.on ? match.who() : mode === 'ai' ? (turn === mySide ? `내 차례 (${SNAME[turn]})` : '컴퓨터 차례') : `${SNAME[turn]} 차례`;
     turnEl.innerHTML = `<span class="turn-dot ${turn === CHO ? 'cho' : 'han'}"></span>${who}`;
     countEl.textContent = hist.length;
     boardEl.classList.toggle('wait', thinking);
     boardEl.classList.toggle('over', over);
-    undoBtn.disabled = !hist.length || thinking || (over && recorded);
+    undoBtn.disabled = !hist.length || thinking || (over && recorded) || (match.on && !match.canUndo());
   }
 
   // ---- clock (per move, people only) ----
@@ -2317,6 +2075,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     stopClock();
     clockEl.hidden = !limit; spacer.hidden = !!limit;
     if (!limit) return;
+    if (match.on) return match.clock();
     clockLeft = limit * 1000; drawClock();
     if (over || !humanTurn() || !hist.length) return;
     clockLast = performance.now();
@@ -2350,8 +2109,8 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     }).join('');
   }
 
-  function finish(winner, text) {
-    over = true; stopClock(); sel = -1; targets = [];
+  function finish(winner, text, why) {
+    over = true; stopClock(); sel = -1; targets = []; result = { winner, why };
     if (mode === 'ai') {
       if (winner === mySide) { setMsg(`${text} ${LEVEL_NAMES[level]} 컴퓨터를 이겼어요.`, 'win'); record('w'); }
       else { setMsg(`${text} 컴퓨터가 이겼어요.`, 'lose'); record('l'); }
@@ -2359,12 +2118,12 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   }
   function checkEnd() {
     if (!legal(turn).length) {
-      finish(3 - turn, inCheck(turn) ? '외통수!' : `${SNAME[turn]}이 둘 수 있는 수가 없어요.`);
+      finish(3 - turn, inCheck(turn) ? '외통수!' : `${SNAME[turn]}이 둘 수 있는 수가 없어요.`, inCheck(turn) ? '외통수로 ' : '둘 수 있는 수가 없어서 ');
       return true;
     }
     if (hist.length >= MAX_PLY) {
       const c = materialScore(CHO), h = materialScore(HAN);
-      finish(c > h ? CHO : HAN, `${MAX_PLY}수 점수 판정 (초 ${c} : 한 ${h}).`);
+      finish(c > h ? CHO : HAN, `${MAX_PLY}수 점수 판정 (초 ${c} : 한 ${h}).`, `${MAX_PLY}수 점수 판정(초 ${c} : 한 ${h})으로 `);
       return true;
     }
     return false;
@@ -2381,19 +2140,23 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   function doMove(m) {
     const cap = make(m);
     hist.push({ m, cap });
-    BoardSound.play('janggi.' + (inCheck(turn) ? 'check' : cap ? 'capture' : 'put'), WEIGHT[bd[m & 127] & 7]);
+    putSound(m, cap);
     afterMove(m & 127);
+  }
+  function putSound(m, cap) {
+    BoardSound.play('janggi.' + (inCheck(turn) ? 'check' : cap ? 'capture' : 'put'), WEIGHT[bd[m & 127] & 7]);
   }
 
   boardEl.addEventListener('click', e => {
     const el = e.target.closest('.jpt'); if (!el || thinking || over || !humanTurn()) return;
     const sq = sqAt(cells.indexOf(el));
     const hit = targets.find(m => (m & 127) === sq);
-    if (sel >= 0 && hit !== undefined) return doMove(hit);
+    if (sel >= 0 && hit !== undefined) return match.on ? match.move(code(hit)) : doMove(hit);
     const p = bd[sq];
     if (p && p >> 3 === turn && sel !== sq) {
       sel = sq; targets = legal(turn).filter(m => m >> 7 === sq);
       if (!targets.length) setMsg(inCheck(turn) ? `장군이에요! 그 ${pname(p)}(으)로는 막을 수 없어요.` : `그 ${pname(p)}은(는) 지금 움직일 수 없어요.`);
+      else if (match.on) match.say();
       else if (!inCheck(turn)) setMsg('');
     } else { sel = -1; targets = []; }
     render();
@@ -2514,6 +2277,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   }
 
   undoBtn.addEventListener('click', () => {
+    if (match.on) { match.undo(); return; }
     if (thinking || (over && recorded) || !hist.length) return;
     let steps = mode === 'ai' ? (turn === mySide ? 2 : 1) : 1;
     for (let k = 0; k < steps && hist.length; k++) { const h = hist.pop(); unmake(h.m, h.cap); }
@@ -2523,15 +2287,17 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   });
 
   function updateSummary() {
-    const names = { mssm: '마상상마', smsm: '상마상마', msms: '마상마상', smms: '상마마상' };
-    $('jsetsum').textContent = [mode === 'ai' ? `${LEVEL_NAMES[level]} 컴퓨터 · 내가 ${SNAME[mySide]}` : '둘이서', names[setupKey], limit ? (limit >= 60 ? `${limit / 60}분` : `${limit}초`) : ''].filter(Boolean).join(' · ');
+    $('jsetsum').textContent = [mode === 'ai' ? `${LEVEL_NAMES[level]} 컴퓨터 · 내가 ${SNAME[mySide]}` : '둘이서', SETUPS[setupKey], limit ? (limit >= 60 ? `${limit / 60}분` : `${limit}초`) : ''].filter(Boolean).join(' · ');
     $('jlevelsec').hidden = mode !== 'ai'; $('jsidesec').hidden = mode !== 'ai';
     $('jlevelhint').textContent = LEVEL_HINTS[level];
   }
 
-  function reset() {
+  function clearBoard() {
     aiToken++; stopClock();
-    setup(); over = false; recorded = false; thinking = false; sel = -1; targets = [];
+    setup(); over = false; recorded = false; thinking = false; sel = -1; targets = []; result = null;
+  }
+  function reset() {
+    clearBoard();
     updateSummary(); renderStats();
     setMsg(mode === 'ai' ? (mySide === CHO ? `내가 초예요. ${LEVEL_NAMES[level]} 컴퓨터와 대국을 시작해요.` : '내가 한이에요. 컴퓨터(초)가 먼저 둬요.') : '초가 먼저 둬요. 움직일 기물을 누르세요.');
     render(); startClock(); maybeAI();
@@ -2549,7 +2315,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   bindSeg('jside', v => { mySide = +v; });
   bindSeg('jsetup', v => { setupKey = v; });
   bindSeg('jlimit', v => { limit = +v; });
-  $('jrestart').addEventListener('click', reset);
+  $('jrestart').addEventListener('click', () => { if (match.on) match.main(); else reset(); });
   const setBtn = $('jsetbtn'), panel = $('jpanel');
   setBtn.addEventListener('click', () => { const open = panel.hidden; panel.hidden = !open; setBtn.setAttribute('aria-expanded', open); });
   const clearBtn = $('jclear');
@@ -2563,8 +2329,41 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     clearBtn.classList.remove('armed'); clearBtn.textContent = '전적을 지웠어요';
   });
 
+  // ---- 온라인 대국 (진행은 match.js). 수는 떠난 자리 두 글자 + 도착한 자리 두 글자, 룰은 'j-' + 상차림 ----
+  const code = m => [m >> 7, m & 127].map(v => String(v).padStart(2, '0')).join('');
+  const picked = a => document.querySelector(`[data-${a}][aria-pressed="true"]`).dataset[a];
+  match = Match({
+    view: 'janggi', p: 'j', title: '장기', verb: '두', link: 'janggi', sep: '',
+    options: [
+      { key: 'first', title: '내 진영', items: [['h', '초 (먼저)'], ['g', '한'], ['r', '무작위']] },
+      { key: 'rule', title: '상차림 (양쪽 같게)', items: Object.entries(SETUPS).map(([k, t]) => ['j-' + k, t]) },
+      { key: 'limit', title: '한 수 시간 제한', items: [[0, '없음'], [30, '30초'], [60, '1분'], [180, '3분']] },
+    ],
+    pick: () => ({ first: 'h', rule: 'j-' + setupKey, limit: 0 }),
+    fits: r => /^j-/.test(r) && r.slice(2) in SETUPS,
+    about: (s, side) => [SETUPS[s.rule.slice(2)], s.limit ? `한 수 ${s.limit >= 60 ? s.limit / 60 + '분' : s.limit + '초'}` : side ? '시간 제한 없음' : '', side && `나는 ${SNAME[side]}, ${side === CHO ? '먼저' : '나중에'} 둬요`].filter(Boolean),
+    side: p => SNAME[p], dot: p => p === CHO ? 'cho' : 'han', swap: '이번에는 초와 한을 바꿔서 둬요.',
+    split: m => m.match(/..../g),
+    enter() { mode = 'net'; mySide = CHO; limit = 0; },
+    exit() { mode = picked('jmode'); mySide = +picked('jside'); setupKey = picked('jsetup'); limit = +picked('jlimit'); reset(); },
+    rules(s, side) { setupKey = s.rule.slice(2); limit = s.limit || 0; mySide = side; },
+    clear() { clearBoard(); startClock(); },
+    play(mv, live) {
+      sel = -1; targets = [];
+      let m = 0, cap = 0;
+      for (const t of mv) { m = +t.slice(0, 2) << 7 | +t.slice(2); cap = make(m); hist.push({ m, cap }); }
+      checkEnd();
+      if (live) { putSound(m, cap); drop = m & 127; }
+    },
+    stop() { over = true; sel = -1; targets = []; },
+    refresh() { render(drop); drop = -1; }, startClock, tick(ms) { clockLeft = ms; drawClock(); }, say: setMsg,
+    over: () => over, winner: () => result ? result.winner : 0, why: () => result ? result.why : '', drawn: () => '무승부예요.',
+    alert: () => inCheck(turn) ? '장군! ' : '',
+  });
+
   window.addEventListener('resize', sizeBoard);
   sizeBoard(); reset();
+  match.resume();
 })();
 </script>
 <script src="chess.js"></script>  <!-- chess.js 0.10.3 (BSD-2-Clause, 저작권 고지는 파일 맨 위) -->
@@ -2611,6 +2410,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   let mode = 'ai', level = 3, myColor = 'w', limit = 0;
   let sel = null, targets = [], over = false, recorded = false, thinking = false, pending = null, endText = '';
   let clockLeft = 0, clockLast = 0, clockTimer = null, aiToken = 0;
+  let match = { on: false };  // 온라인 대국 (맨 아래에서 만듦). 하는 동안 mode 는 'net'
 
   // ---- textures for squares and frame ----
   (function woodArt() {
@@ -2653,7 +2453,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     b.style.backgroundPosition = `${(i * 37) % 100}% ${(i * 61) % 100}%`;
     cells.push(b); boardEl.appendChild(b);
   }
-  const flipped = () => mode === 'ai' && myColor === 'b';
+  const flipped = () => mode !== 'pvp' && myColor === 'b';
   const sqAt = i => { const r = (i / 8) | 0, c = i % 8; return flipped() ? FILES[7 - c] + (r + 1) : FILES[c] + (8 - r); };
   function drawCoords() {
     const f = flipped() ? [...FILES].reverse() : [...FILES];
@@ -2671,7 +2471,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     document.documentElement.style.setProperty('--cc', cc + 'px');
   }
 
-  const humanTurn = () => !over && (mode === 'pvp' || game.turn() === myColor);
+  const humanTurn = () => !over && (match.on ? match.mine() : mode === 'pvp' || game.turn() === myColor);
   function setMsg(t, cls = '') { msgEl.textContent = t; msgEl.className = cls; }
 
   const SLIDE = 180; // ms
@@ -2723,12 +2523,12 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   }
   function renderBar(hist = game.history()) {
     const t = game.turn();
-    const who = over ? '대국 종료' : mode === 'ai' ? (t === myColor ? `내 차례 (${CNAME[t]})` : '컴퓨터 차례') : `${CNAME[t]} 차례`;
+    const who = over ? '대국 종료' : match.on ? match.who() : mode === 'ai' ? (t === myColor ? `내 차례 (${CNAME[t]})` : '컴퓨터 차례') : `${CNAME[t]} 차례`;
     turnEl.innerHTML = `<span class="turn-dot ${t === 'w' ? 'w stone-w' : 'b stone-b'}"></span>${who}`;
     countEl.textContent = Math.floor(hist.length / 2) + 1;
     boardEl.classList.toggle('wait', thinking);
     boardEl.classList.toggle('over', over);
-    undoBtn.disabled = !hist.length || thinking || (over && recorded) || !!pending;
+    undoBtn.disabled = !hist.length || thinking || (over && recorded) || !!pending || (match.on && !match.canUndo());
   }
 
   // ---- clock (per move, people only) ----
@@ -2743,6 +2543,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     stopClock();
     clockEl.hidden = !limit; spacer.hidden = !!limit;
     if (!limit) return;
+    if (match.on) return match.clock();
     clockLeft = limit * 1000; drawClock();
     if (over || !humanTurn() || !game.history().length) return;
     clockLast = performance.now();
@@ -2777,6 +2578,12 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     }).join('');
   }
 
+  function drawText() {
+    if (game.in_stalemate()) return '스테일메이트, 무승부예요.';
+    if (game.in_threefold_repetition()) return '같은 국면이 세 번 나와 무승부예요.';
+    if (game.insufficient_material()) return '체크메이트할 기물이 부족해 무승부예요.';
+    return '50수 동안 잡거나 폰을 움직이지 않아 무승부예요.';
+  }
   function checkEnd() {
     if (!game.game_over()) return false;
     over = true; stopClock();
@@ -2788,18 +2595,13 @@ button.ghost:disabled { opacity: .45; cursor: default; }
         else { setMsg('체크메이트! 컴퓨터가 이겼어요.', 'lose'); record('l'); }
       } else setMsg(`체크메이트! ${CNAME[winner]} 승리!`, 'win');
     } else {
-      let why = '무승부예요.';
-      if (game.in_stalemate()) why = '스테일메이트, 무승부예요.';
-      else if (game.in_threefold_repetition()) why = '같은 국면이 세 번 나와 무승부예요.';
-      else if (game.insufficient_material()) why = '체크메이트할 기물이 부족해 무승부예요.';
-      else why = '50수 동안 잡거나 폰을 움직이지 않아 무승부예요.';
-      setMsg(why); record('d');
+      setMsg(drawText()); record('d');
     }
     return true;
   }
 
   function moveSound(m) {
-    if (game.in_checkmate()) return mode === 'ai' && m.color !== myColor ? 'lose' : 'win';
+    if (game.in_checkmate()) return mode !== 'pvp' && m.color !== myColor ? 'lose' : 'win';
     if (over) return 'draw';
     if (game.in_check()) return 'check';
     if (m.captured) return 'capture';
@@ -2808,7 +2610,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   }
   // 큰 기물일수록 묵직하게, 상대(컴퓨터·흑)는 조금 낮게
   const WEIGHT = { p: 1.12, n: 1.04, b: 1.02, r: .97, q: .92, k: .88 };
-  const movePitch = m => WEIGHT[m.piece] * (m.color === (mode === 'ai' ? myColor : 'w') ? 1 : .92);
+  const movePitch = m => WEIGHT[m.piece] * (m.color === (mode === 'pvp' ? 'w' : myColor) ? 1 : .92);
   // 예: 컴퓨터: 나이트 g8 → f6 (폰 잡음)
   function moveText(m) {
     const who = mode === 'ai' ? (m.color === myColor ? '나' : '컴퓨터') : CNAME[m.color];
@@ -2816,16 +2618,17 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     return `${who}: ${PNAME[m.piece]} ${m.from} → ${m.to}${extra ? ` (${extra})` : ''}`;
   }
 
+  const putSound = m => BoardSound.play('chess.' + moveSound(m), movePitch(m), calm.matches ? 0 : SLIDE * .6 / 1000); // 기물이 칸에 닿을 즈음
   function afterMove(m) {
     sel = null; targets = [];
     const ended = checkEnd();
     if (!ended) setMsg((game.in_check() ? '체크! ' : '') + moveText(m));
-    render(m);
-    BoardSound.play('chess.' + moveSound(m), movePitch(m), calm.matches ? 0 : SLIDE * .6 / 1000); // 기물이 칸에 닿을 즈음
+    render(m); putSound(m);
     if (!ended) { startClock(); maybeAI(); }
   }
 
   function doMove(from, to, promotion) {
+    if (match.on) { match.move(code(from, to, promotion)); return; }
     const m = game.move({ from, to, promotion: promotion || 'q' });
     if (!m) return;
     afterMove(m);
@@ -2857,6 +2660,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     if (p && p.color === game.turn() && sel !== sq) {
       sel = sq; targets = game.moves({ square: sq, verbose: true });
       if (!targets.length) setMsg(`그 ${PNAME[p.type]}은(는) 지금 움직일 수 없어요.`);
+      else if (match.on) match.say();
       else if (!game.in_check()) setMsg('');
     } else { sel = null; targets = []; }
     render();
@@ -2975,6 +2779,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   }
 
   undoBtn.addEventListener('click', () => {
+    if (match.on) { match.undo(); return; }
     if (thinking || pending || (over && recorded)) return;
     const n = game.history().length; if (!n) return;
     let steps = 1;
@@ -2992,10 +2797,13 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     $('clevelhint').textContent = LEVEL_HINTS[level];
   }
 
-  function reset() {
+  function clearBoard() {
     aiToken++; stopClock();
     game.reset(); over = false; recorded = false; thinking = false; pending = null; sel = null; targets = [];
     promoEl.hidden = true;
+  }
+  function reset() {
+    clearBoard();
     drawCoords(); updateSummary(); renderStats();
     setMsg(mode === 'ai' ? (myColor === 'w' ? `내가 백이에요. ${LEVEL_NAMES[level]} 컴퓨터와 대국을 시작해요.` : `내가 흑이에요. 컴퓨터가 먼저 둬요.`) : '백이 먼저 둬요. 움직일 기물을 누르세요.');
     render(); startClock(); maybeAI();
@@ -3012,7 +2820,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   bindSeg('clevel', v => { level = +v; });
   bindSeg('ccolor', v => { myColor = v; });
   bindSeg('climit', v => { limit = +v; });
-  $('crestart').addEventListener('click', reset);
+  $('crestart').addEventListener('click', () => { if (match.on) match.main(); else reset(); });
   const setBtn = $('csetbtn'), panel = $('cpanel');
   setBtn.addEventListener('click', () => { const open = panel.hidden; panel.hidden = !open; setBtn.setAttribute('aria-expanded', open); });
   const clearBtn = $('cclear');
@@ -3026,8 +2834,48 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     clearBtn.classList.remove('armed'); clearBtn.textContent = '전적을 지웠어요';
   });
 
+  // ---- 온라인 대국 (진행은 match.js) ----
+  // 수는 떠난 칸 한 글자 + 도착한 칸 한 글자. 승진은 앞에 기물 표시를 붙이고, 퀸이면 생략. 600수까지 들어감(Firebase 규칙의 moves 1200글자)
+  const SQ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', PROMO = { r: '$', b: '~', n: '!' }, MAX_PLY = 580;
+  const char = sq => SQ[(8 - sq[1]) * 8 + FILES.indexOf(sq[0])], square = c => { const i = SQ.indexOf(c); return FILES[i % 8] + (8 - (i >> 3)); };
+  const code = (from, to, promotion) => (PROMO[promotion] || '') + char(from) + char(to);
+  const picked = a => document.querySelector(`[data-${a}][aria-pressed="true"]`).dataset[a];
+  let moved = null;  // 방금 둔 수 (미끄러지는 움직임용)
+  match = Match({
+    view: 'chess', p: 'c', title: '체스', verb: '두', link: 'chess', sep: '', rule: 'chess',
+    options: [
+      { key: 'first', title: '내 색', items: [['h', '백 (먼저)'], ['g', '흑'], ['r', '무작위']] },
+      { key: 'limit', title: '한 수 시간 제한', items: [[0, '없음'], [30, '30초'], [60, '1분'], [180, '3분']] },
+    ],
+    pick: () => ({ first: 'h', limit: 0 }),
+    fits: r => r === 'chess',
+    about: (s, side) => [s.limit ? `한 수 ${s.limit >= 60 ? s.limit / 60 + '분' : s.limit + '초'}` : '시간 제한 없음', side && `나는 ${side === 1 ? '백, 먼저' : '흑, 나중에'} 둬요`].filter(Boolean),
+    side: p => p === 1 ? '백' : '흑', dot: p => p === 1 ? 'w stone-w' : 'b stone-b', swap: '이번에는 백과 흑을 바꿔서 둬요.',
+    split: m => m.match(/[$~!]?../g),
+    enter() { mode = 'net'; myColor = 'w'; limit = 0; },
+    exit() { mode = picked('cmode'); myColor = picked('ccolor'); limit = +picked('climit'); reset(); },
+    rules(s, side) { limit = s.limit || 0; myColor = side === 1 ? 'w' : 'b'; },
+    clear() { clearBoard(); startClock(); },
+    play(mv, live) {
+      sel = null; targets = []; pending = null; promoEl.hidden = true;
+      let m = null;
+      for (const t of mv) {
+        const p = Object.keys(PROMO).find(k => PROMO[k] === t[0]), q = t.slice(-2);
+        m = game.move({ from: square(q[0]), to: square(q[1]), promotion: p || 'q' });
+      }
+      checkEnd(); if (game.history().length >= MAX_PLY) over = true;
+      if (live && m) { moved = m; putSound(m); }
+    },
+    stop() { over = true; sel = null; targets = []; pending = null; promoEl.hidden = true; },
+    refresh() { drawCoords(); render(moved); moved = null; }, startClock, tick(ms) { clockLeft = ms; drawClock(); }, say: setMsg,
+    over: () => over, winner: () => game.in_checkmate() ? (game.turn() === 'w' ? 2 : 1) : 0, why: () => '체크메이트로 ',
+    drawn: () => game.game_over() ? drawText() : '판이 너무 길어져 무승부예요.',
+    alert: () => game.in_check() ? '체크! ' : '',
+  });
+
   window.addEventListener('resize', sizeBoard);
   sizeBoard(); reset();
+  match.resume();
 })();
 </script>
 <script>
@@ -3432,6 +3280,8 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 })();
 </script>
 <script src="hockey.js"></script>  <!-- 에어하키의 움직임 계산과 컴퓨터 상대 -->
+<script src="hockey-net.js"></script>  <!-- 에어하키 온라인 대전의 진행 -->
+<script src="live.js"></script>  <!-- 두 기기를 바로 잇는 길 -->
 <script>
 // 에어하키 화면: 그리기, 손가락·마우스·키보드, 소리, 전적. 움직임 계산은 hockey.js
 (() => {
@@ -3585,7 +3435,8 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   let g = null, art = null, fx = newFx(), view = null;   // view: 테이블이 화면 어디에 얼마나 크게 놓였는지
   let state = 'off', timer = 0, scorer = 0, raf = 0, before = 0; // off 안 함 · count 셋 세기 · play · goal 골 직후 · pause · over
   const hands = new Map(), keys = new Set(); // 화면을 누르고 있는 손가락 → { 아래(0)/위(1) 말렛, 마지막 자리 }
-  const duel = () => !g.ai[1];
+  const duel = () => !peer && !g.ai[1];
+  let peer = null, link = null, sentAt = 0;  // 온라인 대전 중일 때만 있음 (아래 '온라인 대전'). state 는 net(경기장 안) · pause · over
 
   // 테이블 위아래로 비워 둘 자리. 손가락을 쓰는 기기에서는 골문 앞까지 말렛을 내릴 수 있게 손가락 자리를 남김 (위쪽은 막대가 이미 자리를 줌)
   const rooms = two => touch.matches ? [two ? ROOM - 26 : 2, ROOM] : [2, 12];
@@ -3617,6 +3468,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   };
   fx.over = c => {
     const H = g.H, two = duel();
+    if (peer) return netOver(c);
     if (state === 'count') {
       const n = String(Math.ceil(timer / .65));
       if (two) { word(c, n, 50, H * .75, 22, '#17303f'); word(c, n, 50, H * .25, 22, '#17303f', true); } else word(c, n, 50, H * .38, 30, '#17303f');
@@ -3632,8 +3484,10 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     const c = canvas.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
     c.setTransform(view.s * view.dpr, 0, 0, view.s * view.dpr, view.x * view.dpr, view.y * view.dpr);
+    if (peer) { g.puck.x += peer.off.x; g.puck.y += peer.off.y; }  // 상대 소식과 어긋난 만큼은 그릴 때만 부드럽게 메움
     render(c, art, g, fx);
-    if (state === 'count' && touch.matches && !hands.size) { // 손가락을 어디에 대는지 안내
+    if (peer) { g.puck.x -= peer.off.x; g.puck.y -= peer.off.y; }
+    if ((state === 'count' || state === 'net' && peer.phase !== 'play') && touch.matches && !hands.size) { // 손가락을 어디에 대는지 안내
       const w = canvas.clientWidth, edge = view.y + (g.H + 2 * RAIL) * view.s, y = (edge + canvas.clientHeight) / 2;
       c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
       c.fillStyle = '#b9ced9'; c.font = '600 14px "IBM Plex Sans KR", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -3658,11 +3512,11 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       }
     }
     moveKeys(dt);
-    const events = A.advance(g, dt);
+    const events = peer ? netFrame(now, dt) : A.advance(g, dt);
     for (const e of events) {
-      if (e.type === 'hit') { sound.play('hit', .25 + .75 * e.power); if (e.power > .3 && !g.ai[e.side]) sound.buzz(8); }
+      if (e.type === 'hit') { sound.play('hit', .25 + .75 * e.power); if (e.power > .3 && !g.ai[e.side] && !(peer && e.side)) sound.buzz(8); }
       else if (e.type === 'wall') sound.play('wall', .1 + .5 * e.power);
-      else {
+      else if (!peer) {
         scorer = e.side; state = 'goal'; timer = 1.2;
         if (g.phase !== 'over') sound.play(duel() || !e.side ? 'goal' : 'lost', .8);
         sound.buzz(60);
@@ -3678,6 +3532,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   let held = null; // 멈추기 전의 상태
 
   function begin() { // 새 경기
+    peer = null;
     const [top, bottom] = rooms(set.mode === 'duel'), h = canvas.clientHeight - top - bottom, w = canvas.clientWidth - 8;
     const H = Math.max(155, Math.min(185, h / w * (100 + 2 * RAIL) - 2 * RAIL)); // 폰 화면 비율에 맞춰 테이블 길이를 정함
     g = A.create({ height: Math.round(H), ai: [0, set.mode === 'duel' ? 0 : set.level], target: set.target });
@@ -3702,15 +3557,17 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   }
   function showCard(msg, num, goText) {
     $('hcardmsg').textContent = msg; $('hcardnum').textContent = num;
-    $('hgo').textContent = goText; $('hagain').hidden = state === 'over'; card.hidden = false; $('hgo').focus({ preventScroll: true });
+    $('hgo').textContent = goText; $('hgo').disabled = false; $('hagain').hidden = state === 'over' || !!peer; card.hidden = false; $('hgo').focus({ preventScroll: true });
   }
   function pause() {
-    if (!['count', 'play', 'goal'].includes(state)) return;
+    if (!['count', 'play', 'goal', 'net'].includes(state)) return;
     held = { state, timer }; state = 'pause'; stop(); draw();
+    if (peer) { peer.leave(); netSend(true); netSend(true); }
     showCard('잠깐 멈췄어요', `${g.score[0]} : ${g.score[1]}`, '이어서 하기');
   }
   function resume() {
     if (state !== 'pause') return;
+    if (peer) { peer.back(); state = 'net'; held = null; card.hidden = true; layout(); run(); return; }
     if (held.state === 'goal') { state = 'goal'; timer = held.timer; held = null; card.hidden = true; layout(); run(); } else count(); // 다시 셋을 세고 시작
   }
   function finish() {
@@ -3728,15 +3585,17 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   function leave(told) { // 설정 화면으로. 하던 경기는 남겨 둠
     if (full.hidden) return;
     pause();
-    if (state === 'over') { g = null; state = 'off'; view = null; }
+    if (link) { link.close(); link = null; }
+    if (state === 'over' && !peer) { g = null; state = 'off'; view = null; }
     full.hidden = true; app.inert = false; card.hidden = true;
     if (embedded && !told) parent.postMessage({ briefingGameFull: false }, '*');
-    renderSet(); demoRun(true); $('hstart').focus({ preventScroll: true });
+    renderSet(); demoRun(true); if (match.on) match.view(); else $('hstart').focus({ preventScroll: true });
   }
 
+  let match = { on: false };
   $('hstart').addEventListener('click', () => start(false));
   $('hnew').addEventListener('click', () => start(true));
-  $('hgo').addEventListener('click', () => { sound.wake(); if (state === 'over') begin(); else resume(); });
+  $('hgo').addEventListener('click', () => { sound.wake(); if (peer && state === 'over') { match.again(); netCard(); } else if (state === 'over') begin(); else resume(); });
   $('hagain').addEventListener('click', () => { sound.wake(); begin(); });
   $('hexit').addEventListener('click', () => leave());
   $('hpause').addEventListener('click', () => { if (state === 'pause') resume(); else pause(); });
@@ -3793,7 +3652,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   addEventListener('blur', () => keys.clear());
   function moveKeys(dt) {
     for (const s of [0, 1]) {
-      if (g.ai[s]) continue;
+      if (g.ai[s] || peer && s) continue;
       let dx = 0, dy = 0;
       for (const k of keys) { const [to, x, y] = KEYS[k]; if (to === s || !duel()) { dx += x; dy += y; } }
       if (dx || dy) { const v = 190 * dt / Math.hypot(dx, dy), m = g.mallets[s]; A.aim(g, s, m.x + dx * v, m.y + dy * v); }
@@ -3805,8 +3664,10 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     document.querySelectorAll('[data-hmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hmode === set.mode));
     document.querySelectorAll('[data-hlevel]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.hlevel === set.level));
     document.querySelectorAll('[data-htarget]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.htarget === set.target));
-    const two = set.mode === 'duel', going = state === 'pause';
-    $('hlevelsec').hidden = $('hstatsec').hidden = two; $('hduelhint').hidden = !two;
+    const two = set.mode === 'duel', going = state === 'pause' && !peer, net = match.on;
+    $('hlevelsec').hidden = $('hstatsec').hidden = two || net; $('hduelhint').hidden = !two || net;
+    document.querySelectorAll('[data-hsolo]').forEach(b => { b.hidden = net; }); $('hsets').hidden = net && !touch.matches; $('hmsg').hidden = !net;
+    $('hstart').parentElement.hidden = net;
     $('hstart').textContent = going ? `이어서 하기 ${g.score[0]} : ${g.score[1]}` : '경기 시작'; $('hnew').hidden = !going;
     document.querySelectorAll('[data-hgrip]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hgrip === set.grip));
     document.querySelectorAll('[data-hgriphint]').forEach(p => { p.textContent = GRIP[set.grip]; });
@@ -3864,7 +3725,104 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   new IntersectionObserver(es => { d.seen = es[es.length - 1].isIntersecting; demoRun(d.seen); }).observe(demo);
   addEventListener('resize', () => { if (full.hidden) demoDraw(); });
 
+  // ---- 온라인 대전. 방과 초대는 match.js, 두 기기를 잇는 길은 live.js, 경기 진행은 hockey-net.js ----
+  function netSend(must) { if (link && peer) link.send(peer.packet(performance.now()), must); }
+  function netFrame(now, dt) {
+    const was = peer.phase, tick = Math.ceil(peer.timer / .65), events = peer.step(now, dt), ph = peer.phase;
+    if (now - sentAt > 14) { sentAt = now; netSend(); }  // 120Hz 화면에서도 1초에 60번까지만
+    if (ph === 'count' && !peer.waiting && peer.timer > 0 && (was !== ph || Math.ceil(peer.timer / .65) !== tick)) sound.play('tick', .5);
+    const seen = `${peer.no} ${peer.ep}`;
+    if (netFrame.seen !== seen) {  // 소식을 받아 바뀐 것까지 여기서 알아챔
+      if (netFrame.phase === 'count' && ph === 'play') sound.play('go', .5);
+      if (netFrame.phase === 'play' && (ph === 'goal' || ph === 'over')) {
+        scorer = +(g.puck.y > g.H / 2);
+        if (ph === 'goal') sound.play(scorer ? 'lost' : 'goal', .8);
+        sound.buzz(60); $('hsay').textContent = `${scorer ? '실점' : '골'}! ${g.score[0]} 대 ${g.score[1]}`;
+      }
+      netFrame.seen = seen; netFrame.phase = ph;
+    }
+    const info = `${g.target}점 내기${peer.rtt > 170 && !peer.waiting ? ' · 연결 느림' : ''}`;
+    if ($('hinfo').textContent !== info) $('hinfo').textContent = info;
+    if (ph === 'over' && !peer.timer) netDone();
+    return events;
+  }
+  function netOver(c) {  // 테이블 위에 뜨는 글
+    if (state !== 'net') return;
+    const H = g.H, ph = peer.phase;
+    if (ph === 'over' || ph === 'goal') word(c, scorer ? '실점' : '골!', 50, H * .5, 28 * (calm.matches ? 1 : 1 + .5 * Math.max(0, (peer.timer - .95) / .25)), COLOR[scorer][0]);
+    else if (peer.waiting) { word(c, peer.foeAway ? '상대가 잠깐 멈췄어요' : ph === 'hall' ? '상대를 기다리는 중' : '상대와 다시 잇는 중', 50, H * .36, 7, '#17303f'); }
+    else if (ph === 'count' && peer.timer > 0) word(c, String(Math.ceil(peer.timer / .65)), 50, H * .38, 30, '#17303f');
+  }
+  function netNew(s) {  // 새 판
+    const seat = match.net.seat;
+    peer = HockeyNet.create({ host: seat === 'h', first: s.first === seat, target: s.limit || 7, no: s.no });
+    g = peer.g; fx.trail.length = 0; fx.rings = []; card.hidden = true;
+  }
+  function netEnter() {  // 경기장으로
+    const { s, room, seat } = match.net;
+    if (!s || !room || !seat || !s.g || s.left || !full.hidden) return;
+    open();
+    const go = () => {
+      if (full.hidden || !match.on || !match.net.s) return;
+      const now = match.net.s;
+      if (!peer || peer.no !== now.no) netNew(now); else peer.back();
+      if (!link) link = Online.live(room, seat, text => { if (peer) peer.receive(text, performance.now()); });
+      state = now.end ? 'over' : 'net'; held = null; layout();
+      if (now.end) { stop(); draw(); netCard(); } else { card.hidden = true; run(); }
+    };
+    if (embedded) { let done = false; const once = () => { if (!done) { done = true; removeEventListener('resize', once); requestAnimationFrame(go); } }; addEventListener('resize', once); setTimeout(once, 250); } else go();
+  }
+  function netDone() {  // 점수를 다 채움
+    const won = g.winner === 0, seat = match.net.seat;
+    for (let k = 0; k < 3; k++) netSend(true);  // 상대가 마지막 소식을 못 받는 일이 없게
+    state = 'over'; stop(); draw();
+    match.end(won ? seat : seat === 'h' ? 'g' : 'h', 'goal');
+    sound.play(won ? 'win' : 'lose', .8); $('hsay').textContent = won ? '이겼어요!' : '졌어요';
+    netCard();
+  }
+  function netCard() {  // 끝난 뒤의 카드
+    const { s, seat } = match.net;
+    if (!s || full.hidden || state !== 'over') return;
+    const a = s.ask, foe = seat === 'h' ? 'g' : 'h', won = s.end ? s.end.w === seat : g.winner === 0;
+    const text = s.left ? `${match.nim(foe)}이 나갔어요` : a && a.by === foe ? `${match.nim(foe)}이 한 판 더 하재요` : won ? '이겼어요!' : '졌어요';
+    showCard(text, g.score[0] + g.score[1] ? `${g.score[0]} : ${g.score[1]}` : '', a && a.by === seat ? '답을 기다리는 중' : a ? '좋아요' : '한 판 더');
+    $('hgo').disabled = !!s.left || !!(a && a.by === seat);
+  }
+  match = Match({
+    view: 'hockey', p: 'h', title: '에어하키', verb: '하', link: 'hockey', sep: '', rule: 'hockey', count: false,
+    options: [{ key: 'limit', title: '몇 점 내기', items: [[5, '5점'], [7, '7점'], [10, '10점']] }],
+    pick: () => ({ limit: set.target }),
+    fits: r => r === 'hockey', about: s => [`${s.limit}점 내기`], side: () => '', dot: (p, me) => me ? 'hk-me' : 'hk-foe', swap: '이번에는 먼저 치는 사람을 바꿔요.',
+    split: () => [],
+    enter() { if (state !== 'off') { g = null; view = null; state = 'off'; } renderSet(); },
+    exit() { netEnd(); renderSet(); },
+    rules() {}, clear() {}, play() {}, stop() {}, refresh: renderSet, startClock() {}, tick() {},
+    say(t, cls = '') { $('hmsg').textContent = t; $('hmsg').className = cls; },
+    over: () => !!(match.on && match.net.s && match.net.s.end), winner: () => 0, drawn: () => '무승부예요.',
+    card(net) {
+      const s = net.s, foe = net.seat === 'h' ? 'g' : 'h';
+      if (s.end) return s.ask ? ['답을 기다리는 중이에요', `${match.nim(foe)}이 좋다고 하면 바로 시작해요.`, '경기장으로', netEnter] : ['경기가 끝났어요', '', '한 판 더', () => { match.again(); netEnter(); }];
+      const mid = peer && peer.no === s.no && g.score[0] + g.score[1];
+      return [mid ? `${match.nim(foe)}과 ${g.score[0]} : ${g.score[1]}` : foe === 'g' ? `${match.nim(foe)}이 들어왔어요` : `${match.nim(foe)}과 한 판`, '두 사람이 다 경기장에 들어오면 시작해요.', mid ? '이어서 하기' : '경기장으로', netEnter];
+    },
+    joined: () => netEnter(), leaving: netEnd,
+    changed(s) {
+      if (!s) { if (!full.hidden && peer) leave(); return; }
+      if (full.hidden || !peer) return;
+      if (s.left && state !== 'over') { leave(); return; }  // 상대가 방을 나감
+      if (s.end && state === 'net' && peer.phase !== 'over') { state = 'over'; stop(); draw(); netCard(); return; }  // 마지막 소식을 못 받았어도 끝냄
+      if (s.no !== peer.no) { netNew(s); state = 'net'; layout(); run(); }  // 둘 다 한 판 더
+      else if (state === 'over') netCard();
+    },
+  });
+  function netEnd() {
+    if (link) { link.close(); link = null; }
+    if (peer) { if (!full.hidden) leave(); peer = null; g = null; view = null; state = 'off'; }
+  }
+  $('hnet').addEventListener('click', () => sound.wake());
+
   renderSet();
+  match.resume();
 })();
 </script>
 <script>

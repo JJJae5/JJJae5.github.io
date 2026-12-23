@@ -22,6 +22,8 @@
           "$other": { ".validate": false }
         },
         "on": { "$seat": { "$tab": { ".validate": "newData.isBoolean() && $seat.length === 1" } } },
+        "rtc": { "$seat": { ".validate": "$seat.matches(/^[hg]$/) && newData.isString() && newData.val().length <= 8000" } },
+        "live": { "$seat": { ".validate": "$seat.matches(/^[hg]$/) && newData.isString() && newData.val().length <= 300" } },
         "$other": { ".validate": false }
       }
     }
