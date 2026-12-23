@@ -11,10 +11,13 @@ JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구)
   - 메뉴: 오늘(요약·날씨·복권) / 정보(주식·뉴스·환율·금·주유소) / 컨텐츠(미디어·도서·게임). 새 관심사는 `GROUPS`(하위 탭)와 `TILES`(오늘 화면 요약 카드)에 추가
 - `games/games.html` : 게임 탭 안에 열리는 오목·체스·장기·지뢰찾기·솔리테어·에어하키·숫자야구. `games/hockey.js` 는 에어하키의 움직임 계산과 컴퓨터 상대(난이도 숫자는 `LEVELS`). 숫자야구의 오늘의 문제는 한국 날짜로 계산해 정해지므로 따로 올릴 데이터가 없음. `games/chess.js` 는 체스 규칙 라이브러리 chess.js 0.10.3 (BSD-2-Clause, 고지는 파일 맨 위)
 - `games/sound.js` : 오목·체스·장기의 착수 소리. 녹음 파일 없이 계산해서 만듦. 소리를 바꾸려면 `stone`(오목)·`felt`(체스)·`slam`(장기)의 숫자를 고침
-- `games/online.js` : 오목 '친구 초대'의 온라인 대국 방. 두 사람의 수는 JJ의 Firebase Realtime Database(무료 요금제)를 거쳐 오감. 주소는 파일 안 `DB_URL`, 비워 두면 친구 초대 버튼이 사라짐
+- 온라인 대국(오목·체스·장기·에어하키의 '친구 초대'). 두 사람의 수는 JJ의 Firebase Realtime Database(무료 요금제)를 거쳐 오감
+  - `games/online.js` : 방 만들기·열기·접속 표시. Firebase 주소는 파일 안 `DB_URL`, 비워 두면 친구 초대 버튼이 사라짐
+  - `games/match.js` : 네 게임이 같이 쓰는 화면과 진행(초대, 무르기·한 판 더 부탁, 기권, 시간 제한, 전적). 게임마다 다른 부분은 `games/games.html` 의 `Match({ … })` 에 있음
+  - `games/live.js`, `games/hockey-net.js` : 에어하키만 씀. 두 기기를 직접 잇고(WebRTC, 주소 확인에 구글·클라우드플레어의 공개 STUN 서버 사용), 안 되는 곳에서는 Firebase 를 거침
   - `games/firebase/rules.json` : Firebase 콘솔의 규칙 탭에 게시한 내용. 방에 저장하는 항목을 바꾸면 콘솔에도 다시 게시해야 함
   - `games/firebase/firebase-*.js` : Firebase SDK 13.5.1 (Apache-2.0)
-  - `games/omok/` : 초대 링크가 여는 곳. 카톡 미리보기용 제목과 그림을 갖고 있고 바로 오목으로 넘어감
+  - `games/omok/`, `games/chess/`, `games/janggi/`, `games/hockey/` : 초대 링크가 여는 곳. 카톡 미리보기용 제목과 그림을 갖고 있고 바로 게임으로 넘어감
 - `collect.py` : 네이버 날씨·증권·뉴스·영화·드라마에서 데이터를 모으는 스크립트 (파이썬 기본 기능만 사용)
   - OTT별 영화·드라마 순위: 쿠팡플레이는 홈페이지의 공식 ‘이번 주 TOP 20’, 넷플릭스·티빙·디즈니+·웨이브는 키노라이츠 OTT별 인기 순위 (서비스 자체 순위가 아님)
 - `collect.py` 도서 탭: 알라딘 주간 베스트셀러(인문·소설·에세이)를 한국·일본·해외 작가로 나눔. 번역서는 책 페이지의 분류·원제로 원작 나라를 한 번 확인하고 books.json 에 기억

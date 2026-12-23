@@ -121,11 +121,20 @@
     const v = Math.hypot(p.vx, p.vy);
     if (v > g.limit) { p.vx *= g.limit / v; p.vy *= g.limit / v; }
     if (p.y < -PUCK || p.y > H + PUCK) {
+      if (g.follow) { p.vx = p.vy = 0; return; } // 온라인: 퍽을 상대가 맡고 있으면 골도 상대가 정함
       const by = p.y < 0 ? 0 : 1;
       g.score[by]++; g.phase = 'goal'; p.vx = p.vy = 0;
       if (g.score[by] >= g.target) { g.phase = 'over'; g.winner = by; }
       g.events.push({ type: 'goal', side: by, x: p.x, y: by ? H : 0 });
     }
+  }
+
+  // 말렛에 맞지 않는다고 보고 퍽만 t초 앞으로 보냄 (온라인에서 소식이 오는 데 걸린 만큼 앞질러 그릴 때)
+  function glide(g, t) {
+    const p = g.puck, events = g.events, slow = Math.exp(-.28 * STEP);
+    g.events = [];
+    for (let i = Math.round(t / STEP); i > 0 && p.y > -PUCK && p.y < g.H + PUCK; i--) { p.x += p.vx * STEP; p.y += p.vy * STEP; p.vx *= slow; p.vy *= slow; walls(g); }
+    g.events = events;
   }
 
   // ---- 컴퓨터 상대. 위쪽(1번) 기준으로 생각하고, 아래쪽을 맡으면 위아래를 뒤집음 ----
@@ -212,6 +221,6 @@
     g.mallets[side].tx = m.x; g.mallets[side].ty = m.y;
   }
 
-  const api = { W, PUCK, MALLET, GOAL, CORNER, LEVELS, create, serve, advance, aim };
+  const api = { W, PUCK, MALLET, GOAL, CORNER, LEVELS, DUEL_PUCK, create, serve, advance, aim, glide };
   if (typeof module !== 'undefined') module.exports = api; else root.AirHockey = api;
 })(typeof self !== 'undefined' ? self : this);

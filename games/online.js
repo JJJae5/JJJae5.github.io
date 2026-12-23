@@ -2,6 +2,7 @@
 // 방번호를 아는 사람(링크를 받은 사람)만 열 수 있음. 규칙은 games/firebase/rules.json (Firebase 콘솔에 붙여 넣은 것과 같은 내용).
 //   s  = 대국 상태. 바꿀 때는 항상 transaction 으로 '내가 본 그대로일 때만' 바꿔서 두 사람이 동시에 눌러도 꼬이지 않음
 //   on = 지금 접속 중인 사람. 연결이 끊기면 Firebase 서버가 알아서 지움
+//   rtc, live = 에어하키처럼 쉬지 않고 주고받는 게임용 (live.js)
 window.Online = (() => {
   // Firebase 콘솔 > Realtime Database 에 보이는 주소. 비어 있으면 온라인 대국 버튼이 나오지 않음 (비밀 값이 아니라 공개돼도 되는 주소)
   const DB_URL = 'https://jj-games-7ac30-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -50,7 +51,8 @@ window.Online = (() => {
     };
     document.addEventListener('visibilitychange', seen);
     return {
-      id,
+      id, D,
+      ref: path => D.ref(db, `rooms/${id}/${path}`),
       now: () => Date.now() + offset,
       sit(k) { if (seat !== k) { depart(); seat = k; } arrive(); },
       // fn 은 지금 상태를 받아 고친 상태를 돌려줌. 이미 상황이 바뀌었으면 아무것도 돌려주지 않아 취소. 바뀌었으면 true
