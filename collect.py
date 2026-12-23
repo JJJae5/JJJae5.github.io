@@ -359,6 +359,10 @@ def search_news(get, q, sort, pd=4):
         item = {"title": html.unescape(re.sub(r"<[^>]+>", "", m.group(2))).strip(), "url": url,
                 "press": html.unescape(re.sub(r"<[^>]+>", "", press[-1])).strip() if press and not is_child else "",
                 "time": times[-1] if times else "", "related": 1}
+        nxt = h.find('data-heatmap-target=".tit"', m.end())
+        body = re.search(r'data-heatmap-target="\.body"><span[^>]*>(.*?)</span>', h[m.end():nxt if nxt > 0 else m.end() + 3000], re.S)
+        if body:  # 기사 첫머리 (제목을 누르면 펼쳐 보여 줌)
+            item["lede"] = html.unescape(re.sub(r"<[^>]+>", "", body.group(1))).strip()[:200]
         if is_child and head is not None:
             head["related"] += 1
             continue

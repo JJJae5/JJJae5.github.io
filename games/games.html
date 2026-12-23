@@ -1251,6 +1251,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 
 <script src="sound.js"></script>  <!-- 오목·체스·장기의 착수 소리 -->
 <script src="online.js"></script>  <!-- 온라인 대국의 방 (Firebase) -->
+<script src="log.js"></script>  <!-- 둔 날의 기록 (오늘 할 것 카드) -->
 <script src="match.js"></script>  <!-- 온라인 대국의 화면과 진행. 여러 게임이 같이 씀 -->
 <script>
 (() => {
@@ -1480,6 +1481,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     const s = box[level] || { w: 0, l: 0, d: 0 };
     s[r]++; box[level] = s;
     store.set('gomoku-stats2', JSON.stringify(stats));
+    BoardLog.add('gomoku', r);
     renderStats();
   }
   function renderStats() {
@@ -2103,6 +2105,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     const s = stats[level] || { w: 0, l: 0 };
     s[r]++; stats[level] = s;
     store.set('janggi-stats', JSON.stringify(stats));
+    BoardLog.add('janggi', r);
     renderStats();
   }
   function renderStats() {
@@ -2572,6 +2575,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     const s = stats[level] || { w: 0, l: 0, d: 0 };
     s[r]++; stats[level] = s;
     store.set('chess-stats', JSON.stringify(stats));
+    BoardLog.add('chess', r);
     renderStats();
   }
   function renderStats() {

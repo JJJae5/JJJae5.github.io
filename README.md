@@ -3,7 +3,7 @@
 JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구) · 주식 · 뉴스 · 미디어를 한 화면에 모아 보여 줍니다.
 
 - 주소: https://jjjae5.github.io
-- 갱신: 매일 한국 시간 06:52 · 11:52 · 17:52 · 21:52 무렵 (GitHub Actions 예약 실행, 몇 분~수십 분 늦을 수 있음)
+- 갱신: 매일 한국 시간 05:52 · 11:52 · 17:52 · 21:52 에 예약 (GitHub Actions 가 보통 1시간쯤 늦게 끝내서 아침 것은 7시 전후에 올라옴)
 - 바로 갱신: 저장소의 **Actions** 탭 → **하루 브리핑 갱신** → **Run workflow**
 
 ## 파일
@@ -12,6 +12,7 @@ JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구)
   - 글자 크기는 12(배지)·13·14·15·16·17·19px 단계로 씀. 폰에서 13px 보다 작은 설명 글은 만들지 않기
   - 화면 전환: 탭은 `goTab`, 화면 안의 작은 메뉴는 `swap` 을 거쳐 바꾸면 부드럽게 넘어가고 스크롤 위치도 튀지 않음. 기기에서 '동작 줄이기'를 켜면 움직임 없이 바뀜
 - `games/games.html` : 게임 탭 안에 열리는 오목·체스·장기·지뢰찾기·솔리테어·에어하키·숫자야구. `games/hockey.js` 는 에어하키의 움직임 계산과 컴퓨터 상대(난이도 숫자는 `LEVELS`). 숫자야구의 오늘의 문제는 한국 날짜로 계산해 정해지므로 따로 올릴 데이터가 없음. `games/chess.js` 는 체스 규칙 라이브러리 chess.js 0.10.3 (BSD-2-Clause, 고지는 파일 맨 위)
+- 오늘 화면의 '오늘 할 것' 카드(`renderTodo`): 언어 공부 기록(`langstudy:ja-kana`)과 전략 게임을 둔 날(`board-log`, `games/log.js` 가 적음)을 이 기기에서 읽어 보여 줌. 할 일을 더하려면 `renderTodo` 의 목록에 하나 추가
 - `games/sound.js` : 오목·체스·장기의 착수 소리. `games/sounds/` 의 녹음을 틀어 줌. 녹음의 출처와 사용 조건은 `games/sounds/README.md`
 - 온라인 대국(오목·체스·장기·에어하키의 '친구 초대'). 두 사람의 수는 JJ의 Firebase Realtime Database(무료 요금제)를 거쳐 오감
   - `games/online.js` : 방 만들기·열기·접속 표시. Firebase 주소는 파일 안 `DB_URL`, 비워 두면 친구 초대 버튼이 사라짐
@@ -21,7 +22,7 @@ JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구)
   - `games/firebase/firebase-*.js` : Firebase SDK 13.5.1 (Apache-2.0)
   - `games/omok/`, `games/chess/`, `games/janggi/`, `games/hockey/` : 초대 링크가 여는 곳. 카톡 미리보기용 제목과 그림을 갖고 있고 바로 게임으로 넘어감
 - `study/language/` : 공부 > 언어 탭 안에 열리는 언어 공부 페이지. 지금은 일본어 문자(히라가나·가타카나) 수업·문자표·퀴즈·복습
-  - 원본은 저장소 [language-study](https://github.com/JJJae5/language-study) (2026-12-23, be1bed6). 원본이 바뀌면 `js/` 와 `css/` 를 새로 복사하되, `js/app.js` 에서 고친 곳(일본어 음성이 없는 기기에는 듣기 문제를 내지 않기, `canSpeak`)은 살려 둘 것
+  - 원본은 저장소 [language-study](https://github.com/JJJae5/language-study) (2026-12-23, be1bed6). 원본이 바뀌면 `js/` 와 `css/` 를 새로 복사하되, `js/app.js` 에서 고친 곳(일본어 음성이 없는 기기에는 듣기 문제를 내지 않기, `canSpeak`)과 맨 아래 `briefingStudyGo`('오늘 할 것'에서 바로 복습·수업 열기)는 살려 둘 것
   - `embed.js`, `embed.css` : 하루 브리핑 안에 끼워 넣기 위한 부분(높이, 색, 글자 상세 창 위치)
   - 새 과목은 `index.html` 의 `GROUPS.study` 에 하위 탭으로 추가
 - `collect.py` : 네이버 날씨·증권·뉴스·영화·드라마에서 데이터를 모으는 스크립트 (파이썬 기본 기능만 사용)

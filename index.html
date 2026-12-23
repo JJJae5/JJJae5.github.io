@@ -65,6 +65,19 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 .meta .stamp { color: var(--ink); font-weight: 500; }
 /* 오늘은 무슨 날 · 다음 공휴일: 한 카드 안 두 칸 */
 .topcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+/* 오늘 할 것: 누르면 바로 시작. 오늘 한 일에는 체크 */
+.todo .th { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.todo .th h3 { margin: 0; font-size: 17px; } .todo .th span { font-size: 14px; font-weight: 600; color: var(--accent); }
+.todo .tl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.todo .ti { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; min-height: 60px; padding: 8px 0; font: inherit; color: var(--ink); text-align: left; background: none; border: 0; cursor: pointer; }
+.todo .ck { width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--faint); border-radius: 50%; }
+.todo .on .ck { border-color: var(--accent); background: var(--accent); }
+.todo .ck svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--on-fill); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.todo .tx b { display: block; font-size: 16px; font-weight: 700; line-height: 1.4; } .todo .tx small { display: block; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.todo .go { font-size: 14px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 99px; padding: 6px 14px; white-space: nowrap; }
+.todo .on .go { background: none; padding-inline: 4px; }
+.todo .ti:hover b { color: var(--accent); }
+@media (max-width: 720px) { .todo .tl { grid-template-columns: minmax(0, 1fr); } .todo .ti + .ti { border-top: 1px solid var(--line); } }
 /* 맨 위 카드: 모든 줄이 같은 모양 (왼쪽 제목 칸 · 내용 · 오른쪽 작은 버튼), 묶음마다 가는 선 */
 .brief, .days { padding: 9px 16px; display: flex; flex-direction: column; }
 .topcard > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid var(--line); }
@@ -419,6 +432,13 @@ dl.kv dd .m { font-family: var(--mono); font-weight: 400; }
 .list li:last-child { border-bottom: none; }
 .list .rk { font-family: var(--mono); font-weight: 600; font-size: 15px; color: var(--accent); line-height: 1.45; }
 .list .ttl { font-weight: 500; font-size: 16px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.list .tb { display: flex; gap: 8px; align-items: flex-start; padding: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.list .tb .ttl { flex: 1; } .list .tb:hover .ttl { color: var(--accent); }
+.list .tb svg { flex: none; width: 18px; height: 18px; margin-top: 3px; fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.list li.open .tb svg { transform: rotate(180deg); } .list li.open .ttl { display: block; }
+.list li.fold { cursor: pointer; }
+.list .lede { grid-column: 2; margin-top: 8px; font-size: 16px; line-height: 1.65; color: var(--ink); cursor: auto; }
+.list .lede p { margin: 0; } .list .lede a { display: inline-block; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--accent); }
 .list .sub { grid-column: 2; font-size: 13px; color: var(--faint); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 .list .sub .sep::before { content: "·"; }
 .list li.empty, .list li.err { display: block; min-height: 0; }
@@ -497,7 +517,10 @@ dl.kv dd .m { font-family: var(--mono); font-weight: 400; }
 #lg-frame iframe { display: block; width: 100%; height: 720px; border: 0; }
 
 /* 게임: 카드 목록 → 누르면 그 자리에 게임 (games/games.html 을 끼워 넣음) */
-.gm-list { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.gm-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.gm-list.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gm-sets { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); gap: 20px 24px; }
+.gm-h { margin: 0 0 10px; font-size: 17px; } .gm-h span { margin-left: 8px; font-size: 14px; font-weight: 400; color: var(--muted); }
 .gm-list .gm { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 12px 18px; font: inherit; color: var(--ink); text-align: center; cursor: pointer; }
 .gm-list .gm:hover { border-color: var(--accent); }
 .gm-list .gm svg { width: 88px; height: 88px; }
@@ -511,8 +534,8 @@ dl.kv dd .m { font-family: var(--mono); font-weight: 400; }
 #gm-frame iframe.full { position: fixed; z-index: 1000; top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px); box-shadow: 0 0 0 120px #0f2430;
   width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important; height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important; }
 :root.gm-full { overflow: hidden; overscroll-behavior: none; }
-@media (max-width: 1040px) { .gm-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .gm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1040px) { .gm-sets { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .gm-list:not(.three) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { #gm-frame { margin-inline: -10px; } .gm-list .gm { padding: 16px 10px 14px; gap: 9px; } .gm-list .gm svg { width: 76px; height: 76px; } }  /* 판을 조금이라도 크게 */
 
 .empty, .err { color: var(--muted); font-size: 15px; padding: 8px 0; }
@@ -551,7 +574,6 @@ dl.kv .m + .grade { margin-left: 5px; }
 }
 /* 중간 너비(태블릿): 하위 탭이 잘리지 않게 두 줄로 */
 @media (min-width: 721px) and (max-width: 960px) { .nav { flex-wrap: wrap; gap: 0 16px; } .tabs { flex: 1 0 100%; } }
-@media (max-width: 1040px) and (min-width: 561px) { .gm-list .gm:last-child:nth-child(4n + 3) { grid-column: span 2; } }
 @media (max-width: 720px) {
   .wrap { padding-top: 18px; gap: 14px; }
   header.top { gap: 4px 16px; }
@@ -569,7 +591,7 @@ dl.kv .m + .grade { margin-left: 5px; }
   .lt .lt-nx .pick .stk { flex: 1 0 100%; }
 }
 @media (max-width: 560px) {
-  .gm-list .gm:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .gm-list.three { gap: 8px; } .gm-list.three .gm { padding: 14px 6px 12px; } .gm-list.three .gm svg { width: 62px; height: 62px; }
   .gs .gp { font-size: 18px; }
 }
 @media (max-width: 480px) {
@@ -591,7 +613,7 @@ button, .card, .chip, .hero .loc { -webkit-tap-highlight-color: transparent; }
   .grpb, .segb, .tab, .chip, .edit-btn { transition: color .2s, background-color .2s, border-color .2s; }
   .tile, .gm-list .gm, .lt-mi { transition: border-color .2s, background-color .2s, transform .12s; }
   .tile:active, .gm-list .gm:active, .lt-mi:active, .chip:active, .segb:active { transform: scale(.98); }
-  .dlist, .cm-edit, .search, .lt .lt-st.open li.more { animation: drop .22s ease-out; }
+  .dlist, .cm-edit, .search, .list .lede, .lt .lt-st.open li.more { animation: drop .22s ease-out; }
   #gm-frame iframe, #lg-frame iframe { transition: opacity .25s; }
   @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
 }
@@ -633,10 +655,11 @@ iframe.wait { opacity: 0; }
     <div id="panels">
 
       <section class="tabpanel" id="today" role="tabpanel" aria-labelledby="tab-today">
+        <div class="card todo" id="todo" aria-label="오늘 할 것" hidden></div>
         <div class="topcard">
           <div class="brief" id="brief" aria-label="오늘 브리핑" hidden></div>
-          <div class="days" id="reads" aria-label="오늘의 운세 · 명언" hidden></div>
           <div class="days" id="days" aria-label="오늘은 무슨 날 · 다음 공휴일"></div>
+          <div class="days" id="reads" aria-label="오늘의 운세 · 명언" hidden></div>
         </div>
         <div class="info" id="info"></div>
         <div class="sh" style="margin:0"><span class="src">날씨·출퇴근은 앞으로 24시간 예보 기준 · 카드를 누르면 자세히 볼 수 있어요</span><span class="src">네이버 · 동행복권 · 오피넷 · 알라딘</span></div>
@@ -695,14 +718,18 @@ iframe.wait { opacity: 0; }
       </section>
 
       <section class="tabpanel" id="games" role="tabpanel" aria-labelledby="tab-games" hidden>
-        <div class="gm-list" id="gm-list">
+        <div class="gm-sets" id="gm-list">
+          <section><h3 class="gm-h">전략<span>실력을 키우는 게임</span></h3><div class="gm-list three">
           <button class="card gm" type="button" data-game="gomoku"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#e8bf6f"/><path d="M14 6v52M26 6v52M38 6v52M50 6v52M6 14h52M6 26h52M6 38h52M6 50h52" stroke="#7a5b2e" stroke-width="1.4"/><circle cx="14" cy="50" r="5.4" fill="#1b1d1f"/><circle cx="26" cy="38" r="5.4" fill="#1b1d1f"/><circle cx="38" cy="26" r="5.4" fill="#1b1d1f"/><circle cx="50" cy="14" r="5.4" fill="#1b1d1f"/><circle cx="26" cy="26" r="5.4" fill="#fbfbf8"/><circle cx="38" cy="38" r="5.4" fill="#fbfbf8"/><circle cx="26" cy="50" r="5.4" fill="#fbfbf8"/></svg><span><b>오목</b><small data-room="gomoku">컴퓨터와 · 친구와 온라인</small></span></button>
           <button class="card gm" type="button" data-game="chess"><svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="gmc"><rect x="2" y="2" width="60" height="60" rx="10"/></clipPath><g clip-path="url(#gmc)"><path fill="#ecd3a5" d="M2 2h60v60H2z"/><path fill="#8a5a35" d="M17 2h15v15H17zM47 2h15v15H47zM2 17h15v15H2zM32 17h15v15H32zM17 32h15v15H17zM47 32h15v15H47zM2 47h15v15H2zM32 47h15v15H32z"/></g><path d="M32 13a6.5 6.5 0 0 1 4.6 11.1h3.4v4.4h-3.6c.4 7 2.200 11.500 6 15.500v6H21.600v-6c3.800-4 5.600-8.500 6-15.500H24v-4.400h3.400A6.500 6.500 0 0 1 32 13z" fill="#fbf6ea" stroke="#3b2a17" stroke-width="2" stroke-linejoin="round"/></svg><span><b>체스</b><small data-room="chess">컴퓨터와 · 친구와 온라인</small></span></button>
           <button class="card gm" type="button" data-game="janggi"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#e8bf6f"/><path d="M12 6v52M32 6v52M52 6v52M6 12h52M6 32h52M6 52h52M12 12l40 40M52 12L12 52" stroke="#7a5b2e" stroke-width="1.400"/><path d="M15.5 9H26.5L34 16.5V27.5L26.5 35H15.5L8 27.5V16.5z" fill="#fbefd2" stroke="#17663c" stroke-width="2.200"/><text x="21" y="27.5" text-anchor="middle" font-family="'Noto Serif KR','Nanum Myeongjo','Batang',serif" font-weight="700" font-size="16" fill="#17663c">楚</text><path d="M37.5 30H48.5L56 37.5V48.5L48.5 56H37.5L30 48.5V37.5z" fill="#fbefd2" stroke="#bd2129" stroke-width="2.200"/><text x="43" y="48.5" text-anchor="middle" font-family="'Noto Serif KR','Nanum Myeongjo','Batang',serif" font-weight="700" font-size="16" fill="#bd2129">漢</text></svg><span><b>장기</b><small data-room="janggi">컴퓨터와 · 친구와 온라인</small></span></button>
+          </div></section>
+          <section><h3 class="gm-h">쉬어 가기<span>가볍게 한 판</span></h3><div class="gm-list">
           <button class="card gm" type="button" data-game="minesweeper"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#c9d3d6"/><rect x="7" y="7" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="24" y="7" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="41" y="7" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="7" y="24" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="24" y="24" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="41" y="24" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="7" y="41" width="15" height="15" rx="3" fill="#f6f8f7"/><rect x="24" y="41" width="15" height="15" rx="3" fill="#7fa08f"/><rect x="41" y="41" width="15" height="15" rx="3" fill="#7fa08f"/><g font-family="'IBM Plex Mono',monospace" font-weight="600" font-size="11.500" text-anchor="middle"><text x="31.500" y="18.500" fill="#2f6fb3">1</text><text x="14.500" y="35.500" fill="#2f8a4c">2</text><text x="14.500" y="52.500" fill="#2f6fb3">1</text></g><path d="M29 27v9.500" stroke="#fbfbf8" stroke-width="1.800" stroke-linecap="round"/><path d="M29 26l7.500 3.500-7.500 3.500z" fill="#ffb347"/></svg><span><b>지뢰찾기</b><small>초급 · 중급 · 고급</small></span></button>
           <button class="card gm" type="button" data-game="solitaire"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#2c4a5e"/><g stroke="#b9b4a6"><rect x="9" y="11" width="27" height="38" rx="3.500" fill="#fdfcf8" transform="rotate(-8 22 30)"/><rect x="27" y="15" width="27" height="38" rx="3.500" fill="#fdfcf8" transform="rotate(7 40 34)"/></g><g transform="rotate(-8 22 30)"><text x="12.500" y="24" font-family="'Space Grotesk',system-ui,sans-serif" font-weight="700" font-size="12" fill="#1f2c35">K</text></g><g transform="rotate(7 40 34)"><text x="30.500" y="28" font-family="'Space Grotesk',system-ui,sans-serif" font-weight="700" font-size="12" fill="#c62f2f">A</text><path transform="translate(32 30.500) scale(.75)" d="M12 21C5 15.500 2.500 12 2.500 8.300c0-3 2.300-5.100 4.900-5.100 1.900 0 3.600 1 4.600 2.800 1-1.800 2.700-2.800 4.600-2.800 2.600 0 4.900 2.100 4.900 5.100C21.500 12 19 15.500 12 21z" fill="#c62f2f"/></g></svg><span><b>솔리테어</b><small>1장씩 · 3장씩</small></span></button>
           <button class="card gm" type="button" data-game="hockey"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#1d3f52"/><rect x="8" y="7" width="48" height="50" rx="9" fill="#f1f5f6"/><path d="M22 3.500h20v4H22zM22 56.500h20v4H22z" fill="#061219"/><path d="M8 32h48" stroke="#8ba3af" stroke-width="1.600"/><circle cx="32" cy="32" r="8" fill="none" stroke="#8ba3af" stroke-width="1.600"/><circle cx="24" cy="17.500" r="7" fill="#2d72c9"/><circle cx="24" cy="17.500" r="3.200" fill="#7fb0ee"/><circle cx="37" cy="47" r="7" fill="#d9493a"/><circle cx="37" cy="47" r="3.200" fill="#f08a7c"/><path d="M42 34l-3 6" stroke="#f5b72e" stroke-width="4" stroke-linecap="round" opacity=".4"/><circle cx="44.500" cy="29" r="4.600" fill="#f5b72e" stroke="#7a4d00" stroke-width="1.200"/></svg><span><b>에어하키</b><small data-room="hockey">컴퓨터와 · 친구와 온라인</small></span></button>
           <button class="card gm" type="button" data-game="baseball"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#16382c"/><g fill="#fff" fill-opacity=".14"><rect x="7" y="12" width="11" height="17" rx="2.5"/><rect x="20" y="12" width="11" height="17" rx="2.5"/><rect x="33" y="12" width="11" height="17" rx="2.5"/><rect x="46" y="12" width="11" height="17" rx="2.5"/></g><g font-family="'Space Grotesk',system-ui,sans-serif" font-weight="700" font-size="13" text-anchor="middle" fill="#f1f4ea"><text x="12.5" y="25">3</text><text x="25.5" y="25">8</text><text x="38.5" y="25">1</text><text x="51.5" y="25">?</text></g><circle cx="12.500" cy="44" r="5" fill="#f7c548"/><circle cx="25.500" cy="44" r="5" fill="#5fd08a"/><circle cx="38.500" cy="44" r="5" fill="#5fd08a"/><circle cx="51.500" cy="44" r="5" fill="#fff" fill-opacity=".16"/></svg><span><b>숫자야구</b><small>매일 새 문제 · 연습</small></span></button>
+          </div></section>
         </div>
         <div id="gm-play" hidden>
           <div class="gm-bar"><button class="chip" id="gm-back" type="button">‹ 게임 목록</button><b id="gm-name"></b></div>
@@ -731,7 +758,7 @@ iframe.wait { opacity: 0; }
   </div>
   <footer>
     <span>출처: 네이버 날씨(기상청 예보, 에어코리아 측정소), 네이버 증권, 네이버 뉴스, 알라딘, 오피넷 주유소 가격(네이버 검색).
-    <span>데이터는 매일 7시·12시·18시·22시 무렵 새로 모아 두고, 이 페이지를 열 때 가장 최근 것을 보여줘요.</span>
+    <span>데이터는 매일 아침 7시 전후와 12시·18시·22시 넘어서 새로 모아 두고, 이 페이지를 열 때 가장 최근 것을 보여줘요.</span>
   </footer>
 </div>
 </div>
@@ -979,8 +1006,14 @@ iframe.wait { opacity: 0; }
   }
   function renderReads(d) {
     const box = $("reads"); if (!box) return; box.textContent = "";
-    [fortuneTile(d.fortune), quoteTile(d.quote)].filter(Boolean).forEach(t => box.appendChild(t));
-    box.hidden = !box.childNodes.length;
+    const all = [fortuneTile(d.fortune), quoteTile(d.quote)].filter(Boolean), open = !!LS.get("briefing-reads");
+    box.hidden = !all.length; if (!all.length) return;
+    const names = [d.fortune && all[0].firstChild.textContent === "운세" ? "운세" : null, all[all.length - 1].firstChild.textContent === "명언" ? "명언" : null].filter(Boolean);
+    const b = el("button", null, open ? "접기" : "펼치기"); b.type = "button"; b.setAttribute("aria-expanded", open ? "true" : "false");
+    const flip = () => { LS.set("briefing-reads", !open); fortunePick = false; keepScroll(() => renderReads(S.snap || d)); };
+    b.addEventListener("click", (e) => { e.stopPropagation(); flip(); });
+    if (open) { all[0].querySelector(".ra").appendChild(b); all.forEach(t => box.appendChild(t)); return; }
+    const r = row(names[0], `오늘의 ${names.join("와 ")}`, [b]); r.classList.add("jump"); r.addEventListener("click", flip); box.appendChild(r);  // 평소에는 한 줄로 접어 둠
   }
   // ---------- 맨 위 오늘 브리핑 (문장 몇 줄) ----------
   function renderBrief(d) {
@@ -1020,7 +1053,7 @@ iframe.wait { opacity: 0; }
       line("시장", parts, "stocks");
     }
     const top = ((d.news || {}).hot || [])[0];
-    if (top) { const a = link(el("a", null, top.title), top.url); line("뉴스", ["많이 다룬 소식은 ", a, top.related ? ` (관련기사 ${top.related}건)` : ""], "news"); }
+    if (top) { const a = el("a", null, top.title); a.href = "#news"; a.addEventListener("click", (e) => { e.preventDefault(); openNews(top.url); }); line("뉴스", ["많이 다룬 소식은 ", a, top.related ? ` (관련기사 ${top.related}건)` : ""], "news"); }
     box.hidden = !box.childNodes.length;
   }
 
@@ -1765,12 +1798,31 @@ iframe.wait { opacity: 0; }
     items.forEach((it, i) => {
       const li = el("li");
       li.appendChild(el("span", "rk", String(i + 1)));
-      li.appendChild(link(el("a", "ttl", it.title), it.url));
+      const lede = (it.lede || "").trim();
+      if (lede) {  // 첫머리가 있으면 그 자리에서 펼침. 원문 링크는 그 안에
+        const b = el("button", "tb"); b.type = "button"; b.setAttribute("aria-expanded", "false"); b.appendChild(el("span", "ttl", it.title));
+        const v = svgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }); v.appendChild(svgEl("path", { d: "M6 9l6 6 6-6" })); b.appendChild(v);
+        li.className = "fold"; li.dataset.url = it.url; li.appendChild(b);
+        li.addEventListener("click", (e) => { if (!e.target.closest(".lede")) keepScroll(() => foldNews(li, lede, it.url)); });
+      } else li.appendChild(link(el("a", "ttl", it.title), it.url));
       const sub = el("div", "sub");
       metaFn(it).filter(Boolean).forEach((m, j) => { if (j) sub.appendChild(el("span", "sep")); sub.appendChild(m); });
       li.appendChild(sub); ul.appendChild(li);
     });
     if (!items.length) ul.appendChild(el("li", "empty", "기사가 없어요."));
+  }
+  function foldNews(li, lede, url) {
+    const open = li.classList.toggle("open"), old = li.querySelector(".lede");
+    li.querySelector(".tb").setAttribute("aria-expanded", open ? "true" : "false");
+    if (!open) { if (old) old.remove(); return; }
+    const box = el("div", "lede"); box.appendChild(el("p", null, /[.!?…"”]$/.test(lede) ? lede : lede + "…"));
+    if (safeUrl(url)) box.appendChild(link(el("a", null, "원문 보기 ›"), url));
+    li.appendChild(box);
+  }
+  function openNews(url) {  // 오늘 화면의 뉴스 줄 → 핫 이슈에서 그 기사를 펼쳐 보여 줌
+    newsKind = "hot"; renderNews(lastNews); goTab("news");
+    const li = [...document.querySelectorAll("#nw-grid li.fold")].find(x => x.dataset.url === url);
+    if (li && !li.classList.contains("open")) li.click();
   }
   const NEWS_KINDS = ["main", "acc", "hot"];
   let newsKind = "main", lastNews = null;
@@ -2087,7 +2139,7 @@ iframe.wait { opacity: 0; }
     if (studyFrame) return;
     studyFrame = el("iframe"); studyFrame.name = "briefing-study"; studyFrame.title = "언어 공부"; studyFrame.scrolling = "no"; showWhenReady(studyFrame);
     studyFrame.src = new URL("study/language/index.html", document.baseURI).href;
-    studyFrame.addEventListener("load", studyView); $("lg-frame").appendChild(studyFrame);
+    studyFrame.addEventListener("load", () => { studyFrame.dataset.ready = "1"; studyView(); sendStudyGo(); }); $("lg-frame").appendChild(studyFrame);
   }
   function studyView() {  // 지금 화면에 보이는 구간을 알려 줌 (글자 상세 창을 그 자리에 띄우는 용도)
     if (!studyFrame || $("lang").hidden) return;
@@ -2103,6 +2155,56 @@ iframe.wait { opacity: 0; }
     if (h > 0 && h < 20000) { studyFrame.style.height = Math.ceil(h) + "px"; studyView(); }
     if (e.data.briefingStudyTop && studyFrame.getBoundingClientRect().top < $("nav").getBoundingClientRect().bottom) toPanelTop();
   });
+
+  // ---------- 오늘 할 것 (공부와 전략 게임. 기록은 이 기기의 localStorage 에서 읽음) ----------
+  let kana = null, studyGo = null;  // kana: 언어 공부의 수업 목록과 복습 날짜 계산
+  Promise.all(["data/ja-kana.js", "srs.js"].map(f => import(new URL("study/language/js/" + f, document.baseURI).href)))
+    .then(([k, s]) => { kana = { GROUPS: k.GROUPS, ITEMS: k.ITEMS, isDue: s.isDue, streak: s.streak, today: s.today }; renderTodo(); }).catch(() => {});
+  function goStudy(what) {
+    goTab("lang"); if (!what) return;
+    studyGo = what; if (studyFrame.dataset.ready) sendStudyGo();
+  }
+  function sendStudyGo() { if (studyGo) studyFrame.contentWindow.postMessage({ briefingStudyGo: studyGo }, "*"); studyGo = null; }
+  const tally = (s) => [["w", "승"], ["l", "패"], ["d", "무"]].filter(([k]) => s[k]).map(([k, n]) => s[k] + n).join(" ");
+  function todoStudy() {
+    if (!kana) return { t: "일본어 공부", s: "언어 탭에서 이어서 해요", go: "열기", run: () => goStudy() };
+    const st = LS.get("langstudy:ja-kana") || {}, items = st.items || {}, les = st.lessons || {}, log = (st.log || {})[kana.today()] || { q: 0, r: 0 };
+    const due = Object.keys(items).filter(id => kana.ITEMS[id] && kana.isDue(items[id])).length, i = kana.GROUPS.findIndex(g => !les[g.id]), ng = kana.GROUPS[i];
+    const next = ng ? `수업 ${i + 1} · ${ng.script === "h" ? "히라가나" : "가타카나"} ${ng.name}` : "";
+    if (due) return { t: `일본어 복습 ${due}개`, s: log.q ? `오늘 ${log.q}문제 풀었어요` : next ? `그다음은 ${next}` : "문자 수업은 모두 끝냈어요", go: "복습", run: () => goStudy("review") };
+    if (log.q) return { done: true, t: "오늘 일본어 공부 끝", s: `${log.q}문제 · 정답률 ${Math.round(log.r / log.q * 100)}%`, go: ng ? "다음 수업" : "더 보기", run: () => goStudy(ng ? "lesson" : null) };
+    if (ng) return { t: i ? "일본어 새 수업" : "일본어 첫 수업", s: next, go: "시작", run: () => goStudy("lesson") };
+    return { done: true, t: "일본어 복습 없음", s: "문자 수업은 모두 끝냈어요", go: "퀴즈", run: () => goStudy() };
+  }
+  function todoBoard(log, today) {
+    const last = log.last && GAMES[log.last.game] ? log.last : null, day = (log.days || {})[today];
+    const run = () => { goTab("games"); if (last) openGame(last.game); else closeGame(); };
+    if (day) {
+      const n = Object.values(day).reduce((a, s) => a + s.w + s.l + s.d, 0);
+      return { done: true, t: `전략 게임 ${n}판 뒀어요`, s: Object.keys(day).map(k => `${GAMES[k]} ${tally(day[k])}`).join(" · "), go: "한 판 더", run };
+    }
+    if (last) { const s = ((log.days || {})[last.day] || {})[last.game], [, m, d] = last.day.split("-"); return { t: `${GAMES[last.game]} 한 판`, s: `지난번 ${+m}/${+d}` + (s ? ` · ${tally(s)}` : ""), go: "두기", run }; }
+    return { t: "전략 게임 한 판", s: "오목 · 체스 · 장기 중에서 골라요", go: "고르기", run };
+  }
+  function renderTodo() {
+    const box = $("todo"), log = LS.get("board-log") || {}, p = new Date();
+    const today = [p.getFullYear(), String(p.getMonth() + 1).padStart(2, "0"), String(p.getDate()).padStart(2, "0")].join("-");
+    box.textContent = "";
+    const h = el("div", "th"); h.appendChild(el("h3", null, "오늘 할 것"));
+    const n = kana ? kana.streak([...((LS.get("langstudy:ja-kana") || {}).days || []), ...Object.keys(log.days || {})]) : 0;
+    if (n > 1) h.appendChild(el("span", null, `${n}일째 이어 가는 중`));
+    box.appendChild(h);
+    const l = el("div", "tl");
+    [todoStudy(), todoBoard(log, today)].forEach(x => {
+      const b = el("button", "ti" + (x.done ? " on" : "")); b.type = "button"; b.addEventListener("click", x.run);
+      const c = el("span", "ck"); if (x.done) { const v = svgEl("svg", { viewBox: "0 0 24 24", role: "img", "aria-label": "완료" }); v.appendChild(svgEl("path", { d: "M7 12.5l3.500 3.500L17 9" })); c.appendChild(v); }
+      const t = el("span", "tx"); t.appendChild(el("b", null, x.t)); t.appendChild(el("small", null, x.s));
+      b.append(c, t, el("span", "go", x.go)); l.appendChild(b);
+    });
+    box.appendChild(l); box.hidden = false;
+  }
+  window.addEventListener("storage", (e) => { if (e.key === "langstudy:ja-kana" || e.key === "board-log") renderTodo(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderTodo(); });  // 날이 바뀐 뒤 다시 열었을 때
 
   // ---------- 탭 ----------
   // 큰 분류 → 하위 탭. 새 관심사는 알맞은 분류에 이름을 넣고, 위 HTML 에 tab-이름 버튼과 이름 section 을 추가하면 됨
@@ -2130,6 +2232,7 @@ iframe.wait { opacity: 0; }
     }
     if (name === "weather" && lastW) drawHourly(lastW);
     if (name === "lang") openStudy();
+    if (name === "today") renderTodo();
     if (name === "today" && S.snap) renderInfo(S.snap);  // 주유소·도서에서 고른 종류를 요약 카드에 반영
   }
   function goTab(name, focus) {  // 탭 바꾸기. 이미 아래로 내려와 있으면(메뉴가 위에 붙은 상태) 새 탭의 처음으로 올림

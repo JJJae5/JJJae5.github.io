@@ -419,5 +419,14 @@ function startQuiz({ ids, list, mode = 'mix', n = 20, title, lesson }) {
 }
 addEventListener('keydown', e => { if (session?.key && sheet.hidden) session.key(e); });
 
+// 하루 브리핑의 '오늘 할 것' 카드에서 바로 복습이나 다음 수업을 열기
+if (window.parent !== window) addEventListener('message', e => {
+  const go = e.source === parent && e.data && e.data.briefingStudyGo;
+  if (!go) return;
+  const ng = nextGroup();
+  if (go === 'review' && dueIds().length) startReview();
+  else if (go === 'lesson' && ng) startLesson(ng);
+});
+
 route();
 }
