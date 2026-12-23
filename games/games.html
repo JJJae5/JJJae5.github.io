@@ -141,6 +141,7 @@ button:focus-visible, .cell:focus-visible { outline: 3px solid var(--accent); ou
 .cell[data-n="5"] { color: var(--n5); } .cell[data-n="6"] { color: var(--n6); }
 .cell[data-n="7"] { color: var(--n7); } .cell[data-n="8"] { color: var(--n8); }
 .rules { color: var(--muted); font-size: 0.85rem; line-height: 1.6; margin: 0; padding-left: 1.1em; width: 100%; max-width: 560px; box-sizing: border-box; }
+.rules a { color: inherit; }
 /* top tabs */
 .app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 22px; }
 .tabs { display: flex; gap: 4px; padding: 4px; background: var(--chip); border-radius: 10px; }
@@ -672,6 +673,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       <li>시간 제한을 켜면 한 수마다 정해진 시간 안에 둬야 해요. 시간이 다 되면 그 쪽이 져요.</li>
       <li>컴퓨터와 끝까지 둔 판만 전적에 기록돼요. 결과가 나온 판은 무를 수 없어요.</li>
       <li id="ginvrule" hidden>친구 초대를 누르면 링크로 불러서 각자 폰에서 둘 수 있어요. 창을 닫았다 와도 두던 판이 남아 있어요.</li>
+      <li>돌 놓는 소리: <a href="https://github.com/sanderland/katrain" target="_blank" rel="noopener">KaTrain</a> (MIT)</li>
     </ul>
   </div>
  </div>
@@ -781,6 +783,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       <li>내 궁이 장군을 받게 되는 수는 둘 수 없어요. 200수가 되면 남은 기물 점수로 승부를 가려요 (한에 덤 1.5점).</li>
       <li>컴퓨터와 끝까지 둔 판만 전적에 기록돼요. 결과가 나온 판은 무를 수 없어요.</li>
       <li id="jinvrule" hidden>친구 초대를 누르면 링크로 불러서 각자 폰에서 둘 수 있어요. 창을 닫았다 와도 두던 판이 남아 있어요.</li>
+      <li>알 놓는 소리는 <a href="https://github.com/shaack/chess-console" target="_blank" rel="noopener">Stefan Haack의 chess-console</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.ko" target="_blank" rel="noopener">CC BY 4.0</a>, 다듬어 씀), <a href="https://github.com/sanderland/katrain" target="_blank" rel="noopener">KaTrain</a> (MIT)의 녹음을 섞어 만들었어요.</li>
     </ul>
   </div>
  </div>
@@ -883,6 +886,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       <li>캐슬링, 앙파상, 폰 승진, 스테일메이트, 3회 반복, 50수 규칙, 기물 부족 무승부를 모두 지원해요.</li>
       <li>컴퓨터와 끝까지 둔 판만 전적에 기록돼요. 결과가 나온 판은 무를 수 없어요.</li>
       <li id="cinvrule" hidden>친구 초대를 누르면 링크로 불러서 각자 폰에서 둘 수 있어요. 창을 닫았다 와도 두던 판이 남아 있어요.</li>
+      <li>기물 소리: <a href="https://github.com/shaack/chess-console" target="_blank" rel="noopener">Stefan Haack의 chess-console</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.ko" target="_blank" rel="noopener">CC BY 4.0</a>, 다듬어 씀)</li>
     </ul>
   </div>
  </div>
@@ -1600,7 +1604,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     pts[i].classList.remove('denied'); void pts[i].offsetWidth; pts[i].classList.add('denied');
     return true;
   }
-  const stoneSound = p => BoardSound.play('omok.put', p === 1 ? 1 : 1.12);  // 백은 조개로 만든 돌이라 조금 더 맑게
+  const stoneSound = p => BoardSound.play('omok.put', p === 1 ? .97 : 1.04);  // 백은 조개로 만든 돌이라 조금 더 맑게
   function place(i, quiet) {
     if (over || g[i]) return false;
     if (!match.on && denied(i)) return false;  // 온라인에서는 둔 사람 쪽에서 이미 확인한 수가 옴
@@ -2136,7 +2140,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     render(dropSq);
     if (!ended) { startClock(); maybeAI(); }
   }
-  const WEIGHT = [1, .84, 1.16, 1, 1, 1, 1, 1.16];  // 소리 높낮이: 궁은 크고 묵직하게, 사·졸은 작고 가볍게
+  const WEIGHT = [1, .9, 1.08, 1, 1, 1, 1, 1.08];  // 소리 높낮이: 궁은 크고 묵직하게, 사·졸은 작고 가볍게
   function doMove(m) {
     const cap = make(m);
     hist.push({ m, cap });
@@ -2609,8 +2613,8 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     return 'put';
   }
   // 큰 기물일수록 묵직하게, 상대(컴퓨터·흑)는 조금 낮게
-  const WEIGHT = { p: 1.12, n: 1.04, b: 1.02, r: .97, q: .92, k: .88 };
-  const movePitch = m => WEIGHT[m.piece] * (m.color === (mode === 'pvp' ? 'w' : myColor) ? 1 : .92);
+  const WEIGHT = { p: 1.07, n: 1.03, b: 1.01, r: .98, q: .95, k: .93 };
+  const movePitch = m => WEIGHT[m.piece] * (m.color === (mode === 'pvp' ? 'w' : myColor) ? 1 : .95);
   // 예: 컴퓨터: 나이트 g8 → f6 (폰 잡음)
   function moveText(m) {
     const who = mode === 'ai' ? (m.color === myColor ? '나' : '컴퓨터') : CNAME[m.color];
