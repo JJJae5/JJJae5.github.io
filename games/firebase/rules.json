@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "$room.matches(/^[a-z2-7]{16}$/)",
+        ".write": "$room.matches(/^[a-z2-7]{16}$/)",
+        "s": {
+          ".validate": "newData.hasChildren(['at', 'no', 'first', 'rule', 'h'])",
+          "at": { ".validate": "newData.isNumber()" },
+          "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "no": { ".validate": "newData.isNumber()" },
+          "limit": { ".validate": "newData.isNumber()" },
+          "first": { ".validate": "newData.val() === 'h' || newData.val() === 'g'" },
+          "left": { ".validate": "newData.val() === 'h' || newData.val() === 'g'" },
+          "rule": { ".validate": "newData.isString() && newData.val().length <= 10" },
+          "moves": { ".validate": "newData.isString() && newData.val().length <= 1200" },
+          "h": { "$k": { ".validate": "newData.isString() && newData.val().length <= 40" } },
+          "g": { "$k": { ".validate": "newData.isString() && newData.val().length <= 40" } },
+          "end": { "$k": { ".validate": "newData.isString() && newData.val().length <= 10" } },
+          "ask": { "$k": { ".validate": "newData.isString() && newData.val().length <= 10" } },
+          "score": { "$k": { ".validate": "newData.isNumber()" } },
+          "$other": { ".validate": false }
+        },
+        "on": { "$seat": { "$tab": { ".validate": "newData.isBoolean() && $seat.length === 1" } } },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
