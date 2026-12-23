@@ -313,12 +313,12 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .cpromo-row button:hover { background: #f5e2bd; }
 @media (prefers-reduced-motion: reduce) { .sq.to.slide::before { animation: none; } }
 .ctools { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
-#csound { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--chip); color: var(--fg); cursor: pointer; }
-#csound svg { width: 20px; height: 20px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#csound .spk { fill: currentColor; }
-#csound .off, #csound[aria-pressed="false"] .on { display: none; }
-#csound[aria-pressed="false"] .off { display: inline; }
-#csound[aria-pressed="false"] { color: var(--muted); }
+.sndbtn { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--chip); color: var(--fg); cursor: pointer; }
+.sndbtn svg { width: 20px; height: 20px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sndbtn .spk { fill: currentColor; }
+.sndbtn .off, .sndbtn[aria-pressed="false"] .on { display: none; }
+.sndbtn[aria-pressed="false"] .off { display: inline; }
+.sndbtn[aria-pressed="false"] { color: var(--muted); }
 /* janggi: kaya board with palace diagonals drawn in SVG, octagonal wooden pieces sized by rank */
 #jmsg { font-weight: 600; min-height: 1.5em; line-height: 1.5; margin: 0; }
 #jmsg.win { color: var(--good); } #jmsg.lose { color: var(--danger); }
@@ -499,6 +499,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .nb-board, .nb-board * { animation: none !important; } }
 /* 오목 온라인 대국 */
 .gbtns { display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.ghead:has(.gbtns[hidden]) { position: relative; } .ghead:has(.gbtns[hidden]) .ctools { position: absolute; top: 0; right: 0; }  /* 소리 버튼만 남으면 제목 줄 오른쪽으로 */
 .gsetbtn.inv { background: var(--fg); color: var(--bg); }
 .gnet { display: grid; gap: 12px; }
 .gcard { display: grid; gap: 14px; padding: 16px; background: var(--chip); border-radius: 12px; }
@@ -589,11 +590,14 @@ button.ghost:disabled { opacity: .45; cursor: default; }
         <h1>오목</h1>
         <p class="sub">가로, 세로, 대각선으로 다섯 알을 먼저 잇는 쪽이 이겨요.</p>
       </div>
-      <div class="gbtns" id="gbtns">
+      <div class="ctools">
+       <button class="sndbtn" data-sound="omok.put" type="button" aria-pressed="true" aria-label="소리" title="소리 켜고 끄기"></button>
+       <div class="gbtns" id="gbtns">
         <button type="button" class="gsetbtn" id="gsetbtn" aria-expanded="false" aria-controls="gpanel">
           <span class="gsetlabel">설정</span><span class="gsetsum" id="gsetsum">중급 · 일반 룰</span><span class="chev" aria-hidden="true">▾</span>
         </button>
         <button type="button" class="gsetbtn inv" id="ginvite" hidden>친구 초대</button>
+       </div>
       </div>
     </header>
 
@@ -697,9 +701,12 @@ button.ghost:disabled { opacity: .45; cursor: default; }
         <h1>장기</h1>
         <p class="sub">상대 궁을 외통으로 몰면 이겨요. 초가 먼저 둬요.</p>
       </div>
-      <button type="button" class="gsetbtn" id="jsetbtn" aria-expanded="false" aria-controls="jpanel">
-        <span class="gsetlabel">설정</span><span class="gsetsum" id="jsetsum">중급 컴퓨터</span><span class="chev" aria-hidden="true">▾</span>
-      </button>
+      <div class="ctools">
+        <button class="sndbtn" data-sound="janggi.put" type="button" aria-pressed="true" aria-label="소리" title="소리 켜고 끄기"></button>
+        <button type="button" class="gsetbtn" id="jsetbtn" aria-expanded="false" aria-controls="jpanel">
+          <span class="gsetlabel">설정</span><span class="gsetsum" id="jsetsum">중급 컴퓨터</span><span class="chev" aria-hidden="true">▾</span>
+        </button>
+      </div>
     </header>
 
     <div class="gpanel" id="jpanel" hidden>
@@ -797,7 +804,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
         <p class="sub">상대 킹을 체크메이트하면 이겨요.</p>
       </div>
       <div class="ctools">
-        <button id="csound" type="button" aria-pressed="true" aria-label="소리" title="소리 켜고 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+        <button class="sndbtn" data-sound="chess.put" type="button" aria-pressed="true" aria-label="소리" title="소리 켜고 끄기"></button>
         <button type="button" class="gsetbtn" id="csetbtn" aria-expanded="false" aria-controls="cpanel">
           <span class="gsetlabel">설정</span><span class="gsetsum" id="csetsum">중급 컴퓨터</span><span class="chev" aria-hidden="true">▾</span>
         </button>
@@ -876,7 +883,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     </div>
     <ul class="rules">
       <li>기물을 누르면 갈 수 있는 칸에 점이 표시되고, 잡을 수 있는 기물에는 고리가 표시돼요.</li>
-      <li>방금 움직인 기물은 파란 칸으로 보여요. 점선 칸에서 떠나 굵은 테두리 칸에 도착했어요. 스피커 버튼으로 소리를 끌 수 있어요.</li>
+      <li>방금 움직인 기물은 파란 칸으로 보여요. 점선 칸에서 떠나 굵은 테두리 칸에 도착했어요. 스피커 버튼으로 소리를 끌 수 있어요 (오목·장기도 함께).</li>
       <li>캐슬링, 앙파상, 폰 승진, 스테일메이트, 3회 반복, 50수 규칙, 기물 부족 무승부를 모두 지원해요.</li>
       <li>컴퓨터와 끝까지 둔 판만 전적에 기록돼요. 결과가 나온 판은 무를 수 없어요.</li>
     </ul>
@@ -1237,6 +1244,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 })();
 </script>
 
+<script src="sound.js"></script>  <!-- 오목·체스·장기의 착수 소리 -->
 <script src="online.js"></script>  <!-- 온라인 대국의 방 (Firebase) -->
 <script>
 (() => {
@@ -1590,10 +1598,12 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     pts[i].classList.remove('denied'); void pts[i].offsetWidth; pts[i].classList.add('denied');
     return true;
   }
+  const stoneSound = p => BoardSound.play('omok.put', p === 1 ? 1 : 1.12);  // 백은 조개로 만든 돌이라 조금 더 맑게
   function place(i) {
     if (over || g[i]) return false;
     if (!net && denied(i)) return false;  // 온라인에서는 둔 사람 쪽에서 이미 확인한 수가 옴
     g[i] = turn; hist.push(i);
+    if (!net) stoneSound(turn);  // 온라인에서는 netState 가 냄
     pts[i].classList.remove('ban');
     pts.forEach(p => p.classList.remove('last'));
     pts[i].dataset.v = (i * 7 + hist.length * 5) % 6;
@@ -1873,10 +1883,12 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     netSit();
     rule = s.rule; limit = s.limit || 0;
     const mv = movesOf(s);
-    if (s.no !== net.no || mv.length < hist.length || hist.some((v, k) => mv[k] !== v)) clearBoard();
+    const redraw = s.no !== net.no || mv.length < hist.length || hist.some((v, k) => mv[k] !== v);
+    if (redraw) clearBoard();
     if (!was || was.moves !== s.moves || was.no !== s.no || was.t !== s.t) net.note = '';
     if (was && mine && was.ask && was.ask.by === mine && !s.ask && was.moves === s.moves && was.no === s.no && !s.end) net.note = '상대가 이번에는 어렵대요.';
     net.no = s.no;
+    if (!redraw && mv.length > hist.length) stoneSound(2 - mv.length % 2);  // 방금 둔 돌만. 두던 판을 다시 그릴 때는 조용히
     mv.slice(hist.length).forEach(place);
     if (s.end && !over) { over = true; boardEl.classList.add('over'); }
     showTurn(); startClock(); netView();
@@ -2365,9 +2377,11 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     render(dropSq);
     if (!ended) { startClock(); maybeAI(); }
   }
+  const WEIGHT = [1, .84, 1.16, 1, 1, 1, 1, 1.16];  // 소리 높낮이: 궁은 크고 묵직하게, 사·졸은 작고 가볍게
   function doMove(m) {
     const cap = make(m);
     hist.push({ m, cap });
+    BoardSound.play('janggi.' + (inCheck(turn) ? 'check' : cap ? 'capture' : 'put'), WEIGHT[bd[m & 127] & 7]);
     afterMove(m & 127);
   }
 
@@ -2631,73 +2645,6 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     } catch (_) {}
   })();
 
-  // ---- 소리: 파일 없이 나무 부딪는 소리를 계산해서 만듦. 폰 스피커에서도 들리게 500Hz~3kHz 위주 ----
-  const sound = (() => {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const btn = $('csound');
-    let on = store.get('chess-sound') !== 'off', ctx = null;
-    const bufs = {};
-    // 한 번 두드리는 소리: 짧게 사라지는 울림 몇 개 + 맨 앞의 '딱' 하는 잡음
-    const knock = (f, at, vol = 1, len = 1) => ({ at, vol, parts: [[f, 1, .045 * len], [f * 1.72, .7, .028 * len], [f * 2.9, .45, .014 * len], [f * .52, .55, .06 * len]], noise: .8 });
-    const bell = (f, at, vol, len) => ({ at, vol, parts: [[f, 1, len], [f * 2, .35, len * .6], [f * 3, .12, len * .35]], noise: 0 });
-    const RECIPES = {
-      me: [knock(880, 0)],
-      other: [knock(640, 0)],                                      // 상대(컴퓨터·흑)는 조금 낮은 소리
-      capture: [knock(1050, 0, .85), knock(520, .075, 1, 1.5)],     // 잡을 때: 부딪고 내려놓는 두 번
-      castle: [knock(800, 0), knock(700, .13)],
-      check: [knock(880, 0), bell(988, .1, .5, .12), bell(1319, .22, .55, .2)],
-      win: [knock(880, 0), bell(784, .15, .45, .2), bell(988, .29, .45, .2), bell(1175, .43, .45, .2), bell(1568, .57, .55, .4)],
-      lose: [knock(640, 0), bell(784, .15, .5, .22), bell(622, .34, .5, .25), bell(523, .53, .55, .45)],
-      draw: [knock(760, 0), bell(784, .15, .5, .22), bell(784, .38, .5, .35)],
-    };
-    function build(name) {
-      const sr = ctx.sampleRate, hits = RECIPES[name];
-      const dur = Math.max(...hits.map(h => h.at + Math.max(...h.parts.map(p => p[2])) * 6)) + .02;
-      const buf = ctx.createBuffer(1, Math.ceil(dur * sr), sr), d = buf.getChannelData(0);
-      for (const h of hits) {
-        const s0 = Math.floor(h.at * sr);
-        for (let i = 0; s0 + i < d.length; i++) {
-          const t = i / sr;
-          let v = 0;
-          for (const [f, a, tau] of h.parts) v += a * Math.exp(-t / tau) * Math.sin(6.2832 * f * t);
-          if (h.noise && t < .02) v += h.noise * (Math.random() * 2 - 1) * Math.exp(-t / .003);
-          d[s0 + i] += h.vol * v * Math.min(1, t / .0008);
-        }
-      }
-      let peak = 0;
-      for (const v of d) peak = Math.max(peak, Math.abs(v));
-      for (let i = 0; i < d.length; i++) d[i] *= .9 / peak;
-      return buf;
-    }
-    // 브라우저는 화면을 한 번 누른 뒤에만 소리를 허용하므로, 누를 때마다 준비 상태를 확인
-    function wake() {
-      if (!on || !AC) return;
-      try {
-        ctx = ctx || new AC();
-        if (ctx.state !== 'running') ctx.resume().catch(() => {});
-      } catch (_) {}
-    }
-    ['pointerup', 'click', 'keydown'].forEach(t => $('view-chess').addEventListener(t, wake, true));
-    function play(name, delay = 0) {
-      if (!on || !ctx || document.hidden || !boardEl.offsetWidth) return; // 다른 게임·탭을 보는 중이면 조용히
-      const asked = performance.now();
-      const go = () => {
-        if (performance.now() - asked > 500) return; // 늦게 깨어났으면 지난 소리는 버림
-        const src = ctx.createBufferSource();
-        src.buffer = bufs[name] || (bufs[name] = build(name));
-        src.connect(ctx.destination); src.start(ctx.currentTime + delay);
-      };
-      try { if (ctx.state === 'running') go(); else ctx.resume().then(go, () => {}); } catch (_) {}
-    }
-    const show = () => btn.setAttribute('aria-pressed', on);
-    btn.addEventListener('click', () => {
-      on = !on; store.set('chess-sound', on ? 'on' : 'off'); show();
-      if (on) { wake(); play('me'); }
-    });
-    show();
-    return { play };
-  })();
-
   // ---- board squares ----
   const cells = [];
   for (let i = 0; i < 64; i++) {
@@ -2857,8 +2804,11 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     if (game.in_check()) return 'check';
     if (m.captured) return 'capture';
     if (/[kq]/.test(m.flags)) return 'castle';
-    return m.color === (mode === 'ai' ? myColor : 'w') ? 'me' : 'other';
+    return 'put';
   }
+  // 큰 기물일수록 묵직하게, 상대(컴퓨터·흑)는 조금 낮게
+  const WEIGHT = { p: 1.12, n: 1.04, b: 1.02, r: .97, q: .92, k: .88 };
+  const movePitch = m => WEIGHT[m.piece] * (m.color === (mode === 'ai' ? myColor : 'w') ? 1 : .92);
   // 예: 컴퓨터: 나이트 g8 → f6 (폰 잡음)
   function moveText(m) {
     const who = mode === 'ai' ? (m.color === myColor ? '나' : '컴퓨터') : CNAME[m.color];
@@ -2871,7 +2821,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     const ended = checkEnd();
     if (!ended) setMsg((game.in_check() ? '체크! ' : '') + moveText(m));
     render(m);
-    sound.play(moveSound(m), calm.matches ? 0 : SLIDE * .6 / 1000); // 기물이 칸에 닿을 즈음
+    BoardSound.play('chess.' + moveSound(m), movePitch(m), calm.matches ? 0 : SLIDE * .6 / 1000); // 기물이 칸에 닿을 즈음
     if (!ended) { startClock(); maybeAI(); }
   }
 

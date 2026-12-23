@@ -10,6 +10,7 @@ JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구)
 - `index.html` : 페이지
   - 메뉴: 오늘(요약·날씨·복권) / 정보(주식·뉴스·환율·금·주유소) / 컨텐츠(미디어·도서·게임). 새 관심사는 `GROUPS`(하위 탭)와 `TILES`(오늘 화면 요약 카드)에 추가
 - `games/games.html` : 게임 탭 안에 열리는 오목·체스·장기·지뢰찾기·솔리테어·에어하키·숫자야구. `games/hockey.js` 는 에어하키의 움직임 계산과 컴퓨터 상대(난이도 숫자는 `LEVELS`). 숫자야구의 오늘의 문제는 한국 날짜로 계산해 정해지므로 따로 올릴 데이터가 없음. `games/chess.js` 는 체스 규칙 라이브러리 chess.js 0.10.3 (BSD-2-Clause, 고지는 파일 맨 위)
+- `games/sound.js` : 오목·체스·장기의 착수 소리. 녹음 파일 없이 계산해서 만듦. 소리를 바꾸려면 `stone`(오목)·`felt`(체스)·`slam`(장기)의 숫자를 고침
 - `games/online.js` : 오목 '친구 초대'의 온라인 대국 방. 두 사람의 수는 JJ의 Firebase Realtime Database(무료 요금제)를 거쳐 오감. 주소는 파일 안 `DB_URL`, 비워 두면 친구 초대 버튼이 사라짐
   - `games/firebase/rules.json` : Firebase 콘솔의 규칙 탭에 게시한 내용. 방에 저장하는 항목을 바꾸면 콘솔에도 다시 게시해야 함
   - `games/firebase/firebase-*.js` : Firebase SDK 13.5.1 (Apache-2.0)
