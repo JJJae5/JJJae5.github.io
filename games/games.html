@@ -2,7 +2,7 @@
 <title>오목·체스·장기·지뢰찾기·솔리테어·에어하키·숫자야구 게임방</title>
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}[hidden]{display:none!important}</style>
 <script>
-// 하루 브리핑의 '컨텐츠 > 게임' 탭 안에서 열렸을 때(iframe 이름 briefing-game): 게임 고르는 탭은 숨기고, 화면 밝기 설정과 높이를 바깥 페이지와 맞춤
+// 하루 브리핑의 '게임' 탭 안에서 열렸을 때(iframe 이름 briefing-game): 게임 고르는 탭은 숨기고, 화면 밝기 설정과 높이를 바깥 페이지와 맞춤
 if (window.name === "briefing-game" && window.parent !== window) {
   document.documentElement.classList.add("embed");
   try { const t = parent.document.documentElement.dataset.theme; if (t) document.documentElement.dataset.theme = t; } catch (_) {}
