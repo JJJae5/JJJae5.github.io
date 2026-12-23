@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-/* Layout: 날짜 → 메뉴(큰 분류 오늘·정보·컨텐츠 + 그 안의 하위 탭) → 고른 화면 하나.
+/* Layout: 날짜 → 메뉴(큰 분류 오늘·정보·컨텐츠·게임 + 그 안의 하위 탭) → 고른 화면 하나.
    넓은 화면은 한 줄에 큰 분류 | 하위 탭, 좁은 화면(720px 이하)은 내용 칸(#scroll)만 스크롤되고 큰 분류는 그 밖의 맨 아래 칸에 고정. 새 관심사는 GROUPS 에 하위 탭으로 추가 */
 :root {
   --bg: #eef1f4;
@@ -298,6 +298,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   .wrap { min-height: calc(100% + 1px); box-sizing: border-box; padding-bottom: 24px; }  /* 내용이 짧아도 이 칸이 스크롤을 받게 1px 여유 */
   .nav { top: 0; box-shadow: -10px 0 var(--bg), 10px 0 var(--bg); }  /* 양옆으로 조금 넓은 게임판이 메뉴 옆으로 비치지 않게 */
   .groups { margin: 0; gap: 0; padding: 0 max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px)); border: 0; border-top: 1px solid var(--line); border-radius: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .nav.solo { display: none; }  /* 하위 탭이 없는 분류(게임)는 위쪽 줄을 비워 두지 않음 */
   .grpb { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 4px; font-size: 12px; border-radius: 0; }
   .grpb svg { width: 24px; height: 24px; }
   .grpb[aria-current="true"] { background: none; color: var(--accent); }
@@ -529,6 +530,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         <button class="grpb" id="grp-today" aria-current="true" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>오늘</button>
         <button class="grpb" id="grp-info" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v15a1 1 0 0 0 1 1h15M8 15l4-5 3 3 5-7"/></svg>정보</button>
         <button class="grpb" id="grp-content" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.2v5.6l5-2.8z"/></svg>컨텐츠</button>
+        <button class="grpb" id="grp-game" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8a5 5 0 0 1 5 4.500l.5 4.500a2.300 2.300 0 0 1-4.200 1.500L15.800 15H8.200l-1.500 2.500A2.300 2.300 0 0 1 2.500 16l.5-4.500A5 5 0 0 1 8 7zM8.500 9.500v3M7 11h3M15.500 11h.01"/></svg>게임</button>
       </nav>
       <div class="tabs" id="subtabs" role="tablist" aria-label="오늘 메뉴">
         <button class="tab" role="tab" id="tab-today" aria-controls="today" aria-selected="true" type="button">요약</button>
@@ -1943,8 +1945,8 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
 
   // ---------- 탭 ----------
   // 큰 분류 → 하위 탭. 새 관심사는 알맞은 분류에 이름을 넣고, 위 HTML 에 tab-이름 버튼과 이름 section 을 추가하면 됨
-  const GROUPS = { today: ["today", "weather", "lottery"], info: ["stocks", "news", "fx", "gas"], content: ["movies", "books", "games"] };
-  const GNAME = { today: "오늘", info: "정보", content: "컨텐츠" };
+  const GROUPS = { today: ["today", "weather", "lottery"], info: ["stocks", "news", "fx", "gas"], content: ["movies", "books"], game: ["games"] };
+  const GNAME = { today: "오늘", info: "정보", content: "컨텐츠", game: "게임" };
   const TABS = Object.values(GROUPS).flat();
   const groupOf = (t) => Object.keys(GROUPS).find(g => GROUPS[g].includes(t));
   const lastSub = {};  // 분류마다 마지막으로 본 하위 탭 (페이지를 열어 둔 동안만)
@@ -1954,6 +1956,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     const g = groupOf(name); curTab = name; lastSub[g] = name;
     Object.keys(GROUPS).forEach(k => { if (k === g) $("grp-" + k).setAttribute("aria-current", "true"); else $("grp-" + k).removeAttribute("aria-current"); });
     const bar = $("subtabs"); bar.setAttribute("aria-label", GNAME[g] + " 메뉴");
+    bar.hidden = GROUPS[g].length < 2; $("nav").classList.toggle("solo", bar.hidden);  // 하위 탭이 하나뿐이면 탭 줄을 감춤
     TABS.forEach(t => { const on = t === name, b = $("tab-" + t); b.hidden = !GROUPS[g].includes(t); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; $(t).hidden = !on; });
     if (tabReady && location.hash !== "#" + name) { try { history.replaceState(null, "", "#" + name); } catch (e) {} }
     const tb = $("tab-" + name), x = tb.offsetLeft - bar.offsetLeft;
@@ -1963,7 +1966,8 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     if (name === "today" && S.snap) renderInfo(S.snap);  // 주유소·도서에서 고른 종류를 요약 카드에 반영
   }
   function goTab(name, focus) {  // 탭 바꾸기. 이미 아래로 내려와 있으면(메뉴가 위에 붙은 상태) 새 탭의 처음으로 올림
-    const pn = $("panels"), stuck = pn.getBoundingClientRect().top < $("nav").getBoundingClientRect().bottom - 1;
+    const nv = $("nav"), edge = nv.offsetHeight ? nv.getBoundingClientRect().bottom - 1 : $("scroll").getBoundingClientRect().top + 1;  // 폰의 게임 화면에는 위쪽 메뉴 줄이 없음
+    const stuck = $("panels").getBoundingClientRect().top < edge;
     showTab(name, focus);
     if (stuck) toPanelTop();
   }
@@ -1975,10 +1979,14 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   const PHONE = window.matchMedia("(max-width: 720px)"), groupsBar = document.querySelector(".groups");
   const placeGroups = () => { if (PHONE.matches) $("scroll").after(groupsBar); else $("nav").prepend(groupsBar); };
   PHONE.addEventListener("change", placeGroups); placeGroups();
-  // 큰 분류: 다른 분류로 가면 거기서 마지막에 보던 탭, 지금 분류를 다시 누르면 첫 탭
-  Object.keys(GROUPS).forEach(g => $("grp-" + g).addEventListener("click", () => goTab(groupOf(curTab) === g ? GROUPS[g][0] : lastSub[g] || GROUPS[g][0])));
+  // 큰 분류: 다른 분류로 가면 거기서 마지막에 보던 탭, 지금 분류를 다시 누르면 첫 탭 (게임 중에 '게임'을 다시 누르면 목록으로)
+  Object.keys(GROUPS).forEach(g => $("grp-" + g).addEventListener("click", () => {
+    const again = groupOf(curTab) === g;
+    if (again && curTab === "games") closeGame();
+    goTab(again ? GROUPS[g][0] : lastSub[g] || GROUPS[g][0]);
+  }));
   TABS.forEach(t => {
-    $("tab-" + t).addEventListener("click", () => { if (t === "games" && curTab === t) closeGame(); goTab(t); });  // 게임 중에 '게임'을 다시 누르면 목록으로
+    $("tab-" + t).addEventListener("click", () => goTab(t));
     $("tab-" + t).addEventListener("keydown", (e) => {
       const l = GROUPS[groupOf(t)], i = l.indexOf(t);
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); goTab(l[(i + (e.key === "ArrowRight" ? 1 : l.length - 1)) % l.length], true); }
