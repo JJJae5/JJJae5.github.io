@@ -1966,8 +1966,9 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     if (name === "today" && S.snap) renderInfo(S.snap);  // 주유소·도서에서 고른 종류를 요약 카드에 반영
   }
   function goTab(name, focus) {  // 탭 바꾸기. 이미 아래로 내려와 있으면(메뉴가 위에 붙은 상태) 새 탭의 처음으로 올림
-    const nv = $("nav"), edge = nv.offsetHeight ? nv.getBoundingClientRect().bottom - 1 : $("scroll").getBoundingClientRect().top + 1;  // 폰의 게임 화면에는 위쪽 메뉴 줄이 없음
-    const stuck = $("panels").getBoundingClientRect().top < edge;
+    const nv = $("nav"), pn = $("panels"), top = PHONE.matches ? $("scroll").getBoundingClientRect().top : 0;
+    const head = nv.offsetHeight ? nv : pn;  // 폰의 게임 화면에는 위쪽 메뉴 줄이 없음
+    const stuck = head.getBoundingClientRect().top <= top + 1 || pn.getBoundingClientRect().top < nv.getBoundingClientRect().bottom - 1;
     showTab(name, focus);
     if (stuck) toPanelTop();
   }
