@@ -126,6 +126,12 @@ window.Match = (() => {
       if (added.length) o.play(added, !redraw);  // 방금 둔 수만 소리를 냄. 두던 판을 다시 그릴 때는 조용히
       if (s.end && !o.over()) o.stop();
       o.refresh(); o.startClock(); view();
+      // 끝난 판은 한 번만 적음. 이미 끝나 있던 방을 다시 열었을 때는 적지 않음
+      if (o.over() && net.logged !== s.no) {
+        net.logged = s.no;
+        const w = winner();
+        if (was && net.seat && mv.length && o.view !== 'hockey') BoardLog.add(o.view, w === 'd' ? 'd' : w === net.seat ? 'w' : 'l');
+      }
       if (o.changed) o.changed(s);
     }
 
