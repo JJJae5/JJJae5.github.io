@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-/* Layout: 날짜 → 메뉴(큰 분류 오늘·정보·컨텐츠·게임 + 그 안의 하위 탭) → 고른 화면 하나.
+/* Layout: 날짜 → 메뉴(큰 분류 오늘·정보·컨텐츠·게임·공부 + 그 안의 하위 탭) → 고른 화면 하나.
    넓은 화면은 한 줄에 큰 분류 | 하위 탭, 좁은 화면(720px 이하)은 내용 칸(#scroll)만 스크롤되고 큰 분류는 그 밖의 맨 아래 칸에 고정. 새 관심사는 GROUPS 에 하위 탭으로 추가 */
 :root {
   --bg: #eef1f4;
@@ -491,6 +491,10 @@ dl.kv dd .m { font-family: var(--mono); font-weight: 400; }
 .gs .gp small { display: block; font-family: var(--font); font-size: 11.5px; font-weight: 400; color: var(--faint); }
 @media (max-width: 560px) { .gs { padding: 2px 12px; } .gs a { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0 10px; } .gs .gr { font-size: 17px; } .gs .gn { white-space: normal; } }
 
+/* 공부 > 언어 (study/language/ 를 끼워 넣음. 높이는 내용만큼, 스크롤은 바깥 페이지가) */
+#lang { scroll-margin-top: 60px; }  /* 주소에 #lang 을 붙여 바로 열 때 첫 줄이 메뉴에 가리지 않게 */
+#lg-frame iframe { display: block; width: 100%; height: 720px; border: 0; }
+
 /* 게임: 카드 목록 → 누르면 그 자리에 게임 (games/games.html 을 끼워 넣음) */
 .gm-list { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
 .gm { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 12px 18px; font: inherit; color: var(--ink); text-align: center; cursor: pointer; }
@@ -531,6 +535,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         <button class="grpb" id="grp-info" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v15a1 1 0 0 0 1 1h15M8 15l4-5 3 3 5-7"/></svg>정보</button>
         <button class="grpb" id="grp-content" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.2v5.6l5-2.8z"/></svg>컨텐츠</button>
         <button class="grpb" id="grp-game" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8a5 5 0 0 1 5 4.500l.5 4.500a2.300 2.300 0 0 1-4.200 1.500L15.800 15H8.200l-1.500 2.500A2.300 2.300 0 0 1 2.500 16l.5-4.500A5 5 0 0 1 8 7zM8.500 9.500v3M7 11h3M15.500 11h.01"/></svg>게임</button>
+        <button class="grpb" id="grp-study" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 9L12 4.500 21.500 9 12 13.500zM6.500 11v5c1.500 1.600 3.300 2.300 5.500 2.300s4-.7 5.500-2.300v-5M21.500 9v5.500"/></svg>공부</button>
       </nav>
       <div class="tabs" id="subtabs" role="tablist" aria-label="오늘 메뉴">
         <button class="tab" role="tab" id="tab-today" aria-controls="today" aria-selected="true" type="button">요약</button>
@@ -543,6 +548,7 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
         <button class="tab" role="tab" id="tab-movies" aria-controls="movies" aria-selected="false" type="button" hidden>미디어</button>
         <button class="tab" role="tab" id="tab-books" aria-controls="books" aria-selected="false" type="button" hidden>도서</button>
         <button class="tab" role="tab" id="tab-games" aria-controls="games" aria-selected="false" type="button" hidden>게임</button>
+        <button class="tab" role="tab" id="tab-lang" aria-controls="lang" aria-selected="false" type="button" hidden>언어</button>
       </div>
     </div>
 
@@ -625,6 +631,11 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
           <div id="gm-frame"></div>
         </div>
         <div class="sh" style="margin:0"><span class="src">전적과 최고 기록은 이 기기(브라우저)에만 저장돼요.</span></div>
+      </section>
+
+      <section class="tabpanel" id="lang" role="tabpanel" aria-labelledby="tab-lang" hidden>
+        <div id="lg-frame"></div>
+        <div class="sh" style="margin:0"><span class="src">공부 기록은 이 기기(브라우저)에만 저장돼요.</span></div>
       </section>
 
       <section class="tabpanel" id="lottery" role="tabpanel" aria-labelledby="tab-lottery" hidden></section>
@@ -1943,10 +1954,33 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
   document.querySelectorAll("[data-game]").forEach(b => b.addEventListener("click", () => openGame(b.dataset.game)));
   $("gm-back").addEventListener("click", closeGame);
 
+  // ---------- 공부 > 언어 (study/language/ 페이지를 끼워 넣음) ----------
+  let studyFrame = null;
+  function openStudy() {  // 처음 볼 때만 받아 옴. 다른 탭에 다녀와도 풀던 문제는 그대로 남음
+    if (studyFrame) return;
+    studyFrame = el("iframe"); studyFrame.name = "briefing-study"; studyFrame.title = "언어 공부"; studyFrame.scrolling = "no";
+    studyFrame.src = new URL("study/language/index.html", document.baseURI).href;
+    studyFrame.addEventListener("load", studyView); $("lg-frame").appendChild(studyFrame);
+  }
+  function studyView() {  // 지금 화면에 보이는 구간을 알려 줌 (글자 상세 창을 그 자리에 띄우는 용도)
+    if (!studyFrame || $("lang").hidden) return;
+    const r = studyFrame.getBoundingClientRect(), sc = PHONE.matches ? $("scroll").getBoundingClientRect() : { bottom: innerHeight };
+    const top = Math.max(0, $("nav").getBoundingClientRect().bottom - r.top), bottom = Math.min(r.height, sc.bottom - r.top);
+    studyFrame.contentWindow.postMessage({ briefingStudyView: { top: Math.round(top), height: Math.round(Math.max(320, bottom - top)) } }, "*");
+  }
+  window.addEventListener("scroll", studyView, { capture: true, passive: true });
+  window.addEventListener("resize", studyView);
+  window.addEventListener("message", (e) => {
+    if (!studyFrame || e.source !== studyFrame.contentWindow || !e.data) return;
+    const h = e.data.briefingStudyHeight;
+    if (h > 0 && h < 20000) { studyFrame.style.height = Math.ceil(h) + "px"; studyView(); }
+    if (e.data.briefingStudyTop && studyFrame.getBoundingClientRect().top < $("nav").getBoundingClientRect().bottom) toPanelTop();
+  });
+
   // ---------- 탭 ----------
   // 큰 분류 → 하위 탭. 새 관심사는 알맞은 분류에 이름을 넣고, 위 HTML 에 tab-이름 버튼과 이름 section 을 추가하면 됨
-  const GROUPS = { today: ["today", "weather", "lottery"], info: ["stocks", "news", "fx", "gas"], content: ["movies", "books"], game: ["games"] };
-  const GNAME = { today: "오늘", info: "정보", content: "컨텐츠", game: "게임" };
+  const GROUPS = { today: ["today", "weather", "lottery"], info: ["stocks", "news", "fx", "gas"], content: ["movies", "books"], game: ["games"], study: ["lang"] };
+  const GNAME = { today: "오늘", info: "정보", content: "컨텐츠", game: "게임", study: "공부" };
   const TABS = Object.values(GROUPS).flat();
   const groupOf = (t) => Object.keys(GROUPS).find(g => GROUPS[g].includes(t));
   const lastSub = {};  // 분류마다 마지막으로 본 하위 탭 (페이지를 열어 둔 동안만)
@@ -1956,13 +1990,14 @@ footer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line)
     const g = groupOf(name); curTab = name; lastSub[g] = name;
     Object.keys(GROUPS).forEach(k => { if (k === g) $("grp-" + k).setAttribute("aria-current", "true"); else $("grp-" + k).removeAttribute("aria-current"); });
     const bar = $("subtabs"); bar.setAttribute("aria-label", GNAME[g] + " 메뉴");
-    bar.hidden = GROUPS[g].length < 2; $("nav").classList.toggle("solo", bar.hidden);  // 하위 탭이 하나뿐이면 탭 줄을 감춤
+    bar.hidden = g === "game"; $("nav").classList.toggle("solo", bar.hidden);  // 게임은 하위 탭을 나누지 않으므로 탭 줄을 감춤
     TABS.forEach(t => { const on = t === name, b = $("tab-" + t); b.hidden = !GROUPS[g].includes(t); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; $(t).hidden = !on; });
     if (tabReady && location.hash !== "#" + name) { try { history.replaceState(null, "", "#" + name); } catch (e) {} }
     const tb = $("tab-" + name), x = tb.offsetLeft - bar.offsetLeft;
     if (focus) tb.focus();
     if (x < bar.scrollLeft || x + tb.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = x - 16;
     if (name === "weather" && lastW) drawHourly(lastW);
+    if (name === "lang") openStudy();
     if (name === "today" && S.snap) renderInfo(S.snap);  // 주유소·도서에서 고른 종류를 요약 카드에 반영
   }
   function goTab(name, focus) {  // 탭 바꾸기. 이미 아래로 내려와 있으면(메뉴가 위에 붙은 상태) 새 탭의 처음으로 올림

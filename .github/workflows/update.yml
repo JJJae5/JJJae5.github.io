@@ -46,7 +46,7 @@ jobs:
       - name: 페이지 파일 합치기
         run: |
           cp index.html site/
-          cp -r games site/
+          cp -r games study site/
           touch site/.nojekyll
           ls -la site site/data
 
