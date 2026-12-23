@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>오목·체스·장기·지뢰찾기·솔리테어·에어하키 게임방</title>
+<title>오목·체스·장기·지뢰찾기·솔리테어·에어하키·숫자야구 게임방</title>
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}[hidden]{display:none!important}</style>
 <script>
 // 하루 브리핑의 '컨텐츠 > 게임' 탭 안에서 열렸을 때(iframe 이름 briefing-game): 게임 고르는 탭은 숨기고, 화면 밝기 설정과 높이를 바깥 페이지와 맞춤
@@ -441,12 +441,69 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .hk-card > button { padding: 12px 16px; font-size: 1rem; border-radius: 10px; }
 .hk-full :focus-visible { outline: 3px solid #f5b72e; outline-offset: 1px; }
 .hk-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* 오늘의 숫자야구: 전광판(1~9회) + 숫자판. 전광판 색은 밝은 화면·어두운 화면 모두 같음 */
+.nb { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 8px; }  /* 폰에서 전광판과 숫자판이 스크롤 없이 함께 보이게 줄 높이를 맞춤 */
+.nb-board { background: #16382c; color: #f1f4ea; border-radius: 12px; padding: 3px 12px 5px; box-shadow: inset 0 0 0 3px #0d261d; font-variant-numeric: tabular-nums; }
+.nb-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; }
+.nb-head p { flex: 1; min-width: 0; margin: 0; font-size: .9rem; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.nb-head p.win { color: #f7c548; } .nb-head p.lose { color: #ff9c8d; }
+.nb-head span { font-size: .8rem; color: #b9cdbf; }
+.nb-head button { flex: none; border: 0; border-radius: 6px; padding: 6px 11px; background: rgb(255 255 255 / .16); color: #f1f4ea; font: 600 .85rem var(--body); cursor: pointer; }
+.nb-rows { list-style: none; margin: 0; padding: 0; }
+.nb-rows li { display: grid; grid-template-columns: 34px calc(var(--n) * 40px) minmax(0, 1fr); align-items: center; box-sizing: border-box; height: 24px; border-top: 1px solid rgb(255 255 255 / .1); }
+.nb-rows li > small { font-size: .8rem; color: #b9cdbf; }
+.nb-rows li.wait > small { opacity: .55; }
+.nb-d { display: grid; grid-template-columns: repeat(var(--n), 40px); text-align: center; font: 700 1.2rem/1 var(--display); }
+.nb-rows li.now { height: 45px; }
+.nb-rows li.now > small { color: #f1f4ea; font-weight: 600; }
+.nb-d button { height: 39px; margin: 0 2px; padding: 0; border: 0; border-radius: 7px; background: rgb(255 255 255 / .12); color: #fff; font: 700 1.5rem var(--display); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.nb-d button.next { box-shadow: inset 0 -3px 0 #f7c548; }
+.nb-j { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; font: 700 1rem var(--display); white-space: nowrap; }
+.nb-lamps { display: flex; gap: 4px; }
+.nb-lamps i { width: 11px; height: 11px; border-radius: 50%; background: rgb(255 255 255 / .13); }
+.nb-lamps i.s { background: #f7c548; } .nb-lamps i.b { background: #5fd08a; }
+.nb-txt { min-width: 52px; text-align: right; } .nb-txt .s { color: #f7c548; } .nb-txt .b { color: #7be0a2; margin-left: 5px; } .nb-txt .o { color: #ff9c8d; font: 600 .9rem var(--body); }
+.nb-left { min-width: 46px; text-align: right; font: 400 .8rem var(--body); color: #b9cdbf; }
+.nb-board.over .nb-lamps { display: none; }
+.nb-rows li.hit .nb-d span { color: #f7c548; }
+.nb-rows li.new .nb-lamps i { animation: nb-lamp .25s ease-out backwards; animation-delay: calc(var(--i) * 90ms); }
+.nb-rows li.new .nb-txt { animation: nb-lamp .25s ease-out .3s backwards; }
+.nb-rows li.new.hit .nb-d span { animation: nb-hop .45s ease-out backwards; animation-delay: calc(var(--i) * 80ms); }
+@keyframes nb-lamp { from { transform: scale(.2); opacity: 0; } }
+@keyframes nb-hop { 40% { transform: translateY(-7px); } }
+.nb-board.shake { animation: shake .35s; }
+.nb-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; user-select: none; -webkit-user-select: none; }
+.nb-keys[hidden] { display: none; }
+.nb-keys button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.nb-key { position: relative; height: 44px; border: 0; border-radius: 9px; background: var(--chip); color: var(--fg); font: 700 1.35rem var(--display); cursor: pointer; }
+.nb-key.in { background: var(--fg); color: var(--bg); }
+.nb-key.no:not(.in) { color: var(--muted); }
+.nb-key.no::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 2.5px; margin: -1px 0 0 -15px; border-radius: 2px; background: var(--danger); transform: rotate(-38deg); }
+.nb-key.yes { box-shadow: inset 0 0 0 3px var(--good); }
+.nb-keys.memo .nb-key { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.nb-act { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 6px; }
+.nb-act button { height: 44px; border: 0; border-radius: 9px; background: var(--chip); color: var(--fg); font: 600 1rem var(--body); cursor: pointer; }
+.nb-act button[aria-pressed="true"] { background: var(--accent); color: #1d1206; }
+.nb-act .go { background: var(--fg); color: var(--bg); }
+.nb-act .go[aria-disabled="true"] { opacity: .45; }
+.nb-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--chip); }
+.nb-end[hidden] { display: none; }
+.nb-end div { flex: 1; min-width: 150px; } .nb-end small { color: var(--muted); font-size: .85rem; }
+.nb-end b { display: block; font: 700 1.5rem var(--display); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.nb .status { justify-content: space-between; margin-top: 6px; } .nb .stat b { font-size: 1.2rem; line-height: 1.5; } .nb .stat small { line-height: 1.5; }
+.nb-dist { display: grid; gap: 4px; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.nb-dist div { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; color: var(--muted); }
+.nb-dist i { font-style: normal; font-weight: 600; min-width: 24px; box-sizing: border-box; padding: 1px 7px; border-radius: 4px; text-align: right; background: var(--line); color: var(--fg); }
+.nb-dist .cur i { background: var(--good); color: var(--bg); } .nb-dist .cur.out i { background: var(--danger); }
+.nb .rules { max-width: none; }
+@media (prefers-reduced-motion: reduce) { .nb-board, .nb-board * { animation: none !important; } }
 /* 하루 브리핑 안에 들어갔을 때 */
 .embed { padding: 0; overflow: hidden; }
 .embed body { padding: 0; }
 .embed .tabs, .embed h1, .embed .sub { display: none; }  /* 게임 이름은 바깥 페이지에 있음 */
 .embed .view > .top { gap: 10px; }
 .embed .gmain { gap: 8px; }
+.embed .nb { margin-top: -4px; }
 .embed .app { padding-block: 4px 20px; }
 .embed:root { --bg: #eef1f4; }
 @media (prefers-color-scheme: dark) { .embed:root:not([data-theme="light"]) { --bg: #0e1318; } }
@@ -461,6 +518,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   <a href="#minesweeper" data-view="minesweeper">지뢰찾기</a>
   <a href="#solitaire" data-view="solitaire">솔리테어</a>
   <a href="#hockey" data-view="hockey">에어하키</a>
+  <a href="#baseball" data-view="baseball">숫자야구</a>
 </nav>
 <main class="view" id="view-minesweeper" hidden>
   <div class="top">
@@ -875,6 +933,41 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       <li>옆벽에 튕겨 치면 막기 어려워요. 골을 먹은 쪽이 먼저 쳐요.</li>
       <li>PC에서는 마우스를 움직이거나 방향키를 쓰면 돼요. Esc 키를 누르면 잠깐 멈춰요.</li>
       <li>컴퓨터와 끝까지 한 경기만 전적에 기록돼요.</li>
+    </ul>
+  </div>
+</main>
+<main class="view" id="view-baseball" hidden>
+  <div class="nb">
+    <header>
+      <h1>오늘의 숫자야구</h1>
+      <p class="sub">숨은 숫자를 9회 안에 맞혀 보세요. 매일 자정에 새 문제가 나와요.</p>
+    </header>
+    <div class="levels" role="group" aria-label="문제 고르기">
+      <button type="button" data-nb="day" aria-pressed="true">오늘의 문제<small id="nbdate"></small></button>
+      <button type="button" data-nb="3" aria-pressed="false">연습<small>3자리</small></button>
+      <button type="button" data-nb="4" aria-pressed="false">연습<small>4자리</small></button>
+    </div>
+    <div class="nb-board" id="nbboard">
+      <div class="nb-head"><p id="nbmsg" aria-live="polite"></p><span id="nbside" hidden>남은 답</span><button id="nbnew" type="button" hidden></button></div>
+      <ol class="nb-rows" id="nbrows"></ol>
+    </div>
+    <div class="nb-keys" id="nbkeys">
+      <div class="nb-act">
+        <button type="button" id="nbdel">지우기</button>
+        <button type="button" id="nbmemo" aria-pressed="false">메모</button>
+        <button type="button" class="go" id="nbgo">던지기</button>
+      </div>
+    </div>
+    <div class="nb-end" id="nbend" hidden><div><small id="nbendsay"></small><b id="nbendnum"></b></div><button class="restart" id="nbnext" type="button"></button></div>
+    <div class="status" id="nbstat"></div>
+    <div class="nb-dist" id="nbdist" aria-label="몇 회에 맞혔는지"></div>
+    <ul class="rules">
+      <li>숨은 숫자는 0부터 9까지 서로 다른 숫자로 되어 있어요. 0이 맨 앞에 올 수도 있어요.</li>
+      <li>스트라이크(S)는 숫자와 자리가 모두 맞은 것, 볼(B)은 숫자는 있지만 자리가 다른 것이에요. 하나도 없으면 아웃이에요.</li>
+      <li>어느 자리가 맞았는지는 알려 주지 않아요. 1S 2B라면 던진 숫자 중 세 개가 들어 있다는 뜻이에요.</li>
+      <li>메모를 켜고 숫자를 누르면 없는 숫자(빨간 줄), 있는 숫자(초록 테두리) 순서로 표시돼요. 아웃이 나온 숫자에는 빨간 줄이 저절로 그어져요.</li>
+      <li>끝나면 던질 때마다 가능한 답이 몇 개까지 줄었는지 볼 수 있어요.</li>
+      <li>오늘의 문제는 어느 기기에서나 같아요. 하루라도 거르거나 9회 안에 못 맞히면 연속 기록이 0으로 돌아가요.</li>
     </ul>
   </div>
 </main>
@@ -1651,7 +1744,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 
   // Top tabs, routed on the link's #hash. Gomoku is the main game.
   function route() {
-    const v = ['#minesweeper', '#chess', '#janggi', '#solitaire', '#hockey'].includes(location.hash) ? location.hash.slice(1) : 'gomoku';
+    const v = ['#minesweeper', '#chess', '#janggi', '#solitaire', '#hockey', '#baseball'].includes(location.hash) ? location.hash.slice(1) : 'gomoku';
     document.querySelectorAll('main.view').forEach(m => { m.hidden = m.id !== 'view-' + v; });
     document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     window.dispatchEvent(new Event('resize'));
@@ -3487,6 +3580,200 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   addEventListener('resize', () => { if (full.hidden) demoDraw(); });
 
   renderSet();
+})();
+</script>
+<script>
+// 오늘의 숫자야구. 오늘의 문제는 한국 날짜로 정해져서 어느 기기에서나 같고, 연습 문제는 무작위
+(() => {
+  const $ = id => document.getElementById(id);
+  const view = $('view-baseball'), board = $('nbboard'), rows = $('nbrows'), keys = $('nbkeys'), msg = $('nbmsg'), newBtn = $('nbnew'), memoBtn = $('nbmemo'), goBtn = $('nbgo');
+  const INN = 9, DAY = 864e5, KST = 9 * 36e5;
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+
+  // ---- 문제와 판정 ----
+  const today = () => Math.floor((Date.now() + KST) / DAY); // 1970-01-01 부터 센 한국 날짜
+  const dayName = d => { const t = new Date(d * DAY); return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`; };
+  function dice(seed) { // mulberry32: 같은 날짜면 늘 같은 순서로 나오는 0~1 난수. 바꾸면 지난 문제의 답도 바뀜
+    return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function pick(n, rnd) { // 서로 다른 숫자 n개
+    const a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    for (let i = 0; i < n; i++) { const j = i + Math.floor(rnd() * (10 - i)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a.slice(0, n);
+  }
+  function judge(ans, g) {
+    let s = 0, b = 0;
+    g.forEach((d, i) => { if (ans[i] === d) s++; else if (ans.includes(d)) b++; });
+    return { s, b };
+  }
+  function everyAnswer(n) {
+    let out = [[]];
+    for (let i = 0; i < n; i++) out = out.flatMap(a => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => !a.includes(d)).map(d => [...a, d]));
+    return out;
+  }
+  function narrowed(g) { // 던질 때마다 그때까지의 판정에 모두 맞는 답이 몇 개 남았는지
+    let left = everyAnswer(g.n);
+    return g.log.map(t => { const r = judge(g.ans, t); return (left = left.filter(a => { const q = judge(a, t); return q.s === r.s && q.b === r.b; })).length; });
+  }
+
+  // ---- 판: 오늘의 문제와 연습 두 가지를 따로 기억 ----
+  const blank = (mode, day) => {
+    const n = mode === '3' ? 3 : 4;
+    return { mode, n, day, ans: pick(n, mode === 'day' ? dice(day) : Math.random), log: [], cur: Array(n).fill(null), mark: Array(10).fill(0) };
+  };
+  const won = g => g.log.length > 0 && judge(g.ans, g.log[g.log.length - 1]).s === g.n;
+  const over = g => won(g) || g.log.length >= INN;
+  const okNums = (a, n) => Array.isArray(a) && a.length === n && new Set(a).size === n && a.every(d => Number.isInteger(d) && d >= 0 && d <= 9);
+  function load(mode) {
+    const g = blank(mode, today()), d = saved[mode];
+    if (!d || (mode === 'day' ? d.day !== g.day : !okNums(d.ans, g.n)) || !Array.isArray(d.log) || d.log.length > INN || !d.log.every(t => okNums(t, g.n))) return g;
+    if (mode !== 'day') g.ans = d.ans;
+    g.log = d.log;
+    if (Array.isArray(d.mark) && d.mark.length === 10) g.mark = d.mark.map(m => m === 1 || m === 2 ? m : 0);
+    return g;
+  }
+  const saved = read('baseball-save'); let stats = read('baseball-stats');
+  const games = { day: load('day'), 3: load('3'), 4: load('4') };
+  const stat = m => { const s = stats[m] = stats[m] || {}; if (!Array.isArray(s.dist) || s.dist.length !== INN + 1) s.dist = Array(INN + 1).fill(0); return s; }; // dist[0] = 못 맞힌 판, dist[k] = k회에 맞힌 판
+  let g = games.day, memo = false;
+  const save = () => {
+    saved[g.mode] = { day: g.day, ans: g.mode === 'day' ? undefined : g.ans, log: g.log, mark: g.mark };
+    write('baseball-save', saved);
+  };
+  const stale = () => g.mode === 'day' && g.day !== today();
+  const streak = () => { const s = stat('day'); return s.last >= today() - 1 ? s.streak || 0 : 0; }; // 어제나 오늘 맞힌 기록이 있어야 이어짐
+
+  // ---- 그리기 ----
+  const keyEls = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'nb-key'; b.textContent = b.dataset.d = d;
+    keys.insertBefore(b, keys.lastElementChild); return b;
+  });
+  const setMsg = (t, cls = '') => { msg.textContent = t; msg.className = cls; };
+  const said = r => r.s + r.b ? [r.s && `${r.s}스트라이크`, r.b && `${r.b}볼`].filter(Boolean).join(' ') : '아웃';
+
+  function render(fresh) { // fresh: 방금 던진 줄을 움직이며 보여 줌
+    const done = over(g), left = done ? narrowed(g) : null, next = g.cur.indexOf(null);
+    board.style.setProperty('--n', g.n); board.classList.toggle('over', done);
+    $('nbdate').textContent = dayName(games.day.day); $('nbside').hidden = !done;
+    rows.innerHTML = Array.from({ length: INN }, (_, i) => {
+      const t = g.log[i], inn = `<small>${i + 1}회</small>`;
+      if (t) {
+        const r = judge(g.ans, t);
+        const lamps = Array.from({ length: g.n }, (_, k) => `<i class="${k < r.s ? 's' : k < r.s + r.b ? 'b' : ''}" style="--i:${k}"></i>`).join('');
+        const txt = r.s + r.b ? (r.s ? `<span class="s">${r.s}S</span>` : '') + (r.b ? `<span class="b">${r.b}B</span>` : '') : '<span class="o">아웃</span>';
+        return `<li class="${r.s === g.n ? 'hit ' : ''}${fresh && i === g.log.length - 1 ? 'new' : ''}">${inn}<div class="nb-d">${t.map((d, k) => `<span style="--i:${k}">${d}</span>`).join('')}</div><div class="nb-j"><span class="nb-lamps" aria-hidden="true">${lamps}</span><span class="nb-txt">${txt}</span>${done ? `<span class="nb-left">${r.s === g.n ? '정답' : left[i].toLocaleString() + '개'}</span>` : ''}</div></li>`;
+      }
+      if (!done && i === g.log.length) return `<li class="now">${inn}<div class="nb-d">${g.cur.map((d, k) => `<button type="button" data-k="${k}" class="${k === next ? 'next' : ''}" aria-label="${k + 1}번째 자리 ${d === null ? '빈칸' : d + ' 지우기'}">${d === null ? '' : d}</button>`).join('')}</div></li>`;
+      return `<li class="wait">${inn}</li>`;
+    }).join('');
+
+    keys.hidden = done; $('nbend').hidden = !done;
+    keys.classList.toggle('memo', memo); memoBtn.setAttribute('aria-pressed', memo);
+    keyEls.forEach(b => {
+      const d = +b.dataset.d, m = g.mark[d];
+      b.classList.toggle('in', g.cur.includes(d)); b.classList.toggle('no', m === 1); b.classList.toggle('yes', m === 2);
+      b.setAttribute('aria-label', d + (g.cur.includes(d) ? ', 넣음' : '') + (m === 1 ? ', 없는 숫자' : m === 2 ? ', 있는 숫자' : ''));
+    });
+    goBtn.setAttribute('aria-disabled', next >= 0);
+    document.querySelectorAll('[data-nb]').forEach(b => b.setAttribute('aria-pressed', b.dataset.nb === g.mode));
+    clock(); showStats();
+  }
+  function clock() { // 다음 문제까지 남은 시간과 '새 문제' 단추
+    const old = stale(), done = over(g);
+    newBtn.hidden = done || !(old || (g.mode !== 'day' && g.log.length));
+    newBtn.textContent = old ? '오늘 문제로' : '새 문제';
+    if (!done) return;
+    const s = Math.ceil((DAY - (Date.now() + KST) % DAY) / 1000), two = v => String(v).padStart(2, '0');
+    $('nbendsay').textContent = g.mode !== 'day' ? '정답' : old ? '새 문제가 나왔어요' : '다음 문제까지';
+    $('nbendnum').textContent = g.mode !== 'day' ? g.ans.join(' ') : old ? dayName(today()) : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+    $('nbnext').textContent = g.mode !== 'day' ? '새 문제' : old ? '오늘 문제 풀기' : '연습 문제 풀기';
+  }
+  function showStats() {
+    const s = stat(g.mode), wins = s.dist.slice(1).reduce((a, b) => a + b, 0), all = wins + s.dist[0];
+    const avg = wins ? (s.dist.reduce((a, c, k) => a + c * k, 0) / wins).toFixed(1) + '회' : '-', rate = all ? Math.round(wins / all * 100) + '%' : '-';
+    const best = s.dist.findIndex((c, k) => k && c);
+    const items = g.mode === 'day' ? [['연속 성공', streak() + '일'], ['최고 연속', (s.best || 0) + '일'], ['성공률', rate], ['평균', avg]] : [['푼 문제', all + '개'], ['성공률', rate], ['평균', avg], ['가장 빨리', best > 0 ? best + '회' : '-']];
+    $('nbstat').innerHTML = items.map(([k, v]) => `<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('');
+    const top = Math.max(...s.dist), cur = !over(g) ? -1 : won(g) ? g.log.length : 0;
+    $('nbdist').innerHTML = !all ? '' : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].filter(k => k > 2 || s.dist[k]).map(k => `<div class="${k !== cur ? '' : k ? 'cur' : 'cur out'}"><span>${k ? k + '회' : '실패'}</span><i style="width:${s.dist[k] / top * 100}%">${s.dist[k]}</i></div>`).join('');
+  }
+
+  // ---- 하기 ----
+  const HELLO = () => g.mode === 'day' && streak() ? `연속 ${streak()}일 성공 중! 오늘도 9회 안에 맞혀 보세요.` : `서로 다른 숫자 ${g.n}개를 9회 안에 맞혀 보세요.`;
+  const endMsg = () => won(g) ? setMsg(g.log.length <= 4 ? `${g.log.length}회 만에! 대단해요.` : g.log.length === INN ? '9회 말 역전승! 맞혔어요.' : `${g.log.length}회에 맞혔어요!`, 'win') : setMsg(`아쉬워요. 정답은 ${g.ans.join(' ')}`, 'lose');
+  function greet() {
+    if (over(g)) endMsg();
+    else if (stale()) setMsg(`${dayName(g.day)} 문제를 풀던 중이에요. 이어서 해도 돼요.`);
+    else setMsg(g.log.length ? '풀던 문제예요. 이어서 하세요.' : HELLO());
+  }
+  function start(mode) { g = games[mode] = blank(mode, today()); memo = false; save(); greet(); render(); }
+  function open(mode) { g = games[mode]; memo = false; renew(); greet(); render(); }
+  function renew() { // 날짜가 바뀌었으면 새 문제로. 풀던 중이면 그대로 두고 단추로 고르게 함
+    if (stale() && (over(g) || !g.log.length)) { start('day'); return true; }
+  }
+  function press(d) {
+    if (over(g)) return;
+    if (memo) { g.mark[d] = (g.mark[d] + 1) % 3; save(); return render(); }
+    const at = g.cur.indexOf(d), empty = g.cur.indexOf(null);
+    if (at >= 0) g.cur[at] = null; // 넣은 숫자를 다시 누르면 빠짐
+    else if (empty >= 0) g.cur[empty] = d;
+    else return setMsg('다 채웠어요. 던지거나, 바꿀 숫자를 눌러 빼세요.');
+    render();
+  }
+  function erase() {
+    for (let i = g.n - 1; i >= 0; i--) if (g.cur[i] !== null) { g.cur[i] = null; return render(); }
+  }
+  function refuse(t) { setMsg(t); board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake'); }
+  function pitch() {
+    if (over(g)) return;
+    if (g.cur.includes(null)) return refuse(`숫자 ${g.n}개를 모두 채워 주세요.`);
+    const same = g.log.findIndex(t => t.join() === g.cur.join());
+    if (same >= 0) return refuse(`${same + 1}회에 이미 던진 숫자예요.`);
+    const t = g.cur, r = judge(g.ans, t);
+    g.log.push(t); g.cur = Array(g.n).fill(null); memo = false;
+    if (!(r.s + r.b)) t.forEach(d => { g.mark[d] = 1; });
+    if (over(g)) { finish(); endMsg(); }
+    else setMsg(said(r) + (g.log.length === INN - 1 ? '. 마지막 한 번 남았어요!' : ''));
+    save(); render(true);
+  }
+  function finish() {
+    stats = read('baseball-stats'); // 다른 창에서 그사이 기록한 것까지
+    const s = stat(g.mode), hit = won(g);
+    if (g.mode === 'day') {
+      if (s.last >= g.day) return; // 다른 창에서 이미 기록한 날
+      s.streak = hit ? (s.last === g.day - 1 ? s.streak || 0 : 0) + 1 : 0;
+      s.best = Math.max(s.best || 0, s.streak); s.last = g.day;
+    }
+    s.dist[hit ? g.log.length : 0]++;
+    write('baseball-stats', stats);
+  }
+
+  // ---- 단추와 키보드 ----
+  keys.addEventListener('click', e => { const b = e.target.closest('.nb-key'); if (b) press(+b.dataset.d); });
+  rows.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && g.cur[b.dataset.k] !== null) { g.cur[b.dataset.k] = null; render(); } });
+  $('nbdel').addEventListener('click', erase);
+  goBtn.addEventListener('click', pitch);
+  memoBtn.addEventListener('click', () => { memo = !memo; setMsg(memo ? '메모: 한 번 누르면 없는 숫자, 두 번은 있는 숫자' : HELLO()); render(); });
+  newBtn.addEventListener('click', () => start(g.mode));
+  $('nbnext').addEventListener('click', () => { if (g.mode !== 'day' || stale()) start(g.mode); else if (over(games[4])) start('4'); else open('4'); });
+  document.querySelectorAll('[data-nb]').forEach(b => b.addEventListener('click', () => open(b.dataset.nb)));
+  document.addEventListener('keydown', e => {
+    if (view.hidden || over(g) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^[0-9]$/.test(e.key)) press(+e.key);
+    else if (e.key === 'Backspace') { e.preventDefault(); erase(); }
+    else if (e.key === 'Enter' && !g.cur.includes(null) && !e.target.closest('.levels, .nb-head')) { e.preventDefault(); if (!e.repeat) pitch(); }
+  });
+
+  // ---- 날짜 넘어가기 ----
+  const back = () => { if (!document.hidden && !view.hidden && !renew()) clock(); };
+  document.addEventListener('visibilitychange', back);
+  window.addEventListener('pageshow', back);
+  window.addEventListener('hashchange', back);
+  setInterval(() => { if (!document.hidden && !view.hidden) clock(); }, 1000);
+
+  greet(); render();
 })();
 </script>
 
