@@ -279,7 +279,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .cfiles.top { grid-row: 1; gap: 0; max-width: none; }  /* .top 의 간격이 섞여 글자가 칸과 어긋나던 것 */ .cfiles.bottom { grid-row: 3; }
 .cranks { grid-template-rows: repeat(8, var(--cc)); grid-row: 2; align-items: center; justify-items: center; }
 .cranks.left { grid-column: 1; } .cranks.right { grid-column: 3; }
-#cboard { grid-row: 2; grid-column: 2; display: grid; grid-template-columns: repeat(8, var(--cc)); grid-template-rows: repeat(8, var(--cc));
+#cboard, .cbd { grid-row: 2; grid-column: 2; display: grid; grid-template-columns: repeat(8, var(--cc)); grid-template-rows: repeat(8, var(--cc));
   box-shadow: 0 0 0 2px rgb(25 12 2 / .8), 0 0 0 3px rgb(233 207 156 / .35); }
 .sq { position: relative; width: var(--cc); height: var(--cc); border: 0; padding: 0; margin: 0; cursor: pointer;
   display: grid; place-items: center; -webkit-tap-highlight-color: transparent; background-size: 400% 400%; }
@@ -313,6 +313,32 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   background: #ecd3a5; box-shadow: 0 3px 0 #8a5a35, 0 6px 14px rgb(0 0 0 / .4); display: grid; place-items: center; }
 .cpromo-row button:hover { background: #f5e2bd; }
 @media (prefers-reduced-motion: reduce) { .sq.to.slide::before { animation: none; } }
+/* 체스 배우기·문제 (chess-learn.js) */
+#view-chess { display: grid; gap: 14px; justify-items: center; width: 100%; }
+.cnav { width: 100%; max-width: max(320px, calc(var(--cc) * 8.84 + 12px)); box-sizing: border-box; } .cnav button { padding: 10px 4px; font-size: 1rem; }
+.clearn { display: grid; gap: 14px; width: 100%; max-width: max(320px, calc(var(--cc) * 8.84 + 12px)); }
+.clearn .scroller { justify-self: center; max-width: 100%; }
+.clearn h2 { margin: 0; font: 600 1.3rem/1.4 var(--body); } .clearn p { margin: 0; }
+.clsub { color: var(--muted); font-size: 1rem; } .clearn .hint { font-size: .9rem; line-height: 1.6; } .clearn .hint a { color: inherit; }
+.clhead { display: grid; gap: 12px; padding: 20px; background: var(--chip); border-radius: 12px; } .clhead .restart { padding: 13px 16px; font-size: 1.05rem; justify-self: stretch; }
+.clbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .clbar i { display: block; height: 100%; background: var(--good); transition: width .3s; }
+.clpart { margin: 8px 0 -4px; font: 600 1rem var(--body); }
+.cllist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.clitem { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; font: 600 1rem var(--body); color: var(--fg); text-align: left; background: var(--chip); border: 2px solid transparent; border-radius: 10px; cursor: pointer; }
+.clitem .no { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--bg); color: var(--muted); font-size: .9rem; }
+.clitem.next { border-color: var(--good); } .clitem.done .no { background: var(--good); color: var(--bg); }
+.cltop { display: grid; gap: 10px; } .cltop > div:first-child { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; } .cltop .ghost { justify-self: start; } .cltop span { justify-self: end; color: var(--muted); }
+.clsay { font-size: 1.05rem; line-height: 1.55; min-height: 3.1em; box-sizing: border-box; } .clsay.win, .clsay.lose { font-weight: 600; } .clsay.win { color: var(--good); } .clsay.lose { color: var(--danger); } .clsay small { display: block; font-size: 1rem; font-weight: 400; color: var(--fg); }
+.clfoot { display: flex; gap: 8px; margin-top: -22px; position: relative; } .clfoot button { padding: 12px 16px; font-size: 1rem; } .clfoot .restart { flex: 1; }
+.cldots { display: flex; gap: 10px; } .cldots span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--line); box-sizing: border-box; font-weight: 600; color: var(--muted); }
+.cldots .ok { background: var(--good); border-color: var(--good); color: var(--bg); } .cldots .no { border-color: var(--accent); color: var(--accent); }
+.clnums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .clnums div { display: grid; gap: 2px; padding: 14px 16px; background: var(--chip); border-radius: 12px; } .clnums b { font: 700 1.7rem/1.2 var(--display); } .clnums small { font-size: .9rem; color: var(--muted); }
+.clacts { display: grid; gap: 8px; } .clacts .ghost { padding: 13px 16px; font-size: 1rem; } .clacts .linkbtn { padding: 10px; }
+.cllevels { display: grid; gap: 8px; } .cllevel { display: grid; gap: 2px; padding: 12px 16px; font: 400 1rem var(--body); color: var(--fg); text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; } .cllevel:hover, .clitem:hover { border-color: var(--good); } .cllevel span { color: var(--muted); font-size: .9rem; }
+.sq.star::after, .sq.near::after { content: "★"; position: absolute; inset: 0; width: auto; height: auto; display: grid; place-items: center; background: none; box-shadow: none; font-size: calc(var(--cc) * .5); line-height: 1; color: var(--gold); -webkit-text-stroke: calc(var(--cc) * .025) #5a3a10; z-index: 3; pointer-events: none; }
+.sq.star:has(.pc)::after { place-items: start end; font-size: calc(var(--cc) * .34); }
+.sq.near::before { background: rgb(240 200 80 / .35); }
+.sq.hint::before { background: rgb(60 190 110 / .5); box-shadow: inset 0 0 0 max(3px, calc(var(--cc) * .075)) #17834a; }
 .ctools { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .sndbtn { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--chip); color: var(--fg); cursor: pointer; }
 .sndbtn svg { width: 20px; height: 20px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -529,7 +555,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .gfoot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; color: var(--muted); font-size: .8rem; }
 .gfoot .linkbtn { margin: 0; white-space: nowrap; }
 .gnet:not([hidden]) ~ :is(#gmsg, #jmsg, #cmsg, #hmsg):empty { display: none; }
-.invited .tabs { display: none; }
+.invited .tabs, .invited .cnav, .cnav.off { display: none; }
 /* 하루 브리핑 안에 들어갔을 때 */
 .embed { padding: 0; overflow: hidden; }
 .embed body { padding: 0; word-break: keep-all; overflow-wrap: anywhere; }
@@ -789,7 +815,13 @@ button.ghost:disabled { opacity: .45; cursor: default; }
  </div>
 </main>
 <main class="view" id="view-chess" hidden>
- <div class="gomoku">
+ <div class="seg cnav" id="cnav" role="group" aria-label="체스 메뉴">
+  <button type="button" data-ctab="play" aria-pressed="true">대국</button>
+  <button type="button" data-ctab="learn" aria-pressed="false">배우기</button>
+  <button type="button" data-ctab="puzzle" aria-pressed="false">문제</button>
+ </div>
+ <div class="clearn" id="clearn" hidden></div>
+ <div class="gomoku" id="cplay">
   <div class="gmain">
     <header class="ghead">
       <div>
@@ -1851,7 +1883,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 
   // Top tabs, routed on the link's #hash. Gomoku is the main game.
   function route() {
-    const v = ['#minesweeper', '#chess', '#janggi', '#solitaire', '#hockey', '#baseball'].includes(location.hash) ? location.hash.slice(1) : 'gomoku';
+    const v = ['#minesweeper', '#chess', '#janggi', '#solitaire', '#hockey', '#baseball'].includes(location.hash.split('-')[0]) ? location.hash.slice(1).split('-')[0] : 'gomoku';  // #chess-learn 도 체스
     document.querySelectorAll('main.view').forEach(m => { m.hidden = m.id !== 'view-' + v; });
     document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     window.dispatchEvent(new Event('resize'));
@@ -2465,8 +2497,8 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   function drawCoords() {
     const f = flipped() ? [...FILES].reverse() : [...FILES];
     const r = flipped() ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
-    document.querySelectorAll('.cfiles').forEach(el => { el.innerHTML = f.map(x => `<span>${x}</span>`).join(''); });
-    document.querySelectorAll('.cranks').forEach(el => { el.innerHTML = r.map(x => `<span>${x}</span>`).join(''); });
+    boardEl.parentNode.querySelectorAll('.cfiles').forEach(el => { el.innerHTML = f.map(x => `<span>${x}</span>`).join(''); });
+    boardEl.parentNode.querySelectorAll('.cranks').forEach(el => { el.innerHTML = r.map(x => `<span>${x}</span>`).join(''); });
   }
 
   function sizeBoard() {
@@ -2556,7 +2588,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     clockLast = performance.now();
     clockTimer = setInterval(() => {
       const now = performance.now();
-      if (!$('view-chess').hidden && !document.hidden) clockLeft -= now - clockLast;
+      if (boardEl.offsetWidth && !document.hidden) clockLeft -= now - clockLast;
       clockLast = now; drawClock();
       if (clockLeft <= 0) {
         stopClock(); over = true; sel = null; targets = []; promoEl.hidden = true; pending = null;
@@ -2886,6 +2918,8 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   match.resume();
 })();
 </script>
+<script src="chess-lessons.js"></script>  <!-- 체스 배우기의 내용 -->
+<script src="chess-learn.js"></script>  <!-- 체스 배우기와 문제 -->
 <script>
 // 솔리테어(클론다이크). 카드 번호 0~51 = 무늬(0 스페이드, 1 하트, 2 다이아, 3 클로버) * 13 + (숫자 - 1)
 (() => {
