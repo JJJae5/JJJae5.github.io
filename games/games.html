@@ -2578,7 +2578,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     boardEl.classList.toggle('wait', thinking);
     boardEl.classList.toggle('over', over);
     undoBtn.disabled = !hist.length || thinking || (over && recorded) || !!pending || (match.on && !match.canUndo());
-    undoBtn.hidden = kept; $('creview').hidden = !kept;
+    $('creview').hidden = !kept; if (!match.on) undoBtn.hidden = kept;  // 온라인에서는 match.js 가 무르기를 감춤
   }
 
   // ---- clock (per move, people only) ----
