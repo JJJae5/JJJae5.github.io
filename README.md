@@ -13,6 +13,7 @@ JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구)
   - 화면 전환: 탭은 `goTab`, 화면 안의 작은 메뉴는 `swap` 을 거쳐 바꾸면 부드럽게 넘어가고 스크롤 위치도 튀지 않음. 기기에서 '동작 줄이기'를 켜면 움직임 없이 바뀜
 - `games/games.html` : 게임 탭 안에 열리는 오목·체스·장기·지뢰찾기·솔리테어·에어하키·숫자야구. `games/hockey.js` 는 에어하키의 움직임 계산과 컴퓨터 상대(난이도 숫자는 `LEVELS`). 숫자야구의 오늘의 문제는 한국 날짜로 계산해 정해지므로 따로 올릴 데이터가 없음. `games/chess.js` 는 체스 규칙 라이브러리 chess.js 0.10.3 (BSD-2-Clause, 고지는 파일 맨 위)
 - 오늘 화면의 '오늘 할 것' 카드(`renderTodo`): 언어 공부 기록(`langstudy:ja-kana`)과 전략 게임을 둔 날(`board-log`, `games/log.js` 가 적음)을 이 기기에서 읽어 보여 줌. 할 일을 더하려면 `renderTodo` 의 목록에 하나 추가. 그 아래 접힌 줄(`todoWeek`)은 최근 7일과 그 전 7일의 기록
+- `study/sync.js` : 폰·PC 기록 잇기. '오늘 할 것' 아래에서 시작하면 긴 무작위 코드가 든 주소를 만들고, 그 주소를 연 기기끼리 Firebase 의 `sync/코드` 로 공부·게임 기록을 합쳐 씀. 새 기록 키를 늘리면 `RULES` 에 합치는 법을 더함. `study/qrcode.mjs` 는 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT)
 - 오목·체스·장기의 '배우기'와 '문제': 화면·기록·문제 고르기는 `games/study.js` 가 같이 맡고, 판과 규칙은 `games/chess-learn.js`, `games/omok-learn.js`, `games/janggi-learn.js`. 배우기 내용은 `*-lessons.js`, 문제는 `*-puzzles.json`. 기록은 이 기기의 `chess-learn`·`chess-puzzle`, `omok-…`, `janggi-…` 에 저장
   - 체스 문제: [Lichess 공개 문제](https://database.lichess.org/#puzzles)(CC0)에서 `tools/make_chess_puzzles.py` 로 고름
   - 오목·장기 문제: 컴퓨터끼리 둔 판에서 `tools/make_omok_puzzles.js`, `tools/make_janggi_puzzles.js` 로 골라 상대의 모든 대답까지 따져 확인함. 규칙과 풀이는 `games/omok-rules.js`, `games/janggi-rules.js`

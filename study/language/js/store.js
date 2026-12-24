@@ -62,6 +62,12 @@ export function createStore(key, onChange) {
       if (again) { again = false; flush(); }
     }
   }
+  // 다른 창이나 기기에서 온 기록(study/sync.js)을 합침
+  addEventListener('storage', e => {
+    if (e.key !== LS_PREFIX + key || !e.newValue) return;
+    let merged; try { merged = merge(state, JSON.parse(e.newValue)); } catch { return; }
+    if (!same(merged, state)) { state = merged; onChange && onChange(state); }
+  });
   const scheduleCloud = () => { clearTimeout(timer); timer = setTimeout(flush, 1200); };
 
   async function connect() {
