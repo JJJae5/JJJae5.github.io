@@ -22,8 +22,9 @@ JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구)
   - `games/firebase/rules.json` : Firebase 콘솔의 규칙 탭에 게시한 내용. 방에 저장하는 항목을 바꾸면 콘솔에도 다시 게시해야 함
   - `games/firebase/firebase-*.js` : Firebase SDK 13.5.1 (Apache-2.0)
   - `games/omok/`, `games/chess/`, `games/janggi/`, `games/hockey/` : 초대 링크가 여는 곳. 카톡 미리보기용 제목과 그림을 갖고 있고 바로 게임으로 넘어감
-- `study/language/` : 공부 > 언어 탭 안에 열리는 언어 공부 페이지. 지금은 일본어 문자(히라가나·가타카나) 수업·문자표·퀴즈·복습
-  - 원본은 저장소 [language-study](https://github.com/JJJae5/language-study) (2026-12-23, be1bed6). 원본이 바뀌면 `js/` 와 `css/` 를 새로 복사하되, `js/app.js` 에서 고친 곳(일본어 음성이 없는 기기에는 듣기 문제를 내지 않기, `canSpeak`)과 맨 아래 `briefingStudyGo`('오늘 할 것'에서 바로 복습·수업 열기)는 살려 둘 것
+- `study/language/` : 공부 > 언어 탭 안에 열리는 언어 공부 페이지. 일본어 문자(히라가나·가타카나) 36과와 단어 550개(10개씩 55과)의 수업·문자표·단어장·퀴즈·복습
+  - 단어와 한자 훈음은 `js/data/ja-words.js` 에 한 줄씩. 뜻과 예문은 직접 만들었고 표기와 읽기는 [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project)(EDRDG, CC BY-SA 4.0)와 대조함. 수업 순서와 다음 수업 계산은 `js/course.js` (하루 브리핑의 '오늘 할 것'도 같이 씀)
+  - 원본은 저장소 [language-study](https://github.com/JJJae5/language-study) (2026-12-23, be1bed6). 원본이 바뀌면 `js/` 와 `css/` 를 새로 복사하되, `js/app.js` 에서 고친 곳(일본어 음성이 없는 기기에는 듣기 문제를 내지 않기, `canSpeak`)과 맨 아래 `briefingStudyGo`('오늘 할 것'에서 바로 복습·수업 열기), 단어 단계(`js/course.js`, `js/data/ja-words.js` 와 `app.js`·`css/style.css` 의 단어 부분. 이 저장소에만 있음)는 살려 둘 것
   - `embed.js`, `embed.css` : 하루 브리핑 안에 끼워 넣기 위한 부분(높이, 색, 글자 상세 창 위치)
   - 새 과목은 `index.html` 의 `GROUPS.study` 에 하위 탭으로 추가
 - `collect.py` : 네이버 날씨·증권·뉴스·영화·드라마에서 데이터를 모으는 스크립트 (파이썬 기본 기능만 사용)

@@ -2161,9 +2161,9 @@ iframe.wait { opacity: 0; }
   });
 
   // ---------- 오늘 할 것 (공부와 전략 게임. 기록은 이 기기의 localStorage 에서 읽음) ----------
-  let kana = null, studyGo = null;  // kana: 언어 공부의 수업 목록과 복습 날짜 계산
-  Promise.all(["data/ja-kana.js", "srs.js"].map(f => import(new URL("study/language/js/" + f, document.baseURI).href)))
-    .then(([k, s]) => { kana = { GROUPS: k.GROUPS, ITEMS: k.ITEMS, isDue: s.isDue, streak: s.streak, today: s.today }; renderTodo(); }).catch(() => {});
+  let kana = null, studyGo = null;  // kana: 일본어의 수업·글자·단어 목록과 복습 날짜 계산
+  Promise.all(["course.js", "srs.js"].map(f => import(new URL("study/language/js/" + f, document.baseURI).href)))
+    .then(([k, s]) => { kana = { ITEMS: k.ITEMS, isWord: k.isWord, lessonNo: k.lessonNo, nextLesson: k.nextLesson, isDue: s.isDue, streak: s.streak, today: s.today }; renderTodo(); }).catch(() => {});
   function goStudy(what) {
     goTab("lang"); if (!what) return;
     studyGo = what; if (studyFrame.dataset.ready) sendStudyGo();
@@ -2173,12 +2173,14 @@ iframe.wait { opacity: 0; }
   function todoStudy() {
     if (!kana) return { t: "일본어 공부", s: "언어 탭에서 이어서 해요", go: "열기", run: () => goStudy() };
     const st = LS.get("langstudy:ja-kana") || {}, items = st.items || {}, les = st.lessons || {}, log = (st.log || {})[kana.today()] || { q: 0, r: 0 };
-    const due = Object.keys(items).filter(id => kana.ITEMS[id] && kana.isDue(items[id])).length, i = kana.GROUPS.findIndex(g => !les[g.id]), ng = kana.GROUPS[i];
-    const next = ng ? `수업 ${i + 1} · ${ng.script === "h" ? "히라가나" : "가타카나"} ${ng.name}` : "";
-    if (due) return { t: `일본어 복습 ${due}개`, s: log.q ? `오늘 ${log.q}문제 풀었어요` : next ? `그다음은 ${next}` : "문자 수업은 모두 끝냈어요", go: "복습", run: () => goStudy("review") };
-    if (log.q) return { done: true, t: "오늘 일본어 공부 끝", s: `${log.q}문제 · 정답률 ${Math.round(log.r / log.q * 100)}%`, go: ng ? "다음 수업" : "더 보기", run: () => goStudy(ng ? "lesson" : null) };
-    if (ng) return { t: i ? "일본어 새 수업" : "일본어 첫 수업", s: next, go: "시작", run: () => goStudy("lesson") };
-    return { done: true, t: "일본어 복습 없음", s: "문자 수업은 모두 끝냈어요", go: "퀴즈", run: () => goStudy() };
+    const due = Object.keys(items).filter(id => kana.ITEMS[id] && kana.isDue(items[id])).length, ng = kana.nextLesson(les), word = ng && kana.isWord(ng), no = ng && kana.lessonNo(ng);
+    const next = !ng ? "" : word ? `단어 ${no}과 · ${ng.name}` : `수업 ${no} · ${ng.script === "h" ? "히라가나" : "가타카나"} ${ng.name}`;
+    if (due) return { t: `일본어 복습 ${due}개`, s: log.q ? `오늘 ${log.q}문제 풀었어요` : next ? `그다음은 ${next}` : "수업은 모두 끝냈어요", go: "복습", run: () => goStudy("review") };
+    const learned = Object.values(les).includes(kana.today());  // 단어는 하루 한 과(10개)까지가 오늘 할 것
+    if (log.q && (!word || learned)) return { done: true, t: "오늘 일본어 공부 끝", s: `${log.q}문제 · 정답률 ${Math.round(log.r / log.q * 100)}%`, go: ng ? "다음 수업" : "더 보기", run: () => goStudy(ng ? "lesson" : null) };
+    if (word) return { t: `일본어 새 단어 ${ng.items.length}개`, s: next, go: "시작", run: () => goStudy("lesson") };
+    if (ng) return { t: no > 1 || ng.script === "k" ? "일본어 새 수업" : "일본어 첫 수업", s: next, go: "시작", run: () => goStudy("lesson") };
+    return { done: true, t: "일본어 복습 없음", s: "수업은 모두 끝냈어요", go: "퀴즈", run: () => goStudy() };
   }
   function todoBoard(log, today) {
     const last = log.last && GAMES[log.last.game] ? log.last : null, day = (log.days || {})[today];

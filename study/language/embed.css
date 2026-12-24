@@ -34,3 +34,6 @@
 .embed .sheet { position: absolute; inset: var(--vt, 0px) 0 auto; height: var(--vh, 600px); background: color-mix(in srgb, var(--bg) 78%, transparent); box-shadow: 0 0 0 9999px color-mix(in srgb, var(--bg) 78%, transparent); }
 .embed .dialog { background: var(--surface); max-height: calc(var(--vh, 600px) - 24px); border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0,0,0,.18); }
 .embed .dialog .btn.ghost, .embed .card .btn.ghost { background: var(--field); }
+.embed .hanja span, .embed select.btn { background: var(--field); }
+.embed #whide, .embed select.btn { border: 1px solid var(--line); }
+.embed .wlist { border: 1px solid var(--line); }
