@@ -169,7 +169,7 @@ main.view[hidden] { display: none; }
 .gcount b { font-family: var(--display); color: var(--fg); }
 #gmsg.win { color: var(--good); } #gmsg.lose { color: var(--danger); }
 .gmain .rules { max-width: none; }
-.ghead { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.ghead { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; min-width: 0; }
 .gsetbtn { display: inline-flex; align-items: center; gap: 8px; font: 600 .85rem var(--body); color: var(--fg); background: var(--chip);
   border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; max-width: 100%; }
 .gsetbtn .gsetsum { color: var(--muted); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -201,22 +201,22 @@ main.view[hidden] { display: none; }
 .linkbtn { background: none; border: 0; padding: 4px 0; margin-top: 6px; font: .8rem var(--body); color: var(--muted); text-decoration: underline; cursor: pointer; }
 .linkbtn.armed { color: var(--danger); }
 /* Board: straight-grain (masame) kaya block. Top face and front end-grain are textures drawn in script; lines are thin black lacquer. */
-#gboard { position: relative; display: grid; grid-template-columns: repeat(15, var(--gc));
+:is(#gboard, .gbd) { position: relative; display: grid; grid-template-columns: repeat(15, var(--gc));
   padding: calc(var(--gc) * 0.35); border-radius: 3px; width: max-content;
   background: linear-gradient(var(--wood-shade), var(--wood-shade)), var(--wood-tex, none) center / cover, var(--wood);
   box-shadow: inset 0 1px 0 rgb(255 248 225 / .7), inset 0 0 0 1px rgb(110 70 20 / .35), inset 0 -1px 0 rgb(90 55 15 / .4);
   touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 /* Front face of the block, so the board reads as a thick goban */
-#gboard::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: calc(var(--gc) * 0.62);
+:is(#gboard, .gbd)::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: calc(var(--gc) * 0.62);
   background: linear-gradient(rgb(255 240 210 / .35), transparent 12%, transparent 70%, rgb(40 20 0 / .35)), var(--edge-tex, none) center / cover, var(--wood-edge);
   border-radius: 0 0 4px 4px;
   box-shadow: 0 2px 0 rgb(40 22 5 / .55), 0 calc(var(--gc) * .45) calc(var(--gc) * .7) calc(var(--gc) * -.1) rgb(20 10 0 / .55), 0 calc(var(--gc) * .15) calc(var(--gc) * .25) rgb(20 10 0 / .3);
   pointer-events: none; }
 /* Lacquer sheen across the top face */
-#gboard::before { content: ""; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 0;
+:is(#gboard, .gbd)::before { content: ""; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 0;
   background: linear-gradient(125deg, rgb(255 255 255 / .16) 0%, rgb(255 255 255 / 0) 35%, rgb(255 255 255 / 0) 70%, rgb(255 250 230 / .08) 100%); }
 .gmain .scroller { padding: 6px 6px calc(var(--gc) * 0.62 + 30px); }
-#gboard .lines { position: absolute; left: calc(var(--gc) * 0.85); top: calc(var(--gc) * 0.85); width: calc(var(--gc) * 14); height: calc(var(--gc) * 14);
+:is(#gboard, .gbd) .lines { position: absolute; left: calc(var(--gc) * 0.85); top: calc(var(--gc) * 0.85); width: calc(var(--gc) * 14); height: calc(var(--gc) * 14);
   background:
     linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / var(--gc) var(--gc),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / var(--gc) var(--gc);
@@ -243,6 +243,8 @@ main.view[hidden] { display: none; }
   #gboard.white-turn:not(.over):not(.wait) .pt:not(.b):not(.w):not(.ban):hover::after { background-image: var(--sw0); opacity: .75; } }
 .pt.last::before { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--mark); z-index: 2;
   box-shadow: 0 0 0 1.5px rgb(255 255 255 / .35); }
+.gbd .pt::after { animation: none; } .gbd .pt.new::after { animation: drop .2s cubic-bezier(.2,.8,.3,1.15); }
+.gbd .pt.hint { background: rgb(60 190 110 / .5); border-radius: 50%; box-shadow: inset 0 0 0 max(2px, calc(var(--gc) * .08)) #17834a; } .gbd .pt.zone { background: rgb(60 190 110 / .38); }
 .pt.w.last::before { box-shadow: 0 0 0 1.5px rgb(0 0 0 / .12); }
 .pt.win::after { box-shadow: 0 0 0 2.5px var(--gold), 0 0 14px 3px var(--gold), calc(var(--gc) * .05) calc(var(--gc) * .09) calc(var(--gc) * .12) rgb(25 12 0 / .5); }
 .pt.ban { cursor: not-allowed; }
@@ -317,6 +319,8 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 #view-chess { display: grid; gap: 14px; justify-items: center; width: 100%; }
 .cnav { width: 100%; max-width: max(320px, calc(var(--cc) * 8.84 + 12px)); box-sizing: border-box; } .cnav button { padding: 10px 4px; font-size: 1rem; }
 .clearn { display: grid; gap: 14px; width: 100%; max-width: max(320px, calc(var(--cc) * 8.84 + 12px)); }
+.jnav, .jlearn { max-width: max(320px, calc(var(--jc) * 9.6 + 12px)); }
+.gnav, .glearn { max-width: max(320px, calc(var(--gc) * 15.7 + 12px)); } .glearn .scroller { padding: 6px 6px calc(var(--gc) * .62 + 30px); }
 .clearn .scroller { justify-self: center; max-width: 100%; }
 .clearn h2 { margin: 0; font: 600 1.3rem/1.4 var(--body); } .clearn p { margin: 0; }
 .clsub { color: var(--muted); font-size: 1rem; } .clearn .hint { font-size: .9rem; line-height: 1.6; } .clearn .hint a { color: inherit; }
@@ -344,6 +348,9 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .clhead .ghost { padding: 13px 16px; font-size: 1rem; }
 .clsay b.g3 { color: var(--danger); }
 .sq.star::after, .sq.near::after { content: "★"; position: absolute; inset: 0; width: auto; height: auto; display: grid; place-items: center; background: none; box-shadow: none; font-size: calc(var(--cc) * .5); line-height: 1; color: var(--gold); -webkit-text-stroke: calc(var(--cc) * .025) #5a3a10; z-index: 3; pointer-events: none; }
+.jpt.star::after, .jpt.near::after { content: "★"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--jc) * .5); line-height: 1; color: var(--gold); -webkit-text-stroke: calc(var(--jc) * .025) #5a3a10; z-index: 3; pointer-events: none; }
+.jpt.star:has(.jp)::after, .jpt.near:has(.jp)::after { place-items: start end; font-size: calc(var(--jc) * .34); }
+.jpt.near::before { background: rgb(240 200 80 / .45); } .jpt.hint::before { background: rgb(60 190 110 / .5); box-shadow: 0 0 0 max(2px, calc(var(--jc) * .06)) #17834a; }
 .sq.star:has(.pc)::after { place-items: start end; font-size: calc(var(--cc) * .34); }
 .sq.near::before { background: rgb(240 200 80 / .35); }
 .sq.hint::before { background: rgb(60 190 110 / .5); box-shadow: inset 0 0 0 max(3px, calc(var(--cc) * .075)) #17834a; }
@@ -370,7 +377,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .jlines { position: absolute; left: calc(var(--jc) * .3); top: calc(var(--jc) * .3); width: calc(var(--jc) * 9); height: calc(var(--jc) * 10); pointer-events: none; }
 .jlines path { stroke: var(--grid); fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .jlines path.edge { stroke-width: 2.2; }
-#jboard { position: relative; display: grid; grid-template-columns: repeat(9, var(--jc)); grid-template-rows: repeat(10, var(--jc)); }
+#jboard, .jbd { position: relative; display: grid; grid-template-columns: repeat(9, var(--jc)); grid-template-rows: repeat(10, var(--jc)); }
 .jpt { position: relative; width: var(--jc); height: var(--jc); border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer;
   display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
 .jpt::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; pointer-events: none; }
@@ -535,7 +542,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .nb .rules { max-width: none; }
 @media (prefers-reduced-motion: reduce) { .nb-board, .nb-board * { animation: none !important; } }
 /* 온라인 대국 (안의 내용은 match.js 가 만듦) */
-.gbtns { display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.gbtns { display: flex; gap: 8px; min-width: 0; max-width: 100%; } .gsetbtn { min-width: 0; } .gsetbtn.inv, .gsetlabel { flex: none; white-space: nowrap; }
 .ghead:has(.gbtns[hidden]) { position: relative; } .ghead:has(.gbtns[hidden]) .ctools { position: absolute; top: 0; right: 0; }  /* 소리 버튼만 남으면 제목 줄 오른쪽으로 */
 .gsetbtn.inv { background: var(--fg); color: var(--bg); }
 .gnet { display: grid; gap: 12px; }
@@ -620,7 +627,13 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 </main>
 
 <main class="view" id="view-gomoku">
- <div class="gomoku">
+ <div class="seg cnav gnav" id="gnav" role="group" aria-label="오목 메뉴">
+  <button type="button" data-tab="play" aria-pressed="true">대국</button>
+  <button type="button" data-tab="learn" aria-pressed="false">배우기</button>
+  <button type="button" data-tab="puzzle" aria-pressed="false">문제</button>
+ </div>
+ <div class="clearn glearn" id="glearn" hidden></div>
+ <div class="gomoku" id="gplay">
   <div class="gmain">
     <header class="ghead">
       <div>
@@ -713,7 +726,13 @@ button.ghost:disabled { opacity: .45; cursor: default; }
  </div>
 </main>
 <main class="view" id="view-janggi" hidden>
- <div class="gomoku">
+ <div class="seg cnav jnav" id="jnav" role="group" aria-label="장기 메뉴">
+  <button type="button" data-tab="play" aria-pressed="true">대국</button>
+  <button type="button" data-tab="learn" aria-pressed="false">배우기</button>
+  <button type="button" data-tab="puzzle" aria-pressed="false">문제</button>
+ </div>
+ <div class="clearn jlearn" id="jlearn" hidden></div>
+ <div class="gomoku" id="jplay">
   <div class="gmain">
     <header class="ghead">
       <div>
@@ -824,10 +843,10 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 </main>
 <main class="view" id="view-chess" hidden>
  <div class="seg cnav" id="cnav" role="group" aria-label="체스 메뉴">
-  <button type="button" data-ctab="play" aria-pressed="true">대국</button>
-  <button type="button" data-ctab="learn" aria-pressed="false">배우기</button>
-  <button type="button" data-ctab="puzzle" aria-pressed="false">문제</button>
-  <button type="button" data-ctab="review" aria-pressed="false">복기</button>
+  <button type="button" data-tab="play" aria-pressed="true">대국</button>
+  <button type="button" data-tab="learn" aria-pressed="false">배우기</button>
+  <button type="button" data-tab="puzzle" aria-pressed="false">문제</button>
+  <button type="button" data-tab="review" aria-pressed="false">복기</button>
  </div>
  <div class="clearn" id="clearn" hidden></div>
  <div class="gomoku" id="cplay">
@@ -1295,6 +1314,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 <script src="online.js"></script>  <!-- 온라인 대국의 방 (Firebase) -->
 <script src="log.js"></script>  <!-- 둔 날의 기록 (오늘 할 것 카드) -->
 <script src="match.js"></script>  <!-- 온라인 대국의 화면과 진행. 여러 게임이 같이 씀 -->
+<script src="study.js"></script>  <!-- 배우기와 문제의 화면과 기록. 오목·체스·장기가 같이 씀 -->
 <script>
 (() => {
   const N = 15;
@@ -2415,6 +2435,12 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   match.resume();
 })();
 </script>
+<script src="omok-rules.js"></script>  <!-- 오목 규칙과 풀이 -->
+<script src="omok-lessons.js"></script>  <!-- 오목 배우기의 내용 -->
+<script src="omok-learn.js"></script>  <!-- 오목 배우기와 문제 -->
+<script src="janggi-rules.js"></script>  <!-- 장기 규칙과 외통 풀이 -->
+<script src="janggi-lessons.js"></script>  <!-- 장기 배우기의 내용 -->
+<script src="janggi-learn.js"></script>  <!-- 장기 배우기와 문제 -->
 <script src="chess.js"></script>  <!-- chess.js 0.10.3 (BSD-2-Clause, 저작권 고지는 파일 맨 위) -->
 <script>
 (() => {

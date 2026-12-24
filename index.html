@@ -2097,7 +2097,7 @@ iframe.wait { opacity: 0; }
   // ---------- 게임 (games/games.html 한 페이지에 여러 게임, #이름 으로 고름) ----------
   const GAMES = { gomoku: "오목", chess: "체스", janggi: "장기", minesweeper: "지뢰찾기", solitaire: "솔리테어", hockey: "에어하키", baseball: "오늘의 숫자야구" };
   let gameFrame = null, gameScroll = 0;
-  function openGame(k, part) {  // part: 체스의 learn 배우기, daily 오늘의 문제, review 복기
+  function openGame(k, part) {  // part: learn 배우기, daily 오늘의 문제, puzzle 문제, review 체스 복기
     const url = new URL("games/games.html#" + k + (part ? "-" + part : ""), document.baseURI).href;
     $("gm-list").hidden = true; $("gm-play").hidden = false;
     $("gm-frame").style.maxWidth = k === "minesweeper" ? "1000px" : "620px";  // 넓은 화면에서 판이 한 화면에 들어오게 (지뢰찾기 고급은 옆으로 김)
@@ -2201,30 +2201,38 @@ iframe.wait { opacity: 0; }
     if (last) { const s = ((log.days || {})[last.day] || {})[last.game], [, m, d] = last.day.split("-"); return { t: `${GAMES[last.game]} 한 판`, s: `지난번 ${+m}/${+d}` + (s ? ` · ${tally(s)}` : ""), go: "두기", run }; }
     return { t: "전략 게임 한 판", s: "오목 · 체스 · 장기 중에서 골라요", go: "고르기", run };
   }
-  // 체스: 룰을 익히는 동안은 하루 한 과, 그다음부터는 오늘의 문제 (기록은 games/chess-learn.js 가 적음)
-  const pzDays = () => { const d = (LS.get("chess-puzzle") || {}).days || {}; return Object.keys(d).filter(k => (d[k].res || []).length); };
-  function todoChess(today) {
-    const L = LS.get("chess-learn") || {}, P = LS.get("chess-puzzle") || {}, n = Object.keys(L.done || {}).length;
-    const go = (part) => () => { goTab("games"); openGame("chess", part); };
-    if (!P.r && n < 10) {
-      if ((L.days || []).includes(today)) return { done: true, t: "오늘 체스 배우기 끝", s: `${L.of}과 중 ${n}과 · 다음은 ${L.next}`, go: "더 하기", run: go("learn") };
-      return n ? { t: "체스 배우기", s: `${L.of}과 중 ${n}과 끝 · 다음은 ${L.next}`, go: "이어서", run: go("learn") } : { t: "체스 첫 수업", s: "룰부터 직접 둬 보며 배워요", go: "시작", run: go("learn") };
+  // 전략 게임의 배우기와 문제: 룰을 익히는 동안은 하루 한 과, 그다음부터는 오늘의 문제 (기록은 games/study.js 가 적음)
+  const STUDY = { chess: { t: "체스", k: "chess", n: 10 }, gomoku: { t: "오목", k: "omok", n: 5 }, janggi: { t: "장기", k: "janggi", n: 8 } };  // n: 이만큼 배우면 문제로 넘어감
+  const studyOf = (id) => ({ L: LS.get(STUDY[id].k + "-learn") || {}, P: LS.get(STUDY[id].k + "-puzzle") || {} });
+  const pzDays = (P) => Object.keys(P.days || {}).filter(k => (P.days[k].res || []).length);
+  const studyDays = (id) => { const { L, P } = studyOf(id); return [...(L.days || []), ...pzDays(P)]; };
+  // 최근 7일에 배우거나 푼 게임들. 없으면 체스
+  function todoGames(today) {
+    const since = new Date(today + "T00:00") - 7 * 864e5, ids = Object.keys(STUDY).filter(id => studyDays(id).some(d => new Date(d + "T00:00") >= since));
+    return (ids.length ? ids : ["chess"]).map(id => todoGame(id, today));
+  }
+  function todoGame(id, today) {
+    const { t, n: need } = STUDY[id], { L, P } = studyOf(id), n = Object.keys(L.done || {}).length;
+    const go = (part) => () => { goTab("games"); openGame(id, part); };
+    if (!P.r && n < need) {
+      if ((L.days || []).includes(today)) return { done: true, t: `오늘 ${t} 배우기 끝`, s: `${L.of}과 중 ${n}과 · 다음은 ${L.next}`, go: "더 하기", run: go("learn") };
+      return n ? { t: `${t} 배우기`, s: `${L.of}과 중 ${n}과 끝 · 다음은 ${L.next}`, go: "이어서", run: go("learn") } : { t: `${t} 첫 수업`, s: "룰부터 직접 둬 보며 배워요", go: "시작", run: go("learn") };
     }
     const d = (P.days || {})[today] || {}, res = d.res || [], all = (d.ids || []).length || 3;
-    if (res.length && res.length >= all) return { done: true, t: "오늘의 체스 문제 끝", s: `${all}개 중 ${res.filter(Boolean).length}개 한 번에 · 실력 점수 ${P.r}`, go: "더 풀기", run: go("puzzle") };
-    return { t: `오늘의 체스 문제 ${all}개`, s: res.length ? `${res.length}개 풀었어요` : P.r ? `실력 점수 ${P.r}` : "수준에 맞는 문제를 골라 드려요", go: res.length ? "이어서" : "풀기", run: go("daily") };
+    if (res.length && res.length >= all) return { done: true, t: `오늘의 ${t} 문제 끝`, s: `${all}개 중 ${res.filter(Boolean).length}개 한 번에 · 실력 점수 ${P.r}`, go: "더 풀기", run: go("puzzle") };
+    return { t: `오늘의 ${t} 문제 ${all}개`, s: res.length ? `${res.length}개 풀었어요` : P.r ? `실력 점수 ${P.r}` : "수준에 맞는 문제를 골라 드려요", go: res.length ? "이어서" : "풀기", run: go("daily") };
   }
   function renderTodo() {
     const box = $("todo"), log = LS.get("board-log") || {}, p = new Date();
     const today = [p.getFullYear(), String(p.getMonth() + 1).padStart(2, "0"), String(p.getDate()).padStart(2, "0")].join("-");
     box.textContent = "";
     const h = el("div", "th"); h.appendChild(el("h3", null, "오늘 할 것"));
-    const days = [...((LS.get("langstudy:ja-kana") || {}).days || []), ...Object.keys(log.days || {}), ...((LS.get("chess-learn") || {}).days || []), ...pzDays()];
+    const days = [...((LS.get("langstudy:ja-kana") || {}).days || []), ...Object.keys(log.days || {}), ...Object.keys(STUDY).flatMap(studyDays)];
     const n = kana ? kana.streak(days) : 0;
     if (n > 1) h.appendChild(el("span", null, `${n}일째 이어 가는 중`));
     box.appendChild(h);
     const l = el("div", "tl");
-    [todoStudy(), todoChess(today), todoBoard(log, today)].forEach(x => {
+    [todoStudy(), ...todoGames(today), todoBoard(log, today)].forEach(x => {
       const b = el("button", "ti" + (x.done ? " on" : "")); b.type = "button"; b.addEventListener("click", x.run);
       const c = el("span", "ck"); if (x.done) { const v = svgEl("svg", { viewBox: "0 0 24 24", role: "img", "aria-label": "완료" }); v.appendChild(svgEl("path", { d: "M7 12.5l3.500 3.500L17 9" })); c.appendChild(v); }
       const t = el("span", "tx"); t.appendChild(el("b", null, x.t)); t.appendChild(el("small", null, x.s));
@@ -2240,20 +2248,20 @@ iframe.wait { opacity: 0; }
     const b = el("button", "wk"); b.type = "button"; b.setAttribute("aria-expanded", weekOpen);
     const t = el("span", null, `7일 중 ${n}일`), v = svgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }); v.appendChild(svgEl("path", { d: "M6 9l6 6 6-6" })); t.appendChild(v);
     const row = el("span", "wkd"); row.setAttribute("aria-hidden", "true"); week.forEach((d, i) => row.appendChild(el("i", [days.has(d.k) && "on", i === 6 && "now"].filter(Boolean).join(" "), d.w))); b.append(t, row);
-    const ja = (LS.get("langstudy:ja-kana") || {}).log || {}, L = (LS.get("chess-learn") || {}).done || {}, P = (LS.get("chess-puzzle") || {}).days || {}, G = (LS.get("board-log") || {}).days || {};
+    const ja = (LS.get("langstudy:ja-kana") || {}).log || {}, S = Object.keys(STUDY).map(id => ({ t: STUDY[id].t, done: studyOf(id).L.done || {}, days: studyOf(id).P.days || {} })), G = (LS.get("board-log") || {}).days || {};
     const sum = (a) => a.reduce((x, y) => x + y, 0), pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "-", cnt = (x, u) => x ? x + u : "-";
     const of = (w) => {
-      const q = sum(w.map(d => (ja[d.k] || {}).q || 0)), res = w.flatMap(d => (P[d.k] || {}).res || []), g = { w: 0, l: 0, d: 0 };
+      const q = sum(w.map(d => (ja[d.k] || {}).q || 0)), g = { w: 0, l: 0, d: 0 };
       w.forEach(d => Object.values(G[d.k] || {}).forEach(s => ["w", "l", "d"].forEach(x => { g[x] += s[x] || 0; })));
       return { "공부한 날": cnt(w.filter(d => days.has(d.k)).length, "일"), "일본어 문제": cnt(q, "개"), "일본어 정답률": pct(sum(w.map(d => (ja[d.k] || {}).r || 0)), q), "일본어 새로 본 것": cnt(sum(w.map(d => (ja[d.k] || {}).n || 0)), "개"),
-        "체스 배우기": cnt(Object.values(L).filter(x => w.some(d => d.k === x)).length, "과"), "오늘의 체스 문제": cnt(res.length, "개"), "한 번에 맞힌 비율": pct(res.filter(Boolean).length, res.length), "전략 게임": tally(g) || "-" };
+        ...Object.fromEntries(S.flatMap(x => { const res = w.flatMap(d => (x.days[d.k] || {}).res || []); return [[x.t + " 배우기", cnt(Object.values(x.done).filter(y => w.some(d => d.k === y)).length, "과")], [x.t + " 문제", res.length ? `${res.length}개 · ${pct(res.filter(Boolean).length, res.length)}` : "-"]]; })), "전략 게임": tally(g) || "-" };
     };
     const now = of(week), old = of(prev), tb = el("table", "wkt");
     [["", "최근 7일", "그 전 7일"], ...Object.keys(now).filter(k => now[k] !== "-" || old[k] !== "-").map(k => [k, now[k], old[k]])].forEach((x, i) => { const tr = el("tr"); x.forEach((c, j) => { const e = el(i && j ? "td" : "th", null, c); if (c) e.scope = i ? "row" : "col"; tr.appendChild(e); }); tb.appendChild(tr); });
     tb.hidden = !weekOpen; b.addEventListener("click", () => { weekOpen = tb.hidden; tb.hidden = !weekOpen; b.setAttribute("aria-expanded", weekOpen); });
     return [b, tb];
   }
-  window.addEventListener("storage", (e) => { if (["langstudy:ja-kana", "board-log", "chess-learn", "chess-puzzle", "chess-games"].includes(e.key)) renderTodo(); });
+  window.addEventListener("storage", (e) => { if (["langstudy:ja-kana", "board-log", "chess-games", ...Object.values(STUDY).flatMap(x => [x.k + "-learn", x.k + "-puzzle"])].includes(e.key)) renderTodo(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderTodo(); });  // 날이 바뀐 뒤 다시 열었을 때
 
   // ---------- 탭 ----------
