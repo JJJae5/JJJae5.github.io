@@ -1,5 +1,12 @@
 {
   "rules": {
+    "sync": {
+      "$code": {
+        ".read": "$code.matches(/^[a-z2-7]{32}$/)",
+        ".write": "$code.matches(/^[a-z2-7]{32}$/)",
+        ".validate": "newData.isString() && newData.val().length <= 600000"
+      }
+    },
     "rooms": {
       "$room": {
         ".read": "$room.matches(/^[a-z2-7]{16}$/)",

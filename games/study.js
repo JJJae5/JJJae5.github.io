@@ -1,7 +1,7 @@
 // 오목·체스·장기의 '배우기'와 '문제'가 같이 쓰는 화면과 기록. 판을 그리고 두는 일은 게임마다 다름 (chess-learn.js, omok-learn.js, janggi-learn.js)
-// 저장 키 (이 기기에만)
+// 저장 키 (이 기기에 저장. 기기를 이으면 study/sync.js 가 합침)
 //   게임-learn  { done: { 과: 끝낸 날 }, days: [배운 날], of: 과 수, next: 다음 과 이름 }
-//   게임-puzzle { r: 실력 점수, n: 푼 문제 수, ok: 한 번에 맞힌 수, days: { 날짜: { ids, res: [1|0], from } }, miss: { 문제: 다시 볼 날 }, seen: [최근 문제] }
+//   게임-puzzle { r: 실력 점수, n: 푼 문제 수, ok: 한 번에 맞힌 수, days: { 날짜: { ids, res: [1|0], from } }, miss: { 문제: 다시 볼 날 }, seen: [최근 문제], t: 저장한 때 }
 // 주소: #게임 대국, #게임-learn 배우기, #게임-puzzle 문제, #게임-daily 오늘의 문제를 바로 시작. tabs 에 넣은 화면은 #게임-이름
 //
 // GameStudy(o) 의 o
@@ -94,7 +94,7 @@ window.GameStudy = o => {
     bank = d.puzzles.map(o.parse); bank.by = new Map(bank.map(p => [p.id, p])); return bank;
   }).catch(e => { loading = null; throw e; }));
   const state = () => read(PK, {});
-  const save = s => write(PK, s);
+  const save = s => { s.t = Date.now(); write(PK, s); };
   const dueMiss = s => Object.keys(s.miss || {}).filter(id => s.miss[id] <= day() && bank.by.has(id));
   // 목표 점수에 가까운 것 가운데 아직 안 본 문제
   function pick(s, target, not = []) {
