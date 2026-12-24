@@ -3,7 +3,7 @@
 JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구) · 주식 · 뉴스 · 미디어를 한 화면에 모아 보여 줍니다.
 
 - 주소: https://jjjae5.github.io
-- 갱신: 매일 한국 시간 05:52 · 11:52 · 17:52 · 21:52 에 예약 (GitHub Actions 가 보통 1시간쯤 늦게 끝내서 아침 것은 7시 전후에 올라옴)
+- 갱신: 매일 한국 시간 05:52 · 09:52 · 11:52 · 14:52 · 17:52 · 21:52 에 예약 (GitHub Actions 가 보통 1시간쯤 늦게 끝내서 아침 것은 7시 전후에 올라옴)
 - 바로 갱신: 저장소의 **Actions** 탭 → **하루 브리핑 갱신** → **Run workflow**
 
 ## 파일
@@ -14,6 +14,7 @@ JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구)
 - `games/games.html` : 게임 탭 안에 열리는 오목·체스·장기·지뢰찾기·솔리테어·에어하키·숫자야구. `games/hockey.js` 는 에어하키의 움직임 계산과 컴퓨터 상대(난이도 숫자는 `LEVELS`). 숫자야구의 오늘의 문제는 한국 날짜로 계산해 정해지므로 따로 올릴 데이터가 없음. `games/chess.js` 는 체스 규칙 라이브러리 chess.js 0.10.3 (BSD-2-Clause, 고지는 파일 맨 위)
 - 오늘 화면의 '오늘 할 것' 카드(`renderTodo`): 언어 공부 기록(`langstudy:ja-kana`)과 전략 게임을 둔 날(`board-log`, `games/log.js` 가 적음)을 이 기기에서 읽어 보여 줌. 할 일을 더하려면 `renderTodo` 의 목록에 하나 추가
 - 체스 화면의 '배우기'와 '문제'(`games/chess-learn.js`): 배우기 내용은 `games/chess-lessons.js`, 문제는 `games/chess-puzzles.json`. 문제는 [Lichess 공개 문제](https://database.lichess.org/#puzzles)(CC0)에서 `tools/make_chess_puzzles.py` 로 고른 것. 기록은 이 기기의 `chess-learn`, `chess-puzzle` 에 저장
+- 체스 '복기'(`games/chess-review.js`): 둔 판(최근 30판, 이 기기의 `chess-games`)을 Stockfish 로 되짚어 아쉬운 수와 더 좋은 수를 보여 줌. 엔진은 `games/stockfish/`(GPLv3, 출처는 그 안의 README), 계산은 보는 사람의 기기에서 함
 - `games/sound.js` : 오목·체스·장기의 착수 소리. `games/sounds/` 의 녹음을 틀어 줌. 녹음의 출처와 사용 조건은 `games/sounds/README.md`
 - 온라인 대국(오목·체스·장기·에어하키의 '친구 초대'). 두 사람의 수는 JJ의 Firebase Realtime Database(무료 요금제)를 거쳐 오감
   - `games/online.js` : 방 만들기·열기·접속 표시. Firebase 주소는 파일 안 `DB_URL`, 비워 두면 친구 초대 버튼이 사라짐

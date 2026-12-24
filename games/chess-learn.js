@@ -1,8 +1,8 @@
-// 체스 화면의 '배우기'와 '문제'. 대국(games.html 의 체스 스크립트)과는 판을 따로 씀
+// 체스 화면의 '배우기'와 '문제', 메뉴. 대국(games.html 의 체스 스크립트)과는 판을 따로 씀
 //   배우기: chess-lessons.js 의 과를 하나씩 직접 둬 봄. 끝낸 날은 저장 키 chess-learn { done: { 과: 날짜 }, days: [배운 날], of, next }
 //   문제:   chess-puzzles.json (Lichess 공개 문제에서 고른 것). 저장 키 chess-puzzle
 //           { r: 실력 점수, n: 푼 문제 수, days: { 날짜: { ids, res: [1|0], from } }, miss: { 문제: 다시 볼 날 }, seen: [최근 문제] }
-//   주소:   #chess 대국, #chess-learn 배우기, #chess-puzzle 문제, #chess-daily 오늘의 문제를 바로 시작
+//   주소:   #chess 대국, #chess-learn 배우기, #chess-puzzle 문제, #chess-daily 오늘의 문제를 바로 시작, #chess-review 복기(chess-review.js)
 (() => {
   const $ = id => document.getElementById(id);
   const LESSONS = window.CHESS_LESSONS, DAILY = 3;  // 하루 문제 수
@@ -320,22 +320,27 @@
   function run(...nodes) {
     show(...nodes); nav.classList.add('off');
     nodes[1].style.minHeight = nodes[1].offsetHeight + 'px';  // 안내가 짧은 말로 바뀌어도 판이 움직이지 않게
+    const cell = nodes[2].querySelector('.sq').offsetWidth, foot = nodes[3].getBoundingClientRect().bottom - root.getBoundingClientRect().top;  // PC: 버튼까지 한 화면에 들어오게 판을 줄임
+    let high = innerHeight, wide = innerWidth; try { high = parent.innerHeight; wide = parent.innerWidth; } catch (_) {}
+    if (wide > 720 && foot > high - 80) nodes[2].style.setProperty('--cc', Math.max(42, Math.min(cell, Math.floor(cell - (foot - high + 80) / 8))) + 'px');
     if (parent !== window) later(() => parent.postMessage({ briefingGameTop: Math.ceil(root.getBoundingClientRect().bottom) }, '*'), 60);  // 바뀐 높이가 바깥 페이지에 먼저 전해진 뒤에
   }
-  const TABS = { play: '', learn: '-learn', puzzle: '-puzzle' };
+  const TABS = { play: '', learn: '-learn', puzzle: '-puzzle', review: '-review' };
+  const review = ChessReview({ el, btn, josa, Board, marks: gameMarks, add, sound, show, run, topBar, guide, say, later, go, PNAME, CNAME, screen: () => screen });
   let cur = 'play';
   function open(tab, start) {
     cur = tab; play.hidden = tab !== 'play'; root.hidden = tab === 'play';
     nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ctab === tab));
-    if (tab === 'learn') lessonList(); else if (tab === 'puzzle') puzzleHome(start); else show();
+    if (tab === 'learn') lessonList(); else if (tab === 'puzzle') puzzleHome(start); else if (tab === 'review') review.home(start); else show();
     dispatchEvent(new Event('resize'));
   }
-  function go(tab) { try { history.replaceState(history.state, '', location.pathname + location.search + '#chess' + TABS[tab]); } catch (_) {} open(tab); }
+  function go(tab, start) { try { history.replaceState(history.state, '', location.pathname + location.search + '#chess' + TABS[tab]); } catch (_) {} open(tab, start); }
   nav.addEventListener('click', e => { const b = e.target.closest('[data-ctab]'); if (b) go(b.dataset.ctab); });
   function route() {
     const h = location.hash;
-    if (h === '#chess-learn') open('learn'); else if (h === '#chess-puzzle') open('puzzle'); else if (h === '#chess-daily') { go('puzzle'); open('puzzle', true); }
+    if (h === '#chess-learn') open('learn'); else if (h === '#chess-review') open('review'); else if (h === '#chess-puzzle') open('puzzle'); else if (h === '#chess-daily') { go('puzzle'); open('puzzle', true); }
     else if (h === '#chess' && cur !== 'play') open('play');
   }
+  $('creview').addEventListener('click', () => go('review', true));  // 방금 둔 판
   addEventListener('hashchange', route); route();
 })();

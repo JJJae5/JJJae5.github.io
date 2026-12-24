@@ -130,7 +130,7 @@ window.Match = (() => {
       if (o.over() && net.logged !== s.no) {
         net.logged = s.no;
         const w = winner();
-        if (was && net.seat && mv.length && o.view !== 'hockey') BoardLog.add(o.view, w === 'd' ? 'd' : w === net.seat ? 'w' : 'l');
+        if (was && net.seat && mv.length && o.view !== 'hockey') { const r = w === 'd' ? 'd' : w === net.seat ? 'w' : 'l'; BoardLog.add(o.view, r); if (o.ended) o.ended(r); }
       }
       if (o.changed) o.changed(s);
     }

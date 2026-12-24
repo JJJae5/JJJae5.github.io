@@ -758,7 +758,7 @@ iframe.wait { opacity: 0; }
   </div>
   <footer>
     <span>출처: 네이버 날씨(기상청 예보, 에어코리아 측정소), 네이버 증권, 네이버 뉴스, 알라딘, 오피넷 주유소 가격(네이버 검색).
-    <span>데이터는 매일 아침 7시 전후와 12시·18시·22시 넘어서 새로 모아 두고, 이 페이지를 열 때 가장 최근 것을 보여줘요.</span>
+    <span>데이터는 하루 여섯 번(오전 6시·10시, 낮 12시·3시, 저녁 6시, 밤 10시의 30분 무렵) 새로 모아 두고, 이 페이지를 열 때 가장 최근 것을 보여줘요.</span>
   </footer>
 </div>
 </div>
@@ -2091,7 +2091,7 @@ iframe.wait { opacity: 0; }
   // ---------- 게임 (games/games.html 한 페이지에 여러 게임, #이름 으로 고름) ----------
   const GAMES = { gomoku: "오목", chess: "체스", janggi: "장기", minesweeper: "지뢰찾기", solitaire: "솔리테어", hockey: "에어하키", baseball: "오늘의 숫자야구" };
   let gameFrame = null, gameScroll = 0;
-  function openGame(k, part) {  // part: 체스의 learn 배우기, daily 오늘의 문제
+  function openGame(k, part) {  // part: 체스의 learn 배우기, daily 오늘의 문제, review 복기
     const url = new URL("games/games.html#" + k + (part ? "-" + part : ""), document.baseURI).href;
     $("gm-list").hidden = true; $("gm-play").hidden = false;
     $("gm-frame").style.maxWidth = k === "minesweeper" ? "1000px" : "620px";  // 넓은 화면에서 판이 한 화면에 들어오게 (지뢰찾기 고급은 옆으로 김)
@@ -2185,10 +2185,13 @@ iframe.wait { opacity: 0; }
   function todoBoard(log, today) {
     const last = log.last && GAMES[log.last.game] ? log.last : null, day = (log.days || {})[today];
     const run = () => { goTab("games"); if (last) openGame(last.game); else closeGame(); };
+    const since = new Date(today + "T00:00"), rv = (LS.get("chess-games") || []).some(g => !g.rv && since - new Date(g.day + "T00:00") < 3 * 864e5);  // 아직 복기하지 않은 최근 체스 판
+    const review = () => { goTab("games"); openGame("chess", "review"); };
     if (day) {
       const n = Object.values(day).reduce((a, s) => a + s.w + s.l + s.d, 0);
-      return { done: true, t: `전략 게임 ${n}판 뒀어요`, s: Object.keys(day).map(k => `${GAMES[k]} ${tally(day[k])}`).join(" · "), go: "한 판 더", run };
+      return { done: true, t: `전략 게임 ${n}판 뒀어요`, s: Object.keys(day).map(k => `${GAMES[k]} ${tally(day[k])}`).join(" · "), go: rv ? "복기" : "한 판 더", run: rv ? review : run };
     }
+    if (rv) return { t: "지난 체스 판 복기", s: "흔들린 자리에서 다시 둬 봐요", go: "복기", run: review };
     if (last) { const s = ((log.days || {})[last.day] || {})[last.game], [, m, d] = last.day.split("-"); return { t: `${GAMES[last.game]} 한 판`, s: `지난번 ${+m}/${+d}` + (s ? ` · ${tally(s)}` : ""), go: "두기", run }; }
     return { t: "전략 게임 한 판", s: "오목 · 체스 · 장기 중에서 골라요", go: "고르기", run };
   }
@@ -2222,7 +2225,7 @@ iframe.wait { opacity: 0; }
     });
     box.appendChild(l); box.hidden = false;
   }
-  window.addEventListener("storage", (e) => { if (["langstudy:ja-kana", "board-log", "chess-learn", "chess-puzzle"].includes(e.key)) renderTodo(); });
+  window.addEventListener("storage", (e) => { if (["langstudy:ja-kana", "board-log", "chess-learn", "chess-puzzle", "chess-games"].includes(e.key)) renderTodo(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderTodo(); });  // 날이 바뀐 뒤 다시 열었을 때
 
   // ---------- 탭 ----------

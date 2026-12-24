@@ -335,6 +335,14 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .clnums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .clnums div { display: grid; gap: 2px; padding: 14px 16px; background: var(--chip); border-radius: 12px; } .clnums b { font: 700 1.7rem/1.2 var(--display); } .clnums small { font-size: .9rem; color: var(--muted); }
 .clacts { display: grid; gap: 8px; } .clacts .ghost { padding: 13px 16px; font-size: 1rem; } .clacts .linkbtn { padding: 10px; }
 .cllevels { display: grid; gap: 8px; } .cllevel { display: grid; gap: 2px; padding: 12px 16px; font: 400 1rem var(--body); color: var(--fg); text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; } .cllevel:hover, .clitem:hover { border-color: var(--good); } .cllevel span { color: var(--muted); font-size: .9rem; }
+.rvlist { display: grid; gap: 8px; } .rvitem { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; font: 400 1rem var(--body); color: var(--fg); text-align: left; background: var(--chip); border: 2px solid transparent; border-radius: 10px; cursor: pointer; } .rvitem:hover { border-color: var(--good); }
+.rvitem > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 2px; } .rvitem small, .rvitem .acc { font-size: .9rem; color: var(--muted); } .rvitem .acc { flex: none; }
+.rvitem .res { flex: none; min-width: 3.2em; font-weight: 600; } .rvitem .res.w { color: var(--good); } .rvitem .res.l { color: var(--danger); } .rvitem .res.x { width: 3.2em; font-size: .9rem; font-weight: 400; color: var(--muted); }
+.rvgraph { display: block; width: 100%; height: auto; background: var(--bg); border-radius: 8px; } .rvgraph .area { fill: var(--good); opacity: .22; } .rvgraph .line { fill: none; stroke: var(--good); stroke-width: 2; stroke-linejoin: round; } .rvgraph .mid { stroke: var(--line); } .rvgraph .cur { stroke: var(--fg); stroke-width: 1.5; }
+.rvgraph .g3 { fill: var(--danger); } .rvgraph .g2 { fill: var(--accent); } .rvgraph .g1 { fill: var(--muted); }
+.rvnums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; } .rvnums div { display: grid; gap: 2px; } .rvnums small { font-size: .9rem; color: var(--muted); } .rvnums b { font: 700 1.4rem/1.2 var(--display); }
+.clhead .ghost { padding: 13px 16px; font-size: 1rem; }
+.clsay b.g3 { color: var(--danger); }
 .sq.star::after, .sq.near::after { content: "★"; position: absolute; inset: 0; width: auto; height: auto; display: grid; place-items: center; background: none; box-shadow: none; font-size: calc(var(--cc) * .5); line-height: 1; color: var(--gold); -webkit-text-stroke: calc(var(--cc) * .025) #5a3a10; z-index: 3; pointer-events: none; }
 .sq.star:has(.pc)::after { place-items: start end; font-size: calc(var(--cc) * .34); }
 .sq.near::before { background: rgb(240 200 80 / .35); }
@@ -819,6 +827,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   <button type="button" data-ctab="play" aria-pressed="true">대국</button>
   <button type="button" data-ctab="learn" aria-pressed="false">배우기</button>
   <button type="button" data-ctab="puzzle" aria-pressed="false">문제</button>
+  <button type="button" data-ctab="review" aria-pressed="false">복기</button>
  </div>
  <div class="clearn" id="clearn" hidden></div>
  <div class="gomoku" id="cplay">
@@ -896,6 +905,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
       </div>
       <div class="gspacer" id="cspacer"></div>
       <button class="ghost" id="cundo" type="button" disabled>무르기</button>
+      <button class="ghost" id="creview" type="button" hidden>복기</button>
       <button class="restart" id="crestart" type="button">새 판</button>
     </div>
     <div class="scroller cscroller">
@@ -2568,6 +2578,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     boardEl.classList.toggle('wait', thinking);
     boardEl.classList.toggle('over', over);
     undoBtn.disabled = !hist.length || thinking || (over && recorded) || !!pending || (match.on && !match.canUndo());
+    undoBtn.hidden = kept; $('creview').hidden = !kept;
   }
 
   // ---- clock (per move, people only) ----
@@ -2601,12 +2612,18 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   }
 
   // ---- stats ----
+  // 둔 판을 복기용으로 남김 (chess-review.js). playing: 컴퓨터와 두는 판의 상대와 내 색, 설정을 바꿔도 두던 판의 것
+  let playing = null, kept = false;
+  function keep(info, r) {
+    kept = kept || ChessGames.add({ ...info, r, mv: game.history({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).join(' ') });
+  }
   function record(r) {
     if (mode !== 'ai' || recorded) return;
     recorded = true;
     const s = stats[level] || { w: 0, l: 0, d: 0 };
     s[r]++; stats[level] = s;
     store.set('chess-stats', JSON.stringify(stats));
+    keep(playing, r);
     BoardLog.add('chess', r);
     renderStats();
   }
@@ -2838,12 +2855,15 @@ button.ghost:disabled { opacity: .45; cursor: default; }
   }
 
   function clearBoard() {
+    if (playing && !recorded) keep(playing, '');  // 두다 만 판
+    playing = null; kept = false;
     aiToken++; stopClock();
     game.reset(); over = false; recorded = false; thinking = false; pending = null; sel = null; targets = [];
     promoEl.hidden = true;
   }
   function reset() {
     clearBoard();
+    if (mode === 'ai') playing = { who: 'ai', lv: level, me: myColor };
     drawCoords(); updateSummary(); renderStats();
     setMsg(mode === 'ai' ? (myColor === 'w' ? `내가 백이에요. ${LEVEL_NAMES[level]} 컴퓨터와 대국을 시작해요.` : `내가 흑이에요. 컴퓨터가 먼저 둬요.`) : '백이 먼저 둬요. 움직일 기물을 누르세요.');
     render(); startClock(); maybeAI();
@@ -2908,6 +2928,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
     },
     stop() { over = true; sel = null; targets = []; pending = null; promoEl.hidden = true; },
     refresh() { drawCoords(); render(moved); moved = null; }, startClock, tick(ms) { clockLeft = ms; drawClock(); }, say: setMsg,
+    ended(r) { keep({ who: 'net', me: myColor }, r); renderBar(); },
     over: () => over, winner: () => game.in_checkmate() ? (game.turn() === 'w' ? 2 : 1) : 0, why: () => '체크메이트로 ',
     drawn: () => game.game_over() ? drawText() : '판이 너무 길어져 무승부예요.',
     alert: () => game.in_check() ? '체크! ' : '',
@@ -2919,6 +2940,7 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 })();
 </script>
 <script src="chess-lessons.js"></script>  <!-- 체스 배우기의 내용 -->
+<script src="chess-review.js"></script>  <!-- 체스 복기 -->
 <script src="chess-learn.js"></script>  <!-- 체스 배우기와 문제 -->
 <script>
 // 솔리테어(클론다이크). 카드 번호 0~51 = 무늬(0 스페이드, 1 하트, 2 다이아, 3 클로버) * 13 + (숫자 - 1)
