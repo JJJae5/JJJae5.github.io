@@ -1,7 +1,8 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><title>하루 브리핑</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%230e6f68%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%226%22 fill=%22%23ffd27a%22/%3E%3C/svg%3E"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<script>window.early = {}; ["latest", "media-list", "books-list"].forEach(function (n) { (early[n + ".json"] = fetch("data/" + n + ".json", { cache: "no-cache" })).catch(function () {}); });  /* 글꼴·화면을 읽는 동안 데이터도 같이 받아 둠 */</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
 /* Layout: 날짜 → 메뉴(큰 분류 오늘·정보·컨텐츠·게임·공부 + 그 안의 하위 탭) → 고른 화면 하나.
    넓은 화면은 한 줄에 큰 분류 | 하위 탭, 좁은 화면(720px 이하)은 내용 칸(#scroll)만 스크롤되고 큰 분류는 그 밖의 맨 아래 칸에 고정. 새 관심사는 GROUPS 에 하위 탭으로 추가 */
@@ -519,13 +520,12 @@ dl.kv dd .m { font-family: var(--mono); font-weight: 400; }
 .gs .gb { flex: none; font-size: 13px; font-weight: 700; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; }
 .gs .gn { font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gs .gm { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 3px; }
-.gs .gm .sep::before { content: "·"; color: var(--faint); }
+.gs .gm .sep::before { content: "·"; color: var(--faint); } .gs .gm .rest { display: flex; gap: 0 6px; white-space: nowrap; }
 .gs .gp { text-align: right; font-family: var(--mono); font-size: 17px; font-weight: 600; white-space: nowrap; }
 .gs .gp small { display: block; font-family: var(--font); font-size: 13px; font-weight: 400; color: var(--faint); }
 @media (max-width: 560px) { .gs { padding: 2px 12px; } .gs a { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0 10px; } .gs .gr { font-size: 17px; } .gs .gn { white-space: normal; } }
 
 /* 공부 > 언어 (study/language/ 를 끼워 넣음. 높이는 내용만큼, 스크롤은 바깥 페이지가) */
-#lang { scroll-margin-top: 60px; }  /* 주소에 #lang 을 붙여 바로 열 때 첫 줄이 메뉴에 가리지 않게 */
 #lg-frame iframe { display: block; width: 100%; height: 720px; border: 0; }
 
 /* 게임: 카드 목록 → 누르면 그 자리에 게임 (games/games.html 을 끼워 넣음) */
@@ -609,6 +609,45 @@ dl.kv .m + .grade { margin-left: 5px; }
 @media (max-width: 480px) {
   .idx .it:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .row { grid-template-columns: minmax(0, 1fr) 56px 122px; gap: 8px; } .row svg { width: 56px; }
+}
+
+/* ---------- 영역과 간격 맞추기 ---------- */
+/* 카드 안 마지막 줄 아래에 빈자리가 겹치지 않게 */
+.tabpanel { scroll-margin-top: 240px; }  /* 주소에 #탭이름 을 붙여 바로 열 때 날짜와 첫 줄이 메뉴에 가리지 않게 */
+.row { padding-inline: 0; } .rows .row:last-child, .card > .list > li:last-child { padding-bottom: 0; } .card > .list > li:last-child { min-height: 0; }
+.lt table.rk th { white-space: nowrap; } .lt .nums .bon { white-space: nowrap; }
+.hero .hci .hk { white-space: nowrap; } .hero .hci .tag2 { flex: none; }
+.bo .bg > *, .bo .bhead span { white-space: nowrap; }
+@media (min-width: 721px) { .wrap { gap: 18px; padding-bottom: 36px; } }
+@media (max-width: 720px) {
+  /* 날짜와 데이터 시각을 한 줄에 놓아 내용이 위로 올라오게 */
+  .wrap { padding-top: 14px; gap: 8px; }
+  header.top { gap: 0 12px; } .date small { margin-bottom: 0; } .meta { font-size: 13px; } .meta .stamp { color: var(--muted); font-weight: 400; }
+  .nav { padding-top: 0; } .tab { padding: 9px 16px 11px; }
+  .tabpanel { gap: 12px; padding-top: 12px; }
+  footer { margin-top: 8px; }
+  dl.kv dt, dl.kv dd { padding: 6px 0; }
+  /* 복권: 카드 안에 카드가 겹쳐 좁아지지 않게 바깥 틀을 없앰 */
+  #lottery > .lt { background: none; border: 0; padding: 0; } #lottery .lt-r { background: var(--surface); border-radius: var(--r); padding: 15px 16px; } #lottery .lt-g { gap: 12px; }
+}
+@media (max-width: 640px) {
+  /* 주유소 요약: 첫 카드는 가격과 주유소 이름을 한 줄에 */
+  .gs-sum .card:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 10px; } .gs-sum .card:first-child .k { grid-column: 1 / -1; } .gs-sum .card:first-child .d { font-size: 15px; }
+}
+@media (max-width: 560px) {
+  .gs .gm { display: block; line-height: 1.55; } .gs .gm .rest .sep:first-child { display: none; }
+  /* 미디어 세부 메뉴가 한 줄에 들어오게 */
+  #m-sub { gap: 6px; } #m-sub .glabel { display: none; } #m-sub .gsep { margin: 0 2px; } #m-sub .chip { padding-inline: 12px; }
+  .lt .nums .bon { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  /* 지수 세 번째 칸: 넓은 칸 왼쪽에 숫자, 오른쪽에 그래프 */
+  .idx .it:last-child:nth-child(odd) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: center; } .idx .it:last-child:nth-child(odd) > * { grid-column: 1; } .idx .it:last-child:nth-child(odd) > svg { grid-area: 1 / 2 / span 3 / 3; margin: 0; height: 40px; }
+}
+@media (max-width: 380px) {
+  .bo { --cols: 22px 44px minmax(0, 1fr) 78px; } .bo.two { --cols: 22px 44px minmax(0, 1fr) 84px; } .bo a, .bo .bhead { column-gap: 8px; }
+  #m-sub .chip { padding-inline: 9px; font-size: 13px; } #m-sub { gap: 5px; }
+  .lt table.rk td.m { padding-left: 6px; } .hero .hci { padding: 8px 9px; } .hero .sm { gap: 4px 9px; }
 }
 
 /* ---------- 부드러운 전환 ---------- */
@@ -768,8 +807,8 @@ iframe.wait { opacity: 0; }
       </section>
     </div>
   </div>
-  <footer>
-    <span>출처: 네이버 날씨(기상청 예보, 에어코리아 측정소), 네이버 증권, 네이버 뉴스, 알라딘, 오피넷 주유소 가격(네이버 검색).
+  <footer id="foot" hidden>
+    <span>출처: 네이버 날씨(기상청 예보, 에어코리아 측정소), 네이버 증권, 네이버 뉴스, 알라딘, 오피넷 주유소 가격(네이버 검색)</span>
     <span>데이터는 하루 여섯 번(오전 6시·10시, 낮 12시·3시, 저녁 6시, 밤 10시의 30분 무렵) 새로 모아 두고, 이 페이지를 열 때 가장 최근 것을 보여줘요.</span>
   </footer>
 </div>
@@ -860,9 +899,9 @@ iframe.wait { opacity: 0; }
   }
 
   // ---------- 시간 ----------
+  const KST = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short" });  // 만드는 데 시간이 걸려 한 번만 만듦
   function kstParts(d) {
-    const f = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short" });
-    const o = {}; f.formatToParts(d).forEach(p => o[p.type] = p.value); if (o.hour === "24") o.hour = "00"; return o;
+    const o = {}; KST.formatToParts(d).forEach(p => o[p.type] = p.value); if (o.hour === "24") o.hour = "00"; return o;
   }
   const ymdOf = (d) => { const p = kstParts(d); return p.year + p.month + p.day; };
   const ymdtToDate = (s) => new Date(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(8, 10) || "00"}:${s.slice(10, 12) || "00"}:00+09:00`);
@@ -978,7 +1017,8 @@ iframe.wait { opacity: 0; }
     const st = el("span", "stamp");
     if (d.updatedAt) {
       const up = new Date(d.updatedAt), pp = kstParts(up), ago = Math.round((Date.now() - up.getTime()) / 60000);
-      st.textContent = `데이터 기준 ${+pp.month}/${+pp.day} ${pp.hour}:${pp.minute}` + (ago >= 1 ? ` (${ago < 60 ? ago + "분" : Math.round(ago / 60) + "시간"} 전)` : "");
+      const md = pp.month === p.month && pp.day === p.day && PHONE.matches ? "" : `${+pp.month}/${+pp.day} `;  // 폰에서는 오늘 것이면 시각만 (한 줄에 들어가게)
+      st.textContent = `${PHONE.matches ? "" : "데이터 기준 "}${md}${pp.hour}:${pp.minute}${PHONE.matches ? " 기준" : ""}` + (ago >= 1 ? ` (${ago < 60 ? ago + "분" : Math.round(ago / 60) + "시간"} 전)` : "");
     } else st.textContent = "데이터 기준 시각 없음";
     meta.appendChild(st);
   }
@@ -1297,13 +1337,13 @@ iframe.wait { opacity: 0; }
     return out;
   }
   // ---------- 날씨 위치 (오늘 탭 날씨 카드의 📍 를 눌러 바꿈, 기기별 저장) ----------
-  // 기본 위치(수지구)는 latest.json 의 weather, 다른 곳은 data/weather.json 에서 꺼내 씀
-  const WX = { sel: null, data: null, loading: null, msg: "", busy: false };
+  // 기본 위치(수지구)는 latest.json 의 weather, 다른 곳은 고른 곳 것만 data/wx/지역코드.json 에서 받음
+  const WX = { sel: null, data: null, loading: {}, msg: "", busy: false };  // data: 지역코드 → 날씨
   try { const v = LS.get("briefing-wx"); if (typeof v === "string" && /^\d{8}$/.test(v)) WX.sel = v; } catch (e) {}
-  function wxLoad() {
-    if (!WX.loading) WX.loading = getJSON("weather.json").then(d => { WX.data = (JSON.parse(d.payload) || {}).regions || {}; })
-      .catch(() => { WX.data = null; WX.loading = null; });
-    return WX.loading;
+  function wxLoad(code) {
+    if (!WX.loading[code]) WX.loading[code] = getJSON(`wx/${code}.json`).then(w => { WX.data = Object.assign(WX.data || {}, { [code]: w }); })
+      .catch(() => { delete WX.loading[code]; });
+    return WX.loading[code];
   }
   function wxAway(d) { return !!(WX.sel && d && WX.sel !== d.wxHome && (d.wxRegions || []).some(r => r.c === WX.sel)); }
   function wxOf(d) {  // 지금 보여 줄 날씨: 고른 곳이 있고 그 데이터가 있으면 그것, 아니면 기본 위치
@@ -1318,16 +1358,18 @@ iframe.wait { opacity: 0; }
     const dong = String(w.region || "").split(/\s+/).pop();
     return r && w.regionCode !== d.wxHome ? `${r.n} ${dong}` : String(w.region || "").replace(/^경기도\s*/, "");
   }
-  function rerenderWx() { if (!S.snap) return; renderBrief(S.snap); renderInfo(S.snap); renderWeather(wxOf(S.snap)); }
+  function rerenderWx() { if (!S.snap) return; renderBrief(S.snap); renderInfo(S.snap); redraw("weather"); }
   async function setWx(code) {
     WX.msg = "";
     WX.sel = code || null; LS.set("briefing-wx", WX.sel);
-    if (wxAway(S.snap) && !WX.data) {
+    const has = () => WX.data && WX.data[code];
+    if (wxAway(S.snap) && !has()) {
       WX.busy = true; rerenderWx();
-      await wxLoad(); WX.busy = false;
-      if (!WX.data) WX.msg = "다른 지역 날씨를 불러오지 못했어요. 잠시 후 다시 골라 주세요.";
+      await wxLoad(code); if (WX.sel !== code) return;  // 받는 사이에 다른 곳을 고름
+      WX.busy = false;
+      if (!has()) WX.msg = "다른 지역 날씨를 불러오지 못했어요. 잠시 후 다시 골라 주세요.";
     }
-    if (wxAway(S.snap) && WX.data && (!WX.data[WX.sel] || WX.data[WX.sel].error)) WX.msg = "이 지역 날씨는 다음 갱신 때부터 보여요.";
+    if (wxAway(S.snap) && has() && has().error) WX.msg = "이 지역 날씨는 다음 갱신 때부터 보여요.";
     rerenderWx();
   }
   function wxNear(lat, lon, regs) {  // 가장 가까운 곳 (km)
@@ -1464,8 +1506,8 @@ iframe.wait { opacity: 0; }
       const ok = (f) => f && !f.error && f.price, [usd, jpy] = ["FX_USDKRW", "FX_JPYKRW"].map(c => fxsOf(d).find(f => f.code === c)), g = goldPerG((d.stocks || {}).gold);
       if (!ok(usd)) return null;
       const r = usd.rate || 0, sub = [el("span", r > 0 ? "up" : r < 0 ? "down" : null, r ? `${r > 0 ? "▲" : "▼"} ${Math.abs(usd.change || 0).toFixed(1)}원` : "변동 없음")];
-      if (ok(jpy)) sub.push(` · 100엔 ${String(jpy.price).replace(/\.\d+$/, "")}원`);
-      if (g) sub.push(` · 금 1돈 ${(Math.round(g * DON / 1000) / 10).toLocaleString("ko-KR")}만원`);
+      if (ok(jpy)) sub.push(` · 100엔\u00a0${String(jpy.price).replace(/\.\d+$/, "")}원`);
+      if (g) sub.push(` · 금\u00a01돈\u00a0${(Math.round(g * DON / 1000) / 10).toLocaleString("ko-KR")}만원`);
       return { v: `달러 ${String(usd.price).replace(/\.\d+$/, "")}원`, sub };
     } },
     { tab: "gas", name: "주유소", get(d) {
@@ -1474,7 +1516,7 @@ iframe.wait { opacity: 0; }
     } },
     { tab: "movies", name: "미디어", get() {
       const m = S.media && !S.media.error && ((S.media.movies || {}).boxoffice || []).find(x => x.rank === 1);
-      return m ? { v: m.title, sub: ["박스오피스 1위" + (m.daily ? ` · 하루 ${m.daily}` : "")] } : null;
+      return m ? { v: m.title, sub: ["박스오피스 1위" + (m.daily ? ` · 하루\u00a0${m.daily}` : "")] } : null;
     } },
     { tab: "books", name: "도서", get() {
       const bk = S.books, b = bk && !bk.error && (((bk.lists || {})[bGenre] || {})[bOrigin] || [])[0];
@@ -1910,7 +1952,7 @@ iframe.wait { opacity: 0; }
       const li = el("li"), a = el("a"); a.href = /^https:\/\//.test(r.url || "") ? r.url : "#"; a.target = "_blank"; a.rel = "noopener";
       a.appendChild(el("span", "br" + (r.leadCls ? " " + r.leadCls : ""), r.lead));
       const bp = el("span", "bp"); const pm = posterMap || (lastMd && lastMd.posters) || {}; const src = pm[r.p];
-      if (src && /^data:image\//.test(src)) { const img = el("img"); img.src = src; img.alt = ""; img.decoding = "sync"; bp.appendChild(img); }
+      if (src && /^(data:image\/|posters\/\w+\.jpg$)/.test(src)) { const img = el("img"), file = src.startsWith("posters/"); if (file) img.loading = "lazy"; img.decoding = file ? "async" : "sync"; img.alt = ""; img.onerror = () => img.remove(); img.src = file ? "data/" + src : src; bp.appendChild(img); }
       a.appendChild(bp);
       const mid = el("span"); mid.style.minWidth = "0"; mid.appendChild(el("div", "bt", r.title));
       const meta = (r.meta || []).filter(Boolean);
@@ -1950,7 +1992,7 @@ iframe.wait { opacity: 0; }
       : isOtt ? "쿠팡플레이 공식 TOP 20 · 키노라이츠 · 줄을 누르면 네이버 정보로 가요" : "네이버 영화·드라마 검색 · 줄을 누르면 네이버 정보로 가요";
     const grid = $("mv-grid"); grid.textContent = "";
     const note = $("mv-note"); note.textContent = "";
-    if (!md) { grid.appendChild(el("div", "empty", "다음 갱신 때부터 보여요.")); return; }
+    if (!md) { grid.appendChild(el("div", "empty", md === null ? "다음 갱신 때부터 보여요." : "불러오는 중이에요.")); return; }
     if (md.error) { grid.appendChild(el("div", "err", "영화·드라마 정보를 가져오지 못했어요.")); return; }
     const mv = md.movies || {}, dr = md.drama || {};
     const empty = (t) => grid.appendChild(el("div", "empty", t));
@@ -2035,7 +2077,7 @@ iframe.wait { opacity: 0; }
     lastBk = bk;
     const gBar = $("bk-genre"), oBar = $("bk-origin"), grid = $("bk-grid"), note = $("bk-note");
     grid.textContent = ""; note.textContent = "";
-    if (!bk) { grid.appendChild(el("div", "empty", "다음 갱신 때부터 보여요.")); return; }
+    if (!bk) { grid.appendChild(el("div", "empty", bk === null ? "다음 갱신 때부터 보여요." : "불러오는 중이에요.")); return; }
     if (bk.error) { grid.appendChild(el("div", "err", "도서 순위를 가져오지 못했어요.")); return; }
     const genres = bk.genres || { hum: "인문", nov: "소설", ess: "에세이" }, origins = bk.origins || { kr: "한국", jp: "일본", for: "해외" };
     if (!(bGenre in genres)) bGenre = Object.keys(genres)[0];
@@ -2085,9 +2127,9 @@ iframe.wait { opacity: 0; }
       a.appendChild(el("span", "gr" + (i < 3 ? " top" : ""), String(i + 1)));
       const mid = el("span"); mid.style.minWidth = "0";
       const t = el("div", "gt"); if (x.brand) t.appendChild(el("span", "gb", x.brand)); t.appendChild(el("span", "gn", x.name)); mid.appendChild(t);
-      const m = el("div", "gm"), parts = [el("span", "ad", (x.addr || "").replace(/^경기도 용인시 /, "")), x.tags && x.tags.includes("셀프주유") ? el("span", null, "셀프") : null,
+      const m = el("div", "gm"), rest = el("span", "rest"), parts = [el("span", "ad", (x.addr || "").replace(/^경기도 용인시 /, "")), x.tags && x.tags.includes("셀프주유") ? el("span", null, "셀프") : null,
         x.other != null ? el("span", null, `${gFuel === "gasoline" ? "경유" : "휘발유"} ${won(x.other)}원`) : null].filter(Boolean);
-      parts.forEach((p, j) => { if (j) m.appendChild(el("span", "sep")); m.appendChild(p); }); mid.appendChild(m);
+      parts.forEach((p, j) => { if (!j) { m.appendChild(p); return; } rest.appendChild(el("span", "sep")); rest.appendChild(p); }); m.appendChild(rest); mid.appendChild(m);
       a.appendChild(mid);
       const pr = el("span", "gp", won(x.price)); pr.appendChild(el("small", null, i === 0 ? "최저" : `+${won(x.price - low)}원`)); a.appendChild(pr);
       li.appendChild(a); ul.appendChild(li);
@@ -2344,9 +2386,10 @@ iframe.wait { opacity: 0; }
       enter($(name), dx);
       if (g === wasG) slideMark($("tab-" + was), tb); else { slideMark($("grp-" + wasG), $("grp-" + g)); if (!bar.hidden) enter(bar, dx); }
     }
-    if (name === "weather" && lastW) drawHourly(lastW);
+    if (!paint(name) && name === "weather" && lastW) drawHourly(lastW);
     if (name === "lang") openStudy();
     if (name === "today") renderTodo();
+    $("foot").hidden = name !== "today" || !S.snap;  // 출처와 갱신 시각은 요약에만 (다른 탭은 저마다 아래에 출처가 있음)
     if (name === "today" && S.snap) renderInfo(S.snap);  // 주유소·도서에서 고른 종류를 요약 카드에 반영
   }
   function goTab(name, focus) {  // 탭 바꾸기. 이미 아래로 내려와 있으면(메뉴가 위에 붙은 상태) 새 탭의 처음으로 올림
@@ -2382,28 +2425,38 @@ iframe.wait { opacity: 0; }
   (function initTab() { let t = location.hash.slice(1); if (!TABS.includes(t)) t = "today"; showTab(t); tabReady = true; })();
 
   // ---------- 전체 ----------
+  // 탭마다 그리는 함수. 데이터가 오면 보고 있는 탭만 바로 그리고, 나머지는 그 탭을 처음 열 때 그림
+  const DRAW = {
+    weather: () => renderWeather(wxOf(S.snap)), stocks: () => { needCatalog(); renderStocks(); }, news: () => renderNews(S.snap.news), fx: () => renderFx(S.snap),
+    gas: () => renderGas(S.snap.gas || null), movies: () => renderMovies(S.media), books: () => renderBooks(S.books), lottery: () => renderLottery(S.snap.lottery || null),
+  };
+  const stale = new Set();  // 새 데이터로 아직 그리지 않은 탭
+  function paint(name) { if (!S.snap || !stale.delete(name)) return false; DRAW[name](); return true; }
+  function redraw(...names) { names.forEach(n => stale.add(n)); paint(curTab); }
   function render(d) {
+    S.snap = d;
     $("loading").hidden = true; if ($("content").hidden) { $("content").hidden = false; enter($("content"), 0, 8); linkSee(); }
     renderHeader(d);
     renderBrief(d);
-    S.snap = d;
-    renderInfo(d);
-    renderFx(d);
-    renderWeather(wxOf(d));
-    renderStocks();
-    renderNews(d.news);
-    renderMovies(S.media || null);
-    renderBooks(S.books || null);
-    renderGas(d.gas || null);
-    renderLottery(d.lottery || null);
+    renderInfo(d); $("foot").hidden = curTab !== "today";
+    redraw(...Object.keys(DRAW));
   }
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (lastW && !$("weather").hidden) drawHourly(lastW); }, 150); });
   function fail(msg) { const l = $("loading"); l.hidden = false; l.textContent = msg; }
 
   async function getJSON(name) {
-    const r = await fetch("data/" + name + "?t=" + Date.now(), { cache: "no-store" });
+    const first = window.early && early[name]; if (first) delete early[name];  // 머리에서 미리 부른 것
+    const r = await (first || fetch("data/" + name, { cache: "no-cache" }));  // no-cache: 바뀌었는지 물어보고, 그대로면 이 기기에 있는 것을 씀
     if (!r.ok) throw new Error(name + " " + r.status);
     return r.json();
+  }
+  let catalogP = null;
+  function needCatalog() {  // 종목 검색 목록 (주식 탭을 열 때, 아니면 한가할 때)
+    if (!catalogP) catalogP = getJSON("catalog.json").then((d) => {
+      try { S.catList = d && d.payload ? JSON.parse(d.payload).filter(c => c && typeof c.c === "string" && typeof c.n === "string") : []; } catch (e) { S.catList = []; }
+      S.cat = new Map(S.catList.map(c => [c.c, c]));
+      redraw("stocks");
+    }).catch(() => { catalogP = null; });
   }
   async function start() {
     const timer = setTimeout(() => fail("데이터를 불러오는 데 시간이 오래 걸려요. 잠시 후 다시 열어 주세요."), 15000);
@@ -2411,27 +2464,21 @@ iframe.wait { opacity: 0; }
     if (wl && (Array.isArray(wl.kr) || Array.isArray(wl.us))) S.wl = { kr: (wl.kr || []).map(String), us: (wl.us || []).map(String) };
     const pf = LS.get("briefing-prefs"); const c = pf && pf.commute;
     if (c && Number.isInteger(+c.go) && Number.isInteger(+c.back)) { PREF.go = Math.min(11, Math.max(5, +c.go)); PREF.back = Math.min(23, Math.max(15, +c.back)); }
-    getJSON("catalog.json").then((d) => {
-      try { S.catList = d && d.payload ? JSON.parse(d.payload).filter(c => c && typeof c.c === "string" && typeof c.n === "string") : []; } catch (e) { S.catList = []; }
-      S.cat = new Map(S.catList.map(c => [c.c, c]));
-      if (S.snap) renderStocks();
-    }).catch(() => {});
-    getJSON("media.json").then((d) => {
-      try { S.media = d && d.payload ? JSON.parse(d.payload) : null; } catch (e) { S.media = { error: "parse" }; }
-      if (S.snap) { renderMovies(S.media); renderInfo(S.snap); }
-    }).catch(() => { S.media = { error: "load" }; if (S.snap) renderMovies(S.media); });
-    getJSON("books.json").then((d) => {
-      try { S.books = d && d.payload ? JSON.parse(d.payload) : null; } catch (e) { S.books = { error: "parse" }; }
-      if (S.snap) { renderBooks(S.books); renderInfo(S.snap); }
-    }).catch(() => { S.books = null; if (S.snap) renderBooks(S.books); });
-    const wxP = WX.sel ? wxLoad() : null;  // 다른 위치를 골라 두었으면 그 날씨도 같이 받아 둠 (최대 4초 기다림)
+    // 미디어·도서: 목록(글자)만 먼저 받고 포스터는 화면에 보일 때 한 장씩. 목록만 담은 파일이 없으면 포스터까지 든 원래 파일을 씀
+    const list = (name, key, bad) => getJSON(name + "-list.json").catch(() => getJSON(name + ".json").then(d => d && d.payload ? JSON.parse(d.payload) : null))
+      .then(v => { S[key] = v || null; }, () => { S[key] = bad; });
+    const lists = Promise.all([list("media", "media", { error: "load" }).then(() => redraw("movies")), list("books", "books", null).then(() => redraw("books"))]);
+    const wxP = WX.sel ? wxLoad(WX.sel) : null;  // 다른 위치를 골라 두었으면 그 날씨도 같이 받아 둠 (최대 4초 기다림)
     try {
       const d = await getJSON("latest.json");
       if (wxP) await Promise.race([wxP, new Promise(r => setTimeout(r, 4000))]);
       clearTimeout(timer);
       if (!d || !d.payload) { fail("아직 모아 둔 데이터가 없어요."); return; }
+      const late = await Promise.race([lists, new Promise(r => setTimeout(r, 300, true))]) === true;  // 요약 카드가 한꺼번에 나오게 아주 잠깐만 기다림
       render(JSON.parse(d.payload));
+      if (late) lists.then(() => renderInfo(S.snap));
       if (wxP && !WX.data) wxP.then(() => { if (WX.data) rerenderWx(); });
+      setTimeout(needCatalog, 2500);  // 종목 검색 목록은 급하지 않으니 화면이 다 나온 뒤에
     } catch (e) { clearTimeout(timer); fail("데이터를 읽지 못했어요: " + (e && e.message || e)); }
   }
   renderDays();
