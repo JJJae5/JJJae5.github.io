@@ -619,6 +619,7 @@ dl.kv .m + .grade { margin-left: 5px; }
 .hero .hci .hk { white-space: nowrap; } .hero .hci .tag2 { flex: none; }
 .bo .bg > *, .bo .bhead span { white-space: nowrap; }
 @media (min-width: 721px) { .wrap { gap: 18px; padding-bottom: 36px; } }
+@media (min-width: 961px) { .todo .tl:has(> .ti:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }  /* 할 일이 넷이면 한 줄에 둘씩 */
 @media (max-width: 720px) {
   /* 날짜와 데이터 시각을 한 줄에 놓아 내용이 위로 올라오게 */
   .wrap { padding-top: 14px; gap: 8px; }
