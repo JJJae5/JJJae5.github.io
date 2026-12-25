@@ -25,7 +25,7 @@
   function open3(a, ex) {  // 한 알 더 놓으면 양쪽이 열린 4가 되는 줄
     for (let k = 0; k < 11; k++) if (a[k] === '_') {
       a[k] = 'x'; const [n, l, r] = run(a); let ok = n === 4 && l <= k && k <= r && l > 0 && r < 10 && a[l - 1] === '_' && a[r + 1] === '_';
-      if (ok && ex) ok = (l - 2 < 0 || a[l - 2] !== 'x') || (r + 2 > 10 || a[r + 2] !== 'x');
+      if (ok && ex) ok = a[l - 2] !== 'x' && a[r + 2] !== 'x';  // 흑은 양쪽 다 정확히 다섯이 되어야 함
       a[k] = '_'; if (ok) return true;
     }
     return false;
