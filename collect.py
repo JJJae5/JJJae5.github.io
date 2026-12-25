@@ -1496,6 +1496,41 @@ def main():
         print("catalog 실패:", cat if not isinstance(cat, list) else len(cat))
         if prev_file("catalog.json"):
             json.dump(prev_file("catalog.json"), open(os.path.join(outdir, "catalog.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    page_files(outdir)
+
+
+def page_files(outdir):
+    """페이지가 빨리 열리게 큰 파일을 나눔. 원래 파일은 다음 수집 때 '지난 데이터'로 쓰이므로 그대로 둠.
+    media.json · books.json → media-list.json · books-list.json (글자만) + posters/*.jpg, weather.json → wx/지역코드.json"""
+    import base64, hashlib, os
+    def payload(name):
+        with open(os.path.join(outdir, name), encoding="utf-8") as f:
+            return json.loads(json.load(f)["payload"])
+    def save(name, v):
+        with open(os.path.join(outdir, name), "w", encoding="utf-8") as f:
+            json.dump(v, f, ensure_ascii=False, separators=(",", ":"))
+    for d in ("posters", "wx"):
+        os.makedirs(os.path.join(outdir, d), exist_ok=True)
+    for name in ("media", "books"):
+        try:
+            v = payload(name + ".json")
+            v.pop("kinds", None)  # 수집기만 쓰는 기억
+            for k, src in (v.get("posters") or {}).items():
+                if not src.startswith("data:image/jpeg;base64,"):
+                    continue
+                img = base64.b64decode(src.split(",", 1)[1])
+                path = "posters/" + hashlib.md5(img).hexdigest()[:16] + ".jpg"
+                with open(os.path.join(outdir, path), "wb") as f:
+                    f.write(img)
+                v["posters"][k] = path
+            save(name + "-list.json", v)
+        except Exception as e:  # 목록 파일이 없으면 페이지는 원래 파일을 읽음
+            print(name, "나누기 실패:", e)
+    try:
+        for code, w in payload("weather.json")["regions"].items():
+            save("wx/%s.json" % code, w)
+    except Exception as e:
+        print("지역 날씨 나누기 실패:", e)
 
 
 if __name__ == "__main__":
