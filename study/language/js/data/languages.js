@@ -2,6 +2,7 @@
 // 새 언어나 단계를 열 때는 여기에 항목을 추가하고 ready: true로 바꾼다.
 import { GROUPS } from './ja-kana.js';
 import { WORD_GROUPS, WORDS } from './ja-words.js';
+import { SOUND_GROUPS, PARTS, UNITS } from '../en-course.js';
 
 export const LANGS = [
   {
@@ -16,8 +17,11 @@ export const LANGS = [
     ],
   },
   {
-    id: 'en', name: '영어', native: 'English', goal: '준비 중', ready: false,
-    note: '일본어 1단계가 자리 잡으면 같은 틀로 추가할게요.',
+    id: 'en', name: '여행 영어', native: 'English', goal: '여행 회화', ready: true, store: 'en-travel',
+    stages: [
+      { id: 'sound', no: 1, name: '알파벳과 소리', desc: '글자를 보고 소리 내어 읽는 법부터. 이미 읽을 수 있으면 건너뛰어도 돼요.', ready: true, groups: SOUND_GROUPS },
+      ...PARTS.map((p, i) => ({ id: p.id, no: i + 2, name: p.name, desc: p.desc, ready: true, groups: UNITS.filter(u => u.stage === p.id).flatMap(u => u.groups) })),
+    ],
   },
 ];
 export const langById = id => LANGS.find(l => l.id === id);

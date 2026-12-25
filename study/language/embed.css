@@ -37,3 +37,7 @@
 .embed .hanja span, .embed select.btn { background: var(--field); }
 .embed #whide, .embed select.btn { border: 1px solid var(--line); }
 .embed .wlist { border: 1px solid var(--line); }
+.embed .gram li button, .embed .swap .btn, .embed .tl, .embed .tile { background: var(--field); }
+.embed .tl.me { background: var(--accent-soft); }
+.embed .find { background: var(--field); }
+.embed .slots.wrong { background: var(--no-soft); border-color: var(--no); }

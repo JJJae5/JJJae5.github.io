@@ -245,3 +245,51 @@ details[open]>summary.shead h3::after{transform:rotate(-135deg);margin-bottom:0}
   .lesson .t,.lesson .c{grid-column:2}.lesson .c{grid-row:2}
   .lesson .n,.lesson .s{grid-row:1/3}.lesson .s{grid-column:3}
 }
+
+/* 영어: 둥근 일본어 글꼴 대신 본문 글꼴로. data-course 는 app.js 의 setLang 이 붙임 */
+[data-course=en] .jp{font-family:inherit;letter-spacing:-.01em}
+[data-course=en] .hg b{color:var(--accent)}
+[data-course=en] .wchar{font-size:min(60px,calc(340px / var(--n)),calc((100vw - 110px) / var(--n)));font-weight:700}
+[data-course=en] .wread{margin-top:-4px;font-size:20px}
+[data-course=en] .ex .jp{font-size:19px;line-height:1.5}
+[data-course=en] .char{font-size:72px;font-weight:700}
+[data-course=en] .opt.jp{font-size:22px;font-weight:600}
+[data-course=en] .opts.w .opt.jp{font-size:20px}
+[data-course=en] .wlist .jp{font-size:18px;font-weight:600}[data-course=en] .wlist .jp small{font-weight:400}
+.who{font-size:13px;font-weight:600;color:var(--accent);text-align:center;margin:0}
+.line{font-size:clamp(24px,6.4vw,30px);font-weight:700;line-height:1.35;text-align:center;text-wrap:balance}
+.line mark{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px}
+.line .hole{display:inline-block;width:2.6em;height:1em;border-bottom:3px solid var(--accent);vertical-align:-.05em;margin-inline:2px}
+.line+.wread{font-size:17px!important;margin-top:0!important}.line~.reading{font-size:20px}
+.wko.sent{font-size:23px;padding:8px 0 4px}
+.swap{border-top:1px solid var(--line);padding-top:12px;text-align:center}.swap p{margin:0 0 8px}
+.swap>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.swap .btn{flex-direction:column;gap:0;min-height:52px;padding:6px 14px;background:var(--bg);border:1px solid var(--line);line-height:1.35;white-space:normal}
+.swap .btn.on{border-color:var(--accent)}.swap small{font-size:13px;font-weight:400;color:var(--muted)}
+.gram{text-align:left;display:grid;gap:12px}.gram h3{font-size:21px;line-height:1.4}.gram p{font-size:16px}
+.gram ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.gram li button{width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:grid;gap:2px}
+.gram li .jp{font-size:19px;font-weight:600}.gram li small{font-size:15px;color:var(--muted)}
+.talk{display:grid;gap:8px}
+.tl{justify-self:start;max-width:88%;text-align:left;display:grid;gap:2px;padding:10px 14px;border-radius:4px 16px 16px 16px;background:var(--bg);border:1.5px solid var(--line)}
+.tl.me{justify-self:end;border-radius:16px 4px 16px 16px;background:var(--accent-soft);border-color:transparent}
+.tl .jp{font-size:17px;font-weight:600;line-height:1.4}.tl small{font-size:14px;color:var(--muted)}
+.tl.on{border-color:var(--accent)}
+.talk.quiz .tl.me:not(.open) .jp{color:transparent;background:var(--line);border-radius:6px;user-select:none}
+.opts.p{grid-template-columns:minmax(0,1fr);gap:8px}
+.opts.p .opt,[data-course=en] .opts.p .opt.jp{font-size:17px;min-height:56px;padding:10px 14px;line-height:1.4}
+.opts.fill{grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-course=en] .opts.fill .opt{font-size:18px;min-height:64px;padding:8px;line-height:1.3}
+.slots{min-height:106px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-content:center;border:1.5px dashed var(--line);border-radius:14px;padding:6px}
+.slots.right{border:1.5px solid var(--ok);background:var(--ok-soft)}.slots.wrong{border:1.5px solid var(--accent);background:var(--accent-soft)}
+.tiles{min-height:102px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:flex-start}
+.tile{font-size:18px;min-height:47px;padding:0 14px;background:var(--bg);border:1.5px solid var(--line)}
+.missed:has(.p){grid-template-columns:minmax(0,1fr)}
+[data-course=en] .cell.p .jp{font-size:17px;font-weight:600;text-align:center}
+.find{font:inherit;flex:1 1 200px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit}
+.find::placeholder{color:var(--muted);opacity:1}.find0{margin-top:32px}
+.wlist.book{max-width:none}
+.wlist.book button{grid-template-columns:minmax(0,1fr);gap:2px;padding:12px 16px}
+.wlist.book .ko{color:var(--muted);font-size:15px}
+@media(min-width:700px){.wlist.book button{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}}
+.nb{white-space:nowrap}
