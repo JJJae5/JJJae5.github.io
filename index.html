@@ -2173,14 +2173,20 @@ iframe.wait { opacity: 0; }
   });
 
   // ---------- 오늘 할 것 (공부와 전략 게임. 기록은 이 기기의 localStorage 에서 읽음) ----------
-  let kana = null, studyGo = null;  // kana: 일본어의 수업·글자·단어 목록과 복습 날짜 계산
+  let kana = null, eng = null, engAsk = false, studyGo = null;  // kana, eng: 언어별 수업·배울 것 목록과 복습 날짜 계산
   Promise.all(["course.js", "srs.js"].map(f => import(new URL("study/language/js/" + f, document.baseURI).href)))
     .then(([k, s]) => { kana = { ITEMS: k.ITEMS, isWord: k.isWord, lessonNo: k.lessonNo, nextLesson: k.nextLesson, isDue: s.isDue, streak: s.streak, today: s.today }; renderTodo(); }).catch(() => {});
-  function goStudy(what) {
-    goTab("lang"); if (!what) return;
-    studyGo = what; if (studyFrame.dataset.ready) sendStudyGo();
+  // 영어는 공부한 기록이 있을 때만 목록을 받아 옴
+  function engLoad() {
+    if (engAsk) return; engAsk = true;
+    Promise.all(["en-course.js", "srs.js"].map(f => import(new URL("study/language/js/" + f, document.baseURI).href)))
+      .then(([c, s]) => { eng = { ITEMS: c.ITEMS, lessonTag: c.lessonTag, nextLesson: c.nextLesson, isDue: s.isDue, today: s.today }; renderTodo(); }).catch(() => {});
   }
-  function sendStudyGo() { if (studyGo) studyFrame.contentWindow.postMessage({ briefingStudyGo: studyGo }, "*"); studyGo = null; }
+  function goStudy(what, lang = "ja") {
+    goTab("lang"); if (!what) return;
+    studyGo = { briefingStudyGo: what, lang }; if (studyFrame.dataset.ready) sendStudyGo();
+  }
+  function sendStudyGo() { if (studyGo) studyFrame.contentWindow.postMessage(studyGo, "*"); studyGo = null; }
   const tally = (s) => [["w", "승"], ["l", "패"], ["d", "무"]].filter(([k]) => s[k]).map(([k, n]) => s[k] + n).join(" ");
   function todoStudy() {
     if (!kana) return { t: "일본어 공부", s: "언어 탭에서 이어서 해요", go: "열기", run: () => goStudy() };
@@ -2193,6 +2199,17 @@ iframe.wait { opacity: 0; }
     if (word) return { t: `일본어 새 단어 ${ng.items.length}개`, s: next, go: "시작", run: () => goStudy("lesson") };
     if (ng) return { t: no > 1 || ng.script === "k" ? "일본어 새 수업" : "일본어 첫 수업", s: next, go: "시작", run: () => goStudy("lesson") };
     return { done: true, t: "일본어 복습 없음", s: "수업은 모두 끝냈어요", go: "퀴즈", run: () => goStudy() };
+  }
+  function todoEnglish() {
+    const st = LS.get("langstudy:en-travel"), open = () => goStudy("open", "en");
+    if (!st || !(st.days || []).length) return { t: "여행 영어 첫 수업", s: "알파벳과 인사말부터 하루 한 과씩", go: "시작", run: open };
+    if (!eng) { engLoad(); return { t: "여행 영어 공부", s: "언어 탭에서 이어서 해요", go: "열기", run: open }; }
+    const items = st.items || {}, les = st.lessons || {}, log = (st.log || {})[eng.today()] || { q: 0, r: 0 };
+    const due = Object.keys(items).filter(id => eng.ITEMS[id] && eng.isDue(items[id])).length, ng = eng.nextLesson(les), next = ng ? `${eng.lessonTag(ng)} · ${ng.name}` : "";
+    if (due) return { t: `영어 복습 ${due}개`, s: log.q ? `오늘 ${log.q}문제 풀었어요` : next ? `그다음은 ${next}` : "수업은 모두 끝냈어요", go: "복습", run: () => goStudy("review", "en") };
+    if (log.q && (!ng || Object.values(les).includes(eng.today()))) return { done: true, t: "오늘 영어 공부 끝", s: `${log.q}문제 · 정답률 ${Math.round(log.r / log.q * 100)}%`, go: ng ? "다음 수업" : "더 보기", run: ng ? () => goStudy("lesson", "en") : open };
+    if (ng) return { t: "여행 영어 새 수업", s: next, go: "시작", run: () => goStudy("lesson", "en") };
+    return { done: true, t: "영어 복습 없음", s: "수업은 모두 끝냈어요", go: "퀴즈", run: open };
   }
   function todoBoard(log, today) {
     const last = log.last && GAMES[log.last.game] ? log.last : null, day = (log.days || {})[today];
@@ -2233,12 +2250,12 @@ iframe.wait { opacity: 0; }
     const today = [p.getFullYear(), String(p.getMonth() + 1).padStart(2, "0"), String(p.getDate()).padStart(2, "0")].join("-");
     box.textContent = "";
     const h = el("div", "th"); h.appendChild(el("h3", null, "오늘 할 것"));
-    const days = [...((LS.get("langstudy:ja-kana") || {}).days || []), ...Object.keys(log.days || {}), ...Object.keys(STUDY).flatMap(studyDays)];
+    const days = [...["ja-kana", "en-travel"].flatMap(k => (LS.get("langstudy:" + k) || {}).days || []), ...Object.keys(log.days || {}), ...Object.keys(STUDY).flatMap(studyDays)];
     const n = kana ? kana.streak(days) : 0;
     if (n > 1) h.appendChild(el("span", null, `${n}일째 이어 가는 중`));
     box.appendChild(h);
     const l = el("div", "tl");
-    [todoStudy(), ...todoGames(today), todoBoard(log, today)].forEach(x => {
+    [todoStudy(), todoEnglish(), ...todoGames(today), todoBoard(log, today)].forEach(x => {
       const b = el("button", "ti" + (x.done ? " on" : "")); b.type = "button"; b.addEventListener("click", x.run);
       const c = el("span", "ck"); if (x.done) { const v = svgEl("svg", { viewBox: "0 0 24 24", role: "img", "aria-label": "완료" }); v.appendChild(svgEl("path", { d: "M7 12.5l3.500 3.500L17 9" })); c.appendChild(v); }
       const t = el("span", "tx"); t.appendChild(el("b", null, x.t)); t.appendChild(el("small", null, x.s));
@@ -2256,12 +2273,12 @@ iframe.wait { opacity: 0; }
     const b = el("button", "wk"); b.type = "button"; b.setAttribute("aria-expanded", weekOpen);
     const t = el("span", null, `7일 중 ${n}일`), v = svgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }); v.appendChild(svgEl("path", { d: "M6 9l6 6 6-6" })); t.appendChild(v);
     const row = el("span", "wkd"); row.setAttribute("aria-hidden", "true"); week.forEach((d, i) => row.appendChild(el("i", [days.has(d.k) && "on", i === 6 && "now"].filter(Boolean).join(" "), d.w))); b.append(t, row);
-    const ja = (LS.get("langstudy:ja-kana") || {}).log || {}, S = Object.keys(STUDY).map(id => ({ t: STUDY[id].t, done: studyOf(id).L.done || {}, days: studyOf(id).P.days || {} })), G = (LS.get("board-log") || {}).days || {};
+    const langs = [["일본어", "ja-kana"], ["영어", "en-travel"]].map(([t, k]) => [t, (LS.get("langstudy:" + k) || {}).log || {}]), S = Object.keys(STUDY).map(id => ({ t: STUDY[id].t, done: studyOf(id).L.done || {}, days: studyOf(id).P.days || {} })), G = (LS.get("board-log") || {}).days || {};
     const sum = (a) => a.reduce((x, y) => x + y, 0), pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "-", cnt = (x, u) => x ? x + u : "-";
     const of = (w) => {
-      const q = sum(w.map(d => (ja[d.k] || {}).q || 0)), g = { w: 0, l: 0, d: 0 };
+      const g = { w: 0, l: 0, d: 0 };
       w.forEach(d => Object.values(G[d.k] || {}).forEach(s => ["w", "l", "d"].forEach(x => { g[x] += s[x] || 0; })));
-      return { "공부한 날": cnt(w.filter(d => days.has(d.k)).length, "일"), "일본어 문제": cnt(q, "개"), "일본어 정답률": pct(sum(w.map(d => (ja[d.k] || {}).r || 0)), q), "일본어 새로 본 것": cnt(sum(w.map(d => (ja[d.k] || {}).n || 0)), "개"),
+      return { "공부한 날": cnt(w.filter(d => days.has(d.k)).length, "일"), ...Object.fromEntries(langs.flatMap(([t, log]) => { const [q, r, n] = ["q", "r", "n"].map(x => sum(w.map(d => (log[d.k] || {})[x] || 0))); return [[t + " 문제", cnt(q, "개")], [t + " 정답률", pct(r, q)], [t + " 새로 본 것", cnt(n, "개")]]; })),
         ...Object.fromEntries(S.flatMap(x => { const res = w.flatMap(d => (x.days[d.k] || {}).res || []); return [[x.t + " 배우기", cnt(Object.values(x.done).filter(y => w.some(d => d.k === y)).length, "과")], [x.t + " 문제", res.length ? `${res.length}개 · ${pct(res.filter(Boolean).length, res.length)}` : "-"]]; })), "전략 게임": tally(g) || "-" };
     };
     const now = of(week), old = of(prev), tb = el("table", "wkt");
@@ -2317,7 +2334,7 @@ iframe.wait { opacity: 0; }
   import(new URL("study/sync.js", document.baseURI).href).then((m) => { codeIn = m.codeIn; sync = m.Sync(renderTodo, linkDraw); linkDraw(); }).catch(() => {});
   window.addEventListener("hashchange", () => { const m = /^#link=([a-z2-7]{32})$/.exec(location.hash); if (m) { linkAsk = m[1]; linkOpen = true; showTab("today"); linkDraw(); linkSee(); } });
   const linkSee = () => { if (linkAsk) linkBox.scrollIntoView({ block: "center" }); };
-  window.addEventListener("storage", (e) => { if (["langstudy:ja-kana", "board-log", "chess-games", ...Object.values(STUDY).flatMap(x => [x.k + "-learn", x.k + "-puzzle"])].includes(e.key)) renderTodo(); });
+  window.addEventListener("storage", (e) => { if (["langstudy:ja-kana", "langstudy:en-travel", "board-log", "chess-games", ...Object.values(STUDY).flatMap(x => [x.k + "-learn", x.k + "-puzzle"])].includes(e.key)) renderTodo(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderTodo(); });  // 날이 바뀐 뒤 다시 열었을 때
 
   // ---------- 탭 ----------

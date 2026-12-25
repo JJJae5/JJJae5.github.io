@@ -2,7 +2,7 @@
 // - 서버: 온라인 대국과 같은 Firebase 의 sync/코드 에 기록 전체를 글자 하나로 저장. 규칙은 games/firebase/rules.json (콘솔에도 게시해야 함)
 // - 기록은 언제나 이 기기(localStorage)에 먼저 저장되고, 여기서는 두 기록을 합쳐 양쪽에 씀. 인터넷이 없으면 다음에 열 때 맞춰짐
 // - 새 기록 키를 늘릴 때는 RULES 에 합치는 법을 하나 더하면 됨
-import { merge as mergeKana } from './language/js/store.js';
+import { merge as mergeLang } from './language/js/store.js';
 
 const DB = 'https://jj-games-7ac30-default-rtdb.asia-southeast1.firebasedatabase.app/sync/';
 const KEY = 'sync-code';  // { code, at: 마지막으로 맞춘 때 }
@@ -32,7 +32,7 @@ function mergeGames(a, b) {  // 체스 복기: 같은 판은 분석이 더 된 �
   const of = l => Object.fromEntries(l.map(g => [g.t, g]));
   return Object.values(both(of(a), of(b), (x, y) => more(x, y, g => g.rv, g => (g.ev || []).length))).sort((x, y) => y.t - x.t).slice(0, 30);
 }
-const RULES = { 'langstudy:ja-kana': mergeKana, 'board-log': mergeLog, 'chess-games': mergeGames };
+const RULES = { 'langstudy:ja-kana': mergeLang, 'langstudy:en-travel': mergeLang, 'board-log': mergeLog, 'chess-games': mergeGames };
 for (const g of ['chess', 'omok', 'janggi']) { RULES[g + '-learn'] = mergeLearn; RULES[g + '-puzzle'] = mergePuzzle; }
 export const KEYS = Object.keys(RULES);
 export function merge(a, b) {

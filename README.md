@@ -12,7 +12,7 @@ JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구)
   - 글자 크기는 12(배지)·13·14·15·16·17·19px 단계로 씀. 폰에서 13px 보다 작은 설명 글은 만들지 않기
   - 화면 전환: 탭은 `goTab`, 화면 안의 작은 메뉴는 `swap` 을 거쳐 바꾸면 부드럽게 넘어가고 스크롤 위치도 튀지 않음. 기기에서 '동작 줄이기'를 켜면 움직임 없이 바뀜
 - `games/games.html` : 게임 탭 안에 열리는 오목·체스·장기·지뢰찾기·솔리테어·에어하키·숫자야구. `games/hockey.js` 는 에어하키의 움직임 계산과 컴퓨터 상대(난이도 숫자는 `LEVELS`). 숫자야구의 오늘의 문제는 한국 날짜로 계산해 정해지므로 따로 올릴 데이터가 없음. `games/chess.js` 는 체스 규칙 라이브러리 chess.js 0.10.3 (BSD-2-Clause, 고지는 파일 맨 위)
-- 오늘 화면의 '오늘 할 것' 카드(`renderTodo`): 언어 공부 기록(`langstudy:ja-kana`)과 전략 게임을 둔 날(`board-log`, `games/log.js` 가 적음)을 이 기기에서 읽어 보여 줌. 할 일을 더하려면 `renderTodo` 의 목록에 하나 추가. 그 아래 접힌 줄(`todoWeek`)은 최근 7일과 그 전 7일의 기록
+- 오늘 화면의 '오늘 할 것' 카드(`renderTodo`): 언어 공부 기록(`langstudy:ja-kana`, `langstudy:en-travel`)과 전략 게임을 둔 날(`board-log`, `games/log.js` 가 적음)을 이 기기에서 읽어 보여 줌. 할 일을 더하려면 `renderTodo` 의 목록에 하나 추가. 그 아래 접힌 줄(`todoWeek`)은 최근 7일과 그 전 7일의 기록
 - `study/sync.js` : 폰·PC 기록 잇기. '오늘 할 것' 아래에서 시작하면 긴 무작위 코드가 든 주소를 만들고, 그 주소를 연 기기끼리 Firebase 의 `sync/코드` 로 공부·게임 기록을 합쳐 씀. 새 기록 키를 늘리면 `RULES` 에 합치는 법을 더함. `study/qrcode.mjs` 는 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT)
 - 오목·체스·장기의 '배우기'와 '문제': 화면·기록·문제 고르기는 `games/study.js` 가 같이 맡고, 판과 규칙은 `games/chess-learn.js`, `games/omok-learn.js`, `games/janggi-learn.js`. 배우기 내용은 `*-lessons.js`, 문제는 `*-puzzles.json`. 기록은 이 기기의 `chess-learn`·`chess-puzzle`, `omok-…`, `janggi-…` 에 저장
   - 체스 문제: [Lichess 공개 문제](https://database.lichess.org/#puzzles)(CC0)에서 `tools/make_chess_puzzles.py` 로 고름
@@ -26,9 +26,11 @@ JJ의 하루 브리핑 페이지입니다. 날씨(경기도 용인시 수지구)
   - `games/firebase/rules.json` : Firebase 콘솔의 규칙 탭에 게시한 내용. 방에 저장하는 항목을 바꾸면 콘솔에도 다시 게시해야 함
   - `games/firebase/firebase-*.js` : Firebase SDK 13.5.1 (Apache-2.0)
   - `games/omok/`, `games/chess/`, `games/janggi/`, `games/hockey/` : 초대 링크가 여는 곳. 카톡 미리보기용 제목과 그림을 갖고 있고 바로 게임으로 넘어감
-- `study/language/` : 공부 > 언어 탭 안에 열리는 언어 공부 페이지. 일본어 문자(히라가나·가타카나) 36과와 단어 550개(10개씩 55과)의 수업·문자표·단어장·퀴즈·복습
+- `study/language/` : 공부 > 언어 탭 안에 열리는 언어 공부 페이지. 일본어 문자(히라가나·가타카나) 36과와 단어 550개(10개씩 55과)의 수업·문자표·단어장·퀴즈·복습, 그리고 생초보용 여행 영어 81과(소리 9과, 여행 상황 18단원마다 단어 2과·문법·회화)의 수업·회화집·단어장·퀴즈·복습
+  - `js/app.js` 는 화면과 흐름만 맡고, 언어마다 다른 부분은 `js/ja.js`, `js/en.js` 가 같은 이름으로 내놓음. 새 언어는 이 파일 하나와 데이터를 더하고 `js/data/languages.js` 와 `study/sync.js` 의 `RULES` 에 적으면 됨
+  - 여행 영어 내용은 한 줄에 하나씩 고치기 쉽게 적음: 소리 `js/data/en-sounds.js`, 단어 `en-words.js`, 문법 `en-grammar.js`, 회화 `en-talk.js`. 단원 이름과 차례는 `js/en-course.js`. 모두 직접 만들었고, 단어의 세게 읽는 곳은 CMU 발음 사전과 대조함
   - 단어와 한자 훈음은 `js/data/ja-words.js` 에 한 줄씩. 뜻과 예문은 직접 만들었고 표기와 읽기는 [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project)(EDRDG, CC BY-SA 4.0)와 대조함. 수업 순서와 다음 수업 계산은 `js/course.js` (하루 브리핑의 '오늘 할 것'도 같이 씀)
-  - 원본은 저장소 [language-study](https://github.com/JJJae5/language-study) (2026-12-23, be1bed6). 원본이 바뀌면 `js/` 와 `css/` 를 새로 복사하되, `js/app.js` 에서 고친 곳(일본어 음성이 없는 기기에는 듣기 문제를 내지 않기, `canSpeak`)과 맨 아래 `briefingStudyGo`('오늘 할 것'에서 바로 복습·수업 열기), 단어 단계(`js/course.js`, `js/data/ja-words.js` 와 `app.js`·`css/style.css` 의 단어 부분. 이 저장소에만 있음)는 살려 둘 것
+  - 원본은 저장소 [language-study](https://github.com/JJJae5/language-study) (2026-12-23, be1bed6). 그 뒤로 이 저장소에서 많이 고쳤으므로(단어 단계, 영어, `js/app.js` 를 언어별로 나눔) 원본 파일로 덮어쓰지 말고 필요한 부분만 옮길 것
   - `embed.js`, `embed.css` : 하루 브리핑 안에 끼워 넣기 위한 부분(높이, 색, 글자 상세 창 위치)
   - 새 과목은 `index.html` 의 `GROUPS.study` 에 하위 탭으로 추가
 - `collect.py` : 네이버 날씨·증권·뉴스·영화·드라마에서 데이터를 모으는 스크립트 (파이썬 기본 기능만 사용)
